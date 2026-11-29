@@ -91,6 +91,22 @@ describe("UlaAppSettingsPage tests", () => {
     );
   });
 
+  /** Issue #528: two Markdown editors on one page; a screen reader tells them apart by name. */
+  test("each Markdown editor is named after its card", async () => {
+    renderPage();
+
+    expect(screen.getByTestId("UlaAppSettingsPage-notices")).toContainElement(
+      await screen.findByRole("textbox", {
+        name: "Notices, Terms and Conditions",
+      }),
+    );
+    expect(
+      screen.getByTestId("UlaAppSettingsPage-softOfferNotices"),
+    ).toContainElement(
+      await screen.findByRole("textbox", { name: "Soft Offer Notices" }),
+    );
+  });
+
   test("is headed ULA App Settings and holds a card per list", async () => {
     renderPage();
 

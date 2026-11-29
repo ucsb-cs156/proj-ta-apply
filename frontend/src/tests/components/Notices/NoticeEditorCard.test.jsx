@@ -20,16 +20,27 @@ vi.mock("react-toastify", async (importOriginal) => ({
 
 // The real editor is CodeMirror, which cannot be typed into under jsdom. A textarea that honours
 // the same value/onChange contract lets these tests drive the card; the editor's own options are
-// checked by the story and the integration test.
+// checked by the story and the integration test. The card names its editor through CodeMirror's
+// screenReaderLabel option (issue #528), and the stand-in does with that option what CodeMirror
+// does: it becomes the textarea's aria-label. MarkdownVersionEditor's own tests check the real one.
 vi.mock("react-simplemde-editor", () => ({
-  default: ({ value, onChange, options }) => (
-    <textarea
-      data-testid="mde"
-      data-options={JSON.stringify(options)}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  ),
+  default: ({ value, onChange, options, getCodemirrorInstance }) => {
+    const codemirrorOptions = {};
+    getCodemirrorInstance({
+      setOption: (name, setting) => {
+        codemirrorOptions[name] = setting;
+      },
+    });
+    return (
+      <textarea
+        data-testid="mde"
+        data-options={JSON.stringify(options)}
+        aria-label={codemirrorOptions.screenReaderLabel}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  },
 }));
 
 const useBackendSpy = vi.spyOn(useBackendModule, "useBackend");
@@ -105,6 +116,15 @@ describe("NoticeEditorCard tests", () => {
     expect(screen.queryByTestId("Card-preview-empty")).toBeNull();
     // Nothing changed yet, so nothing to save.
     expect(screen.getByTestId("Card-save-button")).toBeDisabled();
+  });
+
+  /** Issue #528: unnamed, the editor is only "edit text" to a screen reader (WCAG 4.1.2). */
+  test("names its editor after the card, for screen readers", async () => {
+    renderCard("TA");
+
+    expect(await screen.findByTestId("mde")).toHaveAccessibleName(
+      "Notices, Terms and Conditions",
+    );
   });
 
   test("configures the editor without spell check or status bar and with a fixed toolbar", async () => {

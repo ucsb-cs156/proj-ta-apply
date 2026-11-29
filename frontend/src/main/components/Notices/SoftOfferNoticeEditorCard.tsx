@@ -98,6 +98,7 @@ export default function SoftOfferNoticeEditorCard({
         />
         <MarkdownVersionEditor
           testIdPrefix={testIdPrefix}
+          label={SOFT_OFFER_NOTICES_TITLE}
           versions={versions}
           textOf={(version) => version.content}
           onSave={(text, onSaved) =>

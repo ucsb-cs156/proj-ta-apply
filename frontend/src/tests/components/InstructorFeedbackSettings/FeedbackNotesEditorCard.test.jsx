@@ -15,16 +15,27 @@ vi.mock("react-toastify", async (importOriginal) => ({
   toast: (x) => mockToast(x),
 }));
 
-// As in the NoticeEditorCard tests: CodeMirror cannot be typed into under jsdom.
+// As in the NoticeEditorCard tests: CodeMirror cannot be typed into under jsdom. The stand-in takes
+// its aria-label from CodeMirror's screenReaderLabel option, as CodeMirror's own textarea does
+// (issue #528).
 vi.mock("react-simplemde-editor", () => ({
-  default: ({ value, onChange, options }) => (
-    <textarea
-      data-testid="mde"
-      data-options={JSON.stringify(options)}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  ),
+  default: ({ value, onChange, options, getCodemirrorInstance }) => {
+    const codemirrorOptions = {};
+    getCodemirrorInstance({
+      setOption: (name, setting) => {
+        codemirrorOptions[name] = setting;
+      },
+    });
+    return (
+      <textarea
+        data-testid="mde"
+        data-options={JSON.stringify(options)}
+        aria-label={codemirrorOptions.screenReaderLabel}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  },
 }));
 
 const { v1, v2, history } = instructorFeedbackSettingsFixtures;
@@ -145,6 +156,15 @@ describe("FeedbackNotesEditorCard (issue #429)", () => {
   });
 
   // Issue #430: turning asking for feedback on or off is a version too, with the same notes.
+  /** Issue #528: unnamed, the editor is only "edit text" to a screen reader (WCAG 4.1.2). */
+  test("names its editor after the card, for screen readers", async () => {
+    renderCard();
+
+    expect(await editorWith(v2.notesText)).toHaveAccessibleName(
+      "Notes on TA/ULA tradeoffs",
+    );
+  });
+
   test("the history says what each version changed: the notes, the checkbox, both or nothing", async () => {
     const { v3 } = instructorFeedbackSettingsFixtures;
     const v4 = { ...v3, id: 4, notesText: "Other", askForFeedback: true };

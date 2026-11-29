@@ -19,6 +19,9 @@ import { yyyyqToQyy } from "main/utils/quarterUtilities";
 import { useBackend, useBackendMutation } from "main/utils/useBackend";
 import { useNoticeFillIn } from "main/utils/useNoticeFillIn";
 
+/** The card's heading, and the name a screen reader gives its editor (issue #528). */
+const TITLE = "Notes on TA/ULA tradeoffs";
+
 type Props = {
   testIdPrefix?: string;
 };
@@ -106,7 +109,7 @@ export default function FeedbackNotesEditorCard({
   return (
     <Card className="mb-4" data-testid={testIdPrefix}>
       <Card.Header as="h2" className="h5 mb-0">
-        Notes on TA/ULA tradeoffs
+        {TITLE}
       </Card.Header>
       <Card.Body>
         <p className="text-muted small">
@@ -168,6 +171,7 @@ export default function FeedbackNotesEditorCard({
         </Form.Group>
         <MarkdownVersionEditor
           testIdPrefix={testIdPrefix}
+          label={TITLE}
           versions={versions}
           textOf={(version) => version.notesText}
           onSave={(text, onSaved) =>

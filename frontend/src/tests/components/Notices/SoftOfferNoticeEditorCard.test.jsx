@@ -19,15 +19,25 @@ vi.mock("react-toastify", async (importOriginal) => ({
 }));
 
 // The real editor is CodeMirror, which cannot be typed into under jsdom (see NoticeEditorCard's
-// tests): a textarea that honours the same value/onChange contract drives the card.
+// tests): a textarea that honours the same value/onChange contract drives the card, and takes its
+// aria-label from CodeMirror's screenReaderLabel option, as CodeMirror's own does (issue #528).
 vi.mock("react-simplemde-editor", () => ({
-  default: ({ value, onChange }) => (
-    <textarea
-      data-testid="mde"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  ),
+  default: ({ value, onChange, getCodemirrorInstance }) => {
+    const codemirrorOptions = {};
+    getCodemirrorInstance({
+      setOption: (name, setting) => {
+        codemirrorOptions[name] = setting;
+      },
+    });
+    return (
+      <textarea
+        data-testid="mde"
+        aria-label={codemirrorOptions.screenReaderLabel}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  },
 }));
 
 const useBackendSpy = vi.spyOn(useBackendModule, "useBackend");
@@ -105,6 +115,15 @@ describe("SoftOfferNoticeEditorCard tests (issue #484)", () => {
     expect(fields).toHaveAttribute("href", "/help/notice-fields");
     expect(fields).toHaveAttribute("target", "_blank");
     expect(fields).toHaveAttribute("rel", "noreferrer");
+  });
+
+  /** Issue #528: unnamed, the editor is only "edit text" to a screen reader (WCAG 4.1.2). */
+  test("names its editor after the card, for screen readers", async () => {
+    renderCard();
+
+    expect(await screen.findByTestId("mde")).toHaveAccessibleName(
+      "Soft Offer Notices",
+    );
   });
 
   test("loads the history and shows the current version in the editor, every version newest first", async () => {
