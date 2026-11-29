@@ -1,6 +1,9 @@
 import { Badge, Form } from "react-bootstrap";
 import type { Cell, Row } from "@tanstack/react-table";
-import OurTable, { type HideLinks } from "main/components/Common/OurTable";
+import OurTable, {
+  type FreezeLinks,
+  type HideLinks,
+} from "main/components/Common/OurTable";
 import InterestMark from "main/components/Common/InterestMark";
 import { shrinkToContent, stacked } from "main/components/Common/columnStyles";
 import { compareByRankThenPreference } from "main/utils/candidateOrder";
@@ -218,6 +221,11 @@ type AssignmentsTableProps = {
   hiddenColumns?: string[];
   /** The "hide" links over the hideable columns' headings (issue #314). */
   hideLinks?: HideLinks;
+  /**
+   * The "freeze" links over the identity and Tentative Assignment headings, and how far the
+   * columns are frozen (issue #525); see assignmentColumns' assignmentFreezeChoices.
+   */
+  freezeLinks?: FreezeLinks;
   testIdPrefix?: string;
 };
 
@@ -233,6 +241,7 @@ export default function AssignmentsTable({
   // Stryker disable next-line all : an id that is no column's hides nothing, like the empty list
   hiddenColumns = [],
   hideLinks,
+  freezeLinks,
   testIdPrefix = "AssignmentsTable",
 }: AssignmentsTableProps): React.JSX.Element {
   const courses = labelCourses(data.courses);
@@ -309,6 +318,7 @@ export default function AssignmentsTable({
         hiddenColumns.map((id) => [id, false]),
       )}
       hideLinks={hideLinks}
+      freezeLinks={freezeLinks}
       // A row is its applicant (issue #435): a refused move puts the view as it now stands in the
       // page, which may have applicants added or gone, and a dropdown that keeps focus must stay
       // its applicant's, since an arrow key there assigns at once.

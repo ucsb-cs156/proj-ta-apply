@@ -35,8 +35,10 @@ import ColumnVisibilityControl from "main/components/Common/ColumnVisibilityCont
 import {
   ASSIGNMENTS_TABLE_KEY,
   assignmentColumnChoices,
+  assignmentFreezeChoices,
   courseColumnStatus,
 } from "main/utils/assignmentColumns";
+import { useFrozenColumn } from "main/utils/useFrozenColumn";
 import InterestLegend from "main/components/Common/InterestLegend";
 import ProgressThermometer from "main/components/Common/ProgressThermometer";
 import { totalAssigned, type Assignments } from "main/utils/assignments";
@@ -145,6 +147,13 @@ export default function AdminAssignmentsPage(): React.JSX.Element {
   );
   // Stryker disable next-line all : the query's initial data is an empty list, never undefined
   const hiddenColumns = hiddenColumnsData ?? [];
+
+  // Issue #525: how far the admin has frozen this recruitment's table from the left, kept on the
+  // backend like the hidden columns; nothing is frozen until an admin clicks a "freeze" link.
+  const { frozenThrough, freezeThrough } = useFrozenColumn(
+    ASSIGNMENTS_TABLE_KEY,
+    recruitmentId,
+  );
 
   // Every answer about the assignments is the whole page with the new counts, so it goes straight
   // into the cache and nothing has to be re-read.
@@ -409,6 +418,11 @@ export default function AdminAssignmentsPage(): React.JSX.Element {
             choices: columnChoices,
             onHide: (columnId) =>
               hideColumnMutation.mutate({ columnId, hidden: true }),
+          }}
+          freezeLinks={{
+            choices: assignmentFreezeChoices(page),
+            frozenThrough,
+            onFreeze: freezeThrough,
           }}
           onAssign={(applicationId, recruitmentCourseId) =>
             assignMutation.mutate({ applicationId, recruitmentCourseId })

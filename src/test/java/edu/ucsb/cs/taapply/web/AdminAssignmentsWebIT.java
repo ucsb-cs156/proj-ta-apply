@@ -47,6 +47,8 @@ public class AdminAssignmentsWebIT extends WebTestCase {
 
   @Autowired edu.ucsb.cs.taapply.repository.CandidateRankingRepository candidateRankingRepository;
 
+  @Autowired edu.ucsb.cs.taapply.repository.FrozenColumnRepository frozenColumnRepository;
+
   private static final String BANNER = "AdminAssignmentsPage-multiple-tabs";
   private static final String SELECT = "AdminAssignmentsPage-table-cell-row-0-tentative-select";
   private static final String THERMOMETER = "AdminAssignmentsPage-progress";
@@ -470,6 +472,226 @@ public class AdminAssignmentsWebIT extends WebTestCase {
     reloadPage(page);
     assertThat(page.getByTestId("AdminAssignmentsPage-table-header-email")).isVisible();
     assertThat(page.getByTestId("AdminAssignmentsPage-table-header-major")).not().isVisible();
+  }
+
+  private static final String TABLE = "AdminAssignmentsPage-table";
+
+  private Locator heading(String columnId) {
+    return page.getByTestId(TABLE + "-header-" + columnId);
+  }
+
+  private Locator freezeLink(String columnId) {
+    return page.getByTestId(TABLE + "-header-" + columnId + "-freeze");
+  }
+
+  private static String position(Locator cell) {
+    return (String) cell.evaluate("e => getComputedStyle(e).position");
+  }
+
+  /** Scrolls the page sideways at once; Bootstrap's smooth scrolling would still be on its way. */
+  private void scrollPageTo(int left) {
+    page.evaluate("left => window.scrollTo({ left, behavior: 'instant' })", left);
+    assertEquals(left, ((Number) page.evaluate("window.scrollX")).intValue());
+  }
+
+  /** The test id of the table cell that is on top at the middle of the given one. */
+  private static String onTopAt(Locator cell) {
+    return (String)
+        cell.evaluate(
+            "e => { const r = e.getBoundingClientRect();"
+                + " return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)"
+                + ".closest('td, th').dataset.testid; }");
+  }
+
+  private java.util.Optional<String> storedBoundary(Recruitment recruitment) {
+    return frozenColumnRepository
+        .findByTableKeyAndRecruitmentId("recruitmentAssignments", recruitment.getId())
+        .map(edu.ucsb.cs.taapply.entity.FrozenColumn::getColumnId);
+  }
+
+  /**
+   * Issue #525: a heading's "freeze" link freezes the columns from the left through it. Measured in
+   * the browser, since only a browser lays a table out: the frozen columns stay at the left edge of
+   * the window, on top, while the page scrolls sideways and the other columns pass under them; the
+   * Tentative Assignment dropdown still assigns from a frozen cell; a hidden column inside the
+   * frozen part takes no room; the boundary is on the backend, so it is there after a reload; a
+   * window too narrow for the frozen part freezes only what fits and refuses more, without
+   * rewriting the boundary; and "unfreeze" releases every column.
+   */
+  @Test
+  public void columns_frozen_with_a_freeze_link_stay_put_while_the_page_scrolls_sideways()
+      throws Exception {
+    Recruitment recruitment = seedRecruitment("20264", RecruitmentType.TA);
+    // Fourteen more lectures, so the table is far wider than the window and the page scrolls.
+    for (int i = 0; i < 14; i++) {
+      recruitmentCourseRepository.save(
+          RecruitmentCourse.builder()
+              .recruitmentId(recruitment.getId())
+              .courseId("CMPSC   " + (160 + i))
+              .section("0100")
+              .enrollCode(String.valueOf(8000 + i))
+              .title("LECTURE " + i)
+              .removed(false)
+              .build());
+    }
+    seedApplicant(recruitment);
+    setupAdminUser();
+    page.setViewportSize(1600, 900);
+    goTo("/admin/recruitments/" + recruitment.getId() + "/assignments");
+    assertThat(heading("lastName")).isVisible();
+
+    // Nothing is frozen for a recruitment that never had a boundary: an ordinary table, with a
+    // freeze link on each identity column and on Tentative Assignment, and on no lecture.
+    Locator table = page.getByTestId(TABLE);
+    assertThat(table).not().hasClass(Pattern.compile("table-frozen-columns"));
+    assertEquals("relative", position(heading("firstName")));
+    assertEquals(java.util.Optional.empty(), storedBoundary(recruitment));
+    for (String id :
+        List.of(
+            "firstName",
+            "lastName",
+            "email",
+            "major",
+            "classLevel",
+            "yearInProgram",
+            "graduationDate",
+            "tentativeAssignment")) {
+      assertThat(freezeLink(id)).hasText("freeze");
+    }
+    Locator lectureFreezeLinks =
+        page.locator("[data-testid^='" + TABLE + "-header-course-'][data-testid$='-freeze']");
+    assertThat(lectureFreezeLinks).hasCount(0);
+    // The hide link is still beside it, in the other corner of the heading.
+    Locator hide = page.getByTestId(TABLE + "-header-lastName-hide");
+    assertThat(hide).isVisible();
+    assertTrue(
+        freezeLink("lastName").boundingBox().x + freezeLink("lastName").boundingBox().width
+            < hide.boundingBox().x,
+        "the freeze link is to the left of the hide link, and does not touch it");
+
+    // Freeze through Last Name, by the link's accessible name.
+    page.getByRole(
+            com.microsoft.playwright.options.AriaRole.BUTTON,
+            new com.microsoft.playwright.Page.GetByRoleOptions()
+                .setName("Freeze columns through Last Name"))
+        .click();
+    assertThat(freezeLink("lastName")).hasText("unfreeze");
+    assertThat(freezeLink("firstName")).hasCount(0);
+    assertThat(freezeLink("email")).hasText("freeze");
+    assertThat(lectureFreezeLinks).hasCount(0);
+    assertEquals(java.util.Optional.of("lastName"), storedBoundary(recruitment));
+    // What makes the cells stick in Chrome and Safari: the table's own overflow no longer hides,
+    // and its borders belong to the cells.
+    assertThat(table).hasClass(Pattern.compile("table-frozen-columns"));
+    assertEquals("visible", table.evaluate("e => getComputedStyle(e).overflowX"));
+    assertEquals("separate", table.evaluate("e => getComputedStyle(e).borderCollapse"));
+    assertEquals("sticky", position(heading("firstName")));
+    assertEquals("sticky", position(heading("lastName")));
+    assertEquals("relative", position(heading("email")));
+
+    // Scroll the page sideways: the two names stay at the left edge of the window, on top, and
+    // Email has gone under them.
+    Locator firstNameCell = page.getByTestId(TABLE + "-cell-row-0-col-firstName");
+    Locator lastNameCell = page.getByTestId(TABLE + "-cell-row-0-col-lastName");
+    double emailBefore = heading("email").boundingBox().x;
+    scrollPageTo(600);
+    assertEquals(0.0, heading("firstName").boundingBox().x, 1.0);
+    assertEquals(150.0, heading("lastName").boundingBox().x, 1.0);
+    assertEquals(0.0, firstNameCell.boundingBox().x, 1.0);
+    assertEquals(150.0, lastNameCell.boundingBox().x, 1.0);
+    assertEquals(150.0, lastNameCell.boundingBox().width, 1.0);
+    assertEquals(emailBefore - 600, heading("email").boundingBox().x, 1.0);
+    assertTrue(heading("email").boundingBox().x < 150, "Email has scrolled under the names");
+    assertEquals(TABLE + "-header-lastName", onTopAt(heading("lastName")));
+    assertEquals(TABLE + "-cell-row-0-col-lastName", onTopAt(lastNameCell));
+    assertThat(firstNameCell).hasText("Ada");
+    assertThat(lastNameCell).hasText("Lovelace");
+    scrollPageTo(0);
+
+    // Move the boundary to Tentative Assignment: its dropdown is frozen too, after the seven
+    // identity columns of 150px each, and still assigns while the page is scrolled.
+    page.getByRole(
+            com.microsoft.playwright.options.AriaRole.BUTTON,
+            new com.microsoft.playwright.Page.GetByRoleOptions()
+                .setName("Freeze columns through Tentative Assignment"))
+        .click();
+    assertThat(freezeLink("tentativeAssignment")).hasText("unfreeze");
+    assertThat(freezeLink("lastName")).hasCount(0);
+    assertEquals(java.util.Optional.of("tentativeAssignment"), storedBoundary(recruitment));
+    Locator tentativeCell = page.getByTestId(TABLE + "-cell-row-0-col-tentativeAssignment");
+    assertEquals("sticky", position(tentativeCell));
+    scrollPageTo(600);
+    assertEquals(1050.0, heading("tentativeAssignment").boundingBox().x, 1.0);
+    assertEquals(1050.0, tentativeCell.boundingBox().x, 1.0);
+    assertEquals(TABLE + "-cell-row-0-col-tentativeAssignment", onTopAt(tentativeCell));
+    page.getByTestId(SELECT).selectOption(new SelectOption().setIndex(1));
+    assertThat(page.getByTestId("AdminAssignmentsPage-count")).containsText("1 assigned so far");
+    // The first lecture column is no part of the frozen range.
+    Locator firstLecture =
+        page.locator("[data-testid^='" + TABLE + "-header-course-']:not([data-testid*='-sort'])")
+            .first();
+    assertEquals("relative", position(firstLecture));
+
+    // The boundary is on the backend: it is there after a reload.
+    reloadPage(page);
+    assertThat(freezeLink("tentativeAssignment")).hasText("unfreeze");
+    assertEquals("sticky", position(heading("firstName")));
+    assertEquals("sticky", position(heading("tentativeAssignment")));
+    assertEquals("1050px", heading("tentativeAssignment").evaluate("e => e.style.left"));
+
+    // Hiding a column inside the frozen part: the columns after it close up by its 150px.
+    page.getByRole(
+            com.microsoft.playwright.options.AriaRole.BUTTON,
+            new com.microsoft.playwright.Page.GetByRoleOptions().setName("Hide Major column"))
+        .click();
+    assertThat(heading("major")).hasCount(0);
+    assertEquals("900px", heading("tentativeAssignment").evaluate("e => e.style.left"));
+    assertEquals("sticky", position(heading("tentativeAssignment")));
+    assertEquals(java.util.Optional.of("tentativeAssignment"), storedBoundary(recruitment));
+
+    // A window too narrow for the frozen part to leave 200px to scroll in: only what fits is
+    // frozen (through Year in Program, 750px of 1000), the next columns refuse with a tooltip,
+    // and the stored boundary is left alone.
+    page.setViewportSize(1000, 900);
+    assertThat(freezeLink("yearInProgram")).hasText("unfreeze");
+    assertEquals("sticky", position(heading("yearInProgram")));
+    assertEquals("relative", position(heading("graduationDate")));
+    assertEquals("relative", position(heading("tentativeAssignment")));
+    assertThat(freezeLink("tentativeAssignment")).hasText("freeze");
+    assertThat(freezeLink("tentativeAssignment")).hasAttribute("aria-disabled", "true");
+    assertThat(freezeLink("tentativeAssignment"))
+        .hasAttribute("title", Pattern.compile("would leave less than 200px"));
+    assertThat(freezeLink("graduationDate")).hasAttribute("aria-disabled", "true");
+    // A click on the refused link (forced: Playwright will not click what says it is disabled)
+    // changes nothing.
+    freezeLink("graduationDate").click(new Locator.ClickOptions().setForce(true));
+    assertThat(freezeLink("yearInProgram")).hasText("unfreeze");
+    assertEquals(java.util.Optional.of("tentativeAssignment"), storedBoundary(recruitment));
+    // The same when the page is opened in a window this narrow, with no resize to prompt it.
+    reloadPage(page);
+    assertThat(freezeLink("yearInProgram")).hasText("unfreeze");
+    assertEquals("sticky", position(heading("yearInProgram")));
+    assertEquals("relative", position(heading("tentativeAssignment")));
+    assertThat(freezeLink("tentativeAssignment")).hasAttribute("aria-disabled", "true");
+    // Wide again, the stored boundary is in force again.
+    page.setViewportSize(1600, 900);
+    assertThat(freezeLink("tentativeAssignment")).hasText("unfreeze");
+    assertEquals("sticky", position(heading("tentativeAssignment")));
+
+    // Unfreeze releases every column, here and on the backend.
+    page.getByRole(
+            com.microsoft.playwright.options.AriaRole.BUTTON,
+            new com.microsoft.playwright.Page.GetByRoleOptions().setName("Unfreeze columns"))
+        .click();
+    assertThat(freezeLink("firstName")).hasText("freeze");
+    assertThat(freezeLink("tentativeAssignment")).hasText("freeze");
+    assertThat(table).not().hasClass(Pattern.compile("table-frozen-columns"));
+    assertEquals("relative", position(heading("firstName")));
+    assertEquals("relative", position(heading("tentativeAssignment")));
+    assertEquals(java.util.Optional.empty(), storedBoundary(recruitment));
+    reloadPage(page);
+    assertThat(freezeLink("lastName")).hasText("freeze");
+    assertEquals("relative", position(heading("lastName")));
   }
 
   /**

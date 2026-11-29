@@ -98,6 +98,7 @@ describe("AdminAssignmentsPage tests (issue #179)", () => {
       .onGet("/api/admin/assignments/cancelled")
       .reply(200, cancelledApplicationsFixtures.two);
     axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
     axiosMock.onPut("/api/admin/hiddencolumns").reply(200, []);
   });
 
@@ -1310,6 +1311,200 @@ describe("AdminAssignmentsPage tests (issue #179)", () => {
     await waitFor(() => expect(hiddenColumnPuts().length).toBeGreaterThan(0));
     expect(putSummary()).toContainEqual(["course-20", true]);
   });
+
+  // ---- Issue #525: freezing columns from the left ----
+
+  const FROZEN_URL = "/api/admin/frozencolumn";
+  const frozenGets = () =>
+    axiosMock.history.get.filter((r) => r.url === FROZEN_URL);
+  const frozenPuts = () =>
+    axiosMock.history.put.filter((r) => r.url === FROZEN_URL);
+  const frozenDeletes = () =>
+    axiosMock.history.delete.filter((r) => r.url === FROZEN_URL);
+  const T = "AdminAssignmentsPage-table";
+  const stickyHeaders = () =>
+    [...screen.getByTestId(`${T}-header-group-0`).querySelectorAll("th")]
+      .filter((th) => th.style.position === "sticky")
+      .map((th) => th.getAttribute("data-testid").replace(`${T}-header-`, ""));
+  const freezeLinkIds = () =>
+    screen
+      .getAllByTestId(/^AdminAssignmentsPage-table-header-.*-freeze$/)
+      .map((link) =>
+        link
+          .getAttribute("data-testid")
+          .replace(`${T}-header-`, "")
+          .replace(/-freeze$/, ""),
+      );
+
+  test("a recruitment never frozen starts with nothing frozen, and offers freeze on the identity columns and Tentative Assignment only", async () => {
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+
+    await waitFor(() => expect(frozenGets()).toHaveLength(1));
+    expect(frozenGets()[0].params).toEqual({
+      tableKey: "recruitmentAssignments",
+      recruitmentId: "7",
+    });
+    expect(stickyHeaders()).toEqual([]);
+    expect(screen.getByTestId(T).className).toBe(
+      "table table-striped table-bordered",
+    );
+    expect(freezeLinkIds()).toEqual([
+      "firstName",
+      "lastName",
+      "email",
+      "major",
+      "classLevel",
+      "yearInProgram",
+      "graduationDate",
+      "tentativeAssignment",
+    ]);
+    for (const id of freezeLinkIds()) {
+      expect(screen.getByTestId(`${T}-header-${id}-freeze`)).toHaveTextContent(
+        "freeze",
+      );
+    }
+    // Beside the hide link on an identity column; alone on Tentative Assignment.
+    expect(screen.getByTestId(`${T}-header-email-hide`)).toBeInTheDocument();
+    expect(
+      screen.queryByTestId(`${T}-header-tentativeAssignment-hide`),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Freeze columns through Tentative Assignment",
+      }),
+    ).toBe(screen.getByTestId(`${T}-header-tentativeAssignment-freeze`));
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  test("the stored boundary freezes the columns through it when the page opens", async () => {
+    axiosMock.onGet(FROZEN_URL).reply(200, { columnId: "lastName" });
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+
+    await waitFor(() =>
+      expect(stickyHeaders()).toEqual(["firstName", "lastName"]),
+    );
+    expect(
+      screen.getByTestId(`${T}-cell-row-0-col-lastName`).style.position,
+    ).toBe("sticky");
+    expect(screen.getByTestId(`${T}-cell-row-0-col-lastName`).style.left).toBe(
+      "150px",
+    );
+    expect(screen.getByTestId(`${T}-header-lastName-freeze`)).toHaveTextContent(
+      "unfreeze",
+    );
+    expect(
+      screen.queryByTestId(`${T}-header-firstName-freeze`),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId(`${T}-header-email-freeze`)).toHaveTextContent(
+      "freeze",
+    );
+    expect(screen.getByTestId(T)).toHaveClass("table-frozen-columns");
+  });
+
+  test("clicking freeze PUTs the column for this recruitment's table and freezes through it", async () => {
+    axiosMock.onPut(FROZEN_URL).reply(200, { columnId: "email" });
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+    await waitFor(() => expect(frozenGets()).toHaveLength(1));
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Freeze columns through Email" }),
+    );
+
+    await waitFor(() => expect(frozenPuts()).toHaveLength(1));
+    expect(frozenPuts()[0].params).toEqual({
+      tableKey: "recruitmentAssignments",
+      recruitmentId: "7",
+      columnId: "email",
+    });
+    await waitFor(() =>
+      expect(stickyHeaders()).toEqual(["firstName", "lastName", "email"]),
+    );
+    expect(screen.getByTestId(`${T}-header-email-freeze`)).toHaveTextContent(
+      "unfreeze",
+    );
+    expect(frozenDeletes()).toHaveLength(0);
+    // The hidden columns are another setting: nothing was asked of them.
+    expect(hiddenColumnPuts()).toHaveLength(0);
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  test("clicking unfreeze DELETEs the boundary and releases every column", async () => {
+    axiosMock.onGet(FROZEN_URL).reply(200, { columnId: "tentativeAssignment" });
+    axiosMock.onDelete(FROZEN_URL).reply(200, { columnId: null });
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+    await waitFor(() => expect(stickyHeaders()).toHaveLength(8));
+    // No lecture is frozen, and none offers to be.
+    expect(stickyHeaders()).not.toContain("course-10");
+    expect(freezeLinkIds()).toEqual(["tentativeAssignment"]);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Unfreeze columns" }),
+    );
+
+    await waitFor(() => expect(frozenDeletes()).toHaveLength(1));
+    expect(frozenDeletes()[0].params).toEqual({
+      tableKey: "recruitmentAssignments",
+      recruitmentId: "7",
+    });
+    await waitFor(() => expect(stickyHeaders()).toEqual([]));
+    expect(frozenPuts()).toHaveLength(0);
+    expect(freezeLinkIds()).toHaveLength(8);
+  });
+
+  test("hiding the boundary column keeps the columns before it frozen, and the dropdown still assigns from a frozen cell", async () => {
+    axiosMock.onGet(FROZEN_URL).reply(200, { columnId: "tentativeAssignment" });
+    axiosMock
+      .onGet("/api/admin/hiddencolumns")
+      .reply(200, ["major", "classLevel", "yearInProgram", "graduationDate"]);
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+
+    await waitFor(() =>
+      expect(stickyHeaders()).toEqual([
+        "firstName",
+        "lastName",
+        "email",
+        "tentativeAssignment",
+      ]),
+    );
+    // The hidden columns take no room: the dropdown's column starts after three of 150px.
+    const cell = screen.getByTestId(`${T}-cell-row-0-col-tentativeAssignment`);
+    expect(cell.style.position).toBe("sticky");
+    expect(cell.style.left).toBe("450px");
+
+    await userEvent.selectOptions(
+      screen.getByTestId(`${T}-cell-row-0-tentative-select`),
+      "30",
+    );
+    await waitFor(() => expect(tentativePuts()).toHaveLength(1));
+    expect(tentativePuts()[0].params).toEqual({
+      applicationId: 1,
+      recruitmentCourseId: 30,
+      version: 3,
+    });
+  });
+
+  test("a failed freeze is reported and leaves the table as it was", async () => {
+    axiosMock.onPut(FROZEN_URL).reply(500);
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+    await waitFor(() => expect(frozenGets()).toHaveLength(1));
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Freeze columns through Last Name" }),
+    );
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        "Error: Request failed with status code 500",
+      ),
+    );
+    expect(stickyHeaders()).toEqual([]);
+  });
 });
 
 /** Issue #358: the Publish Assignments panel moved here from the bottom of the Courses edit page. */
@@ -1339,6 +1534,7 @@ describe("AdminAssignmentsPage: publishing the assignments (issue #358)", () => 
       .onGet("/api/admin/assignments/cancelled")
       .reply(200, cancelledApplicationsFixtures.two);
     axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
     axiosMock
       .onPut("/api/admin/recruitments/assignmentsPublished")
       .reply(200, { ...closed, assignmentsPublished: true });
@@ -1486,6 +1682,7 @@ describe("AdminAssignmentsPage: the progress thermometer (issue #315)", () => {
       .reply(200, assignmentsFixtures.taPage);
     axiosMock.onGet("/api/admin/assignments/cancelled").reply(200, []);
     axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
   });
 
   test("shows the assignments made against the hiring target, between the heading and the publish panel", async () => {
@@ -1685,6 +1882,7 @@ describe("AdminAssignmentsPage: Create Fake Rankings (issue #385)", () => {
       .reply(200, assignmentsFixtures.taPage);
     axiosMock.onGet("/api/admin/assignments/cancelled").reply(200, []);
     axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
     axiosMock
       .onPost("/api/admin/developer/fakeRankings")
       .reply(200, { id: 5, status: "running" });
