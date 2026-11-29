@@ -5,6 +5,7 @@ const config = {
     "@storybook/addon-docs",
     "@chromatic-com/storybook",
     "msw-storybook-addon",
+    "@storybook/addon-a11y"
   ],
   framework: {
     name: "@storybook/react-vite",
