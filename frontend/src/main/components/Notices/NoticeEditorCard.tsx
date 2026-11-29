@@ -10,6 +10,9 @@ import MarkdownVersionEditor from "main/components/Notices/MarkdownVersionEditor
 import PreviewQuarterPicker from "main/components/Notices/PreviewQuarterPicker";
 import { useNoticePreviewQuarter } from "main/utils/useNoticePreviewQuarter";
 
+/** The card's heading, and the name a screen reader gives its editor (issue #528). */
+const TITLE = "Notices, Terms and Conditions";
+
 type NoticeEditorCardProps = {
   type: "TA" | "ULA";
   testIdPrefix?: string;
@@ -59,7 +62,7 @@ export default function NoticeEditorCard({
   return (
     <Card className="mb-4" data-testid={testIdPrefix}>
       <Card.Header as="h2" className="h5 mb-0">
-        Notices, Terms and Conditions
+        {TITLE}
       </Card.Header>
       <Card.Body>
         <p className="text-muted small">
@@ -91,6 +94,7 @@ export default function NoticeEditorCard({
         />
         <MarkdownVersionEditor
           testIdPrefix={testIdPrefix}
+          label={TITLE}
           versions={versions}
           textOf={(version) => version.content}
           onSave={(text, onSaved) =>

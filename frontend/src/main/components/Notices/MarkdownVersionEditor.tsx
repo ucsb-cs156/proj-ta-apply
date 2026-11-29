@@ -57,6 +57,8 @@ export type HistoryColumn<V> = {
 
 type Props<V extends SavedVersion> = {
   testIdPrefix: string;
+  /** The editor's accessible name: what a screen reader says on entering it (issue #528). */
+  label: string;
   /** Every saved version, newest first: the first is the current one. */
   versions: V[];
   /** The Markdown of a version. */
@@ -82,6 +84,7 @@ type Props<V extends SavedVersion> = {
  */
 export default function MarkdownVersionEditor<V extends SavedVersion>({
   testIdPrefix,
+  label,
   versions,
   textOf,
   onSave,
@@ -122,6 +125,12 @@ export default function MarkdownVersionEditor<V extends SavedVersion>({
             value={text}
             onChange={(value: string) => setDraft(value)}
             options={editorOptions}
+            // CodeMirror reads the keyboard through a textarea of its own making, which no <label>
+            // of ours can point to. Its screenReaderLabel option names that textarea (aria-label),
+            // as WCAG 4.1.2 requires; EasyMDE has no option that passes it on (issue #528).
+            getCodemirrorInstance={(codemirror) =>
+              codemirror.setOption("screenReaderLabel", label)
+            }
           />
         </Col>
         <Col md={6}>

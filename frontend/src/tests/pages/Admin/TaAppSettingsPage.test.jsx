@@ -62,6 +62,17 @@ describe("TaAppSettingsPage tests", () => {
     );
   });
 
+  /** Issue #528: the Markdown editor has a name for a screen reader to announce. */
+  test("the Markdown editor is named after its card", async () => {
+    renderPage();
+
+    expect(screen.getByTestId("TaAppSettingsPage-notices")).toContainElement(
+      await screen.findByRole("textbox", {
+        name: "Notices, Terms and Conditions",
+      }),
+    );
+  });
+
   test("is headed TA App Settings and holds a card per list", async () => {
     renderPage();
 
