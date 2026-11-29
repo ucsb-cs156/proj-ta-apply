@@ -1461,7 +1461,7 @@ describe("CandidateTable", () => {
         "btn-link",
         "p-0",
         "border-0",
-        "text-secondary",
+        "table-heading-link",
         "column-hide-link",
       );
       expect(link).not.toHaveAttribute("style");

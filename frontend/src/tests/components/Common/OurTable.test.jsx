@@ -387,6 +387,8 @@ describe("OurTable tests", () => {
     const link = screen.getByRole("button", { name: "Hide Full Name column" });
     expect(link).toBe(screen.getByTestId("hl-header-name-hide"));
     expect(link).toHaveTextContent("hide");
+    expect(link).toHaveClass("btn", "btn-link", "table-heading-link");
+    expect(link).not.toHaveClass("text-secondary");
     expect(link.style.position).toBe("absolute");
     expect(link.style.right).toBe("0.25rem");
     expect(link.style.fontSize).toBe("0.6rem");

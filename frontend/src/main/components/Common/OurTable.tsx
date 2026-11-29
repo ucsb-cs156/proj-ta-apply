@@ -246,7 +246,7 @@ export default function OurTable<T extends object>({
                   {hideChoice && hideLinks && (
                     <button
                       type="button"
-                      className="btn btn-link p-0 border-0 text-secondary"
+                      className="btn btn-link p-0 border-0 table-heading-link"
                       // Tucked into the cell's top-right corner so the row is no taller and the
                       // heading and its sort caret keep their place. A resizable column keeps
                       // its right edge, where the drag handle is, clear of the link.

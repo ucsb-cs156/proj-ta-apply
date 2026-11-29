@@ -480,7 +480,7 @@ export default function CandidateTable({
                     {choices.some((choice) => choice.id === column.key) && (
                       <button
                         type="button"
-                        className={`btn btn-link p-0 border-0 text-secondary column-hide-link${
+                        className={`btn btn-link p-0 border-0 table-heading-link column-hide-link${
                           column.key === "comments"
                             ? " column-hide-link-beside-resize"
                             : ""
