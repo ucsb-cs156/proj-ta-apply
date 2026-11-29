@@ -20,4 +20,4 @@ repo_name: "TBD"
 repo: ucsb-cs156/proj-ta-apply
 owner: ucsb-cs156
 repo_name: proj-ta-apply
-pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"headRefName":"copilot/fix-hide-link-contrast-issue","number":546,"title":"Darken table-heading \"hide\" links to meet WCAG 1.4.3 contrast","url":"https://github.com/ucsb-cs156/proj-ta-apply/pull/546"}]
+pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"headRefName":"feat/525-freeze-columns","number":548,"title":"Freeze columns from the left with a freeze link on column headings: OurTable, and first the Assignments page (#525)","url":"https://github.com/ucsb-cs156/proj-ta-apply/pull/548"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"headRefName":"copilot/fix-hide-link-contrast-issue","number":546,"title":"Darken table-heading \"hide\" links to meet WCAG 1.4.3 contrast","url":"https://github.com/ucsb-cs156/proj-ta-apply/pull/546"}]
