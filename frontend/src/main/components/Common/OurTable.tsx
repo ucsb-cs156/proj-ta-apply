@@ -389,7 +389,7 @@ export default function OurTable<T extends object>({
                     <button
                       type="button"
                       // The hide link's classes exactly, so the two links look alike.
-                      className="btn btn-link p-0 border-0 text-secondary"
+                      className="btn btn-link p-0 border-0 table-heading-link"
                       style={{
                         ...FREEZE_LINK_STYLE,
                         ...(freezeLink.tooWide && TOO_WIDE_LINK_STYLE),
@@ -412,7 +412,7 @@ export default function OurTable<T extends object>({
                   {hideChoice && hideLinks && (
                     <button
                       type="button"
-                      className="btn btn-link p-0 border-0 text-secondary"
+                      className="btn btn-link p-0 border-0 table-heading-link"
                       // Tucked into the cell's top-right corner so the row is no taller and the
                       // heading and its sort caret keep their place. A resizable column keeps
                       // its right edge, where the drag handle is, clear of the link.

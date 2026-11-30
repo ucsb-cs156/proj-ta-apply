@@ -387,6 +387,8 @@ describe("OurTable tests", () => {
     const link = screen.getByRole("button", { name: "Hide Full Name column" });
     expect(link).toBe(screen.getByTestId("hl-header-name-hide"));
     expect(link).toHaveTextContent("hide");
+    expect(link).toHaveClass("btn", "btn-link", "table-heading-link");
+    expect(link).not.toHaveClass("text-secondary");
     expect(link.style.position).toBe("absolute");
     expect(link.style.right).toBe("0.25rem");
     expect(link.style.fontSize).toBe("0.6rem");
@@ -1062,7 +1064,10 @@ describe("OurTable tests", () => {
       expect(last).toBe(link("last"));
       expect(last.tagName).toBe("BUTTON");
       expect(last).toHaveAttribute("type", "button");
-      expect(last.className).toBe("btn btn-link p-0 border-0 text-secondary");
+      // The hide link's classes, with its colour (issue #532), not Bootstrap's text-secondary.
+      expect(last.className).toBe(
+        "btn btn-link p-0 border-0 table-heading-link",
+      );
       expect(last.getAttribute("style")).toBe(
         "position: absolute; top: 0px; left: 0.25rem; font-size: 0.6rem; line-height: 1.2;",
       );
@@ -1116,7 +1121,7 @@ describe("OurTable tests", () => {
       const unfreeze = screen.getByRole("button", { name: "Unfreeze columns" });
       expect(unfreeze).toBe(link("last"));
       expect(unfreeze.className).toBe(
-        "btn btn-link p-0 border-0 text-secondary",
+        "btn btn-link p-0 border-0 table-heading-link",
       );
       expect(unfreeze.style.position).toBe("absolute");
       expect(unfreeze.style.left).toBe("0.25rem");

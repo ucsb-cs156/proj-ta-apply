@@ -12,6 +12,9 @@
   --border: #e5e4e7;
   --text-h: #08060d;
   --table-header-bg: #f4f3ec;
+  /* The small hide (and freeze) links over table headings: 5.7:1 on the heading background and
+     5.9:1 on the yellow needs-assignment heading (WCAG 1.4.3). */
+  --table-heading-link-color: #5d5f68;
 }
 
 *,
@@ -297,6 +300,12 @@ body {
 .candidate-rank-tied {
   --bs-table-bg: #ffff00;
   background-color: #ffff00;
+}
+
+/* The colour of the small links over table headings (issue #532), used by OurTable and
+   CandidateTable. !important keeps it on hover, as Bootstrap's text-secondary did. */
+.table-heading-link {
+  color: var(--table-heading-link-color) !important;
 }
 
 /* The small "hide" link tucked into the top-right corner of a heading, which is position-relative
