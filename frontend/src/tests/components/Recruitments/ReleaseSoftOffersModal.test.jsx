@@ -61,6 +61,9 @@ describe("ReleaseSoftOffersModal tests (issue #485)", () => {
 
     expect(screen.getByTestId("R-modal")).toBeInTheDocument();
     expect(
+      screen.getByRole("dialog", { name: "Release Soft Offers: F25 ULA" }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("Release Soft Offers: F25 ULA", {
         selector: ".modal-title",
       }),

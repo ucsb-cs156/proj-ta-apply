@@ -59,6 +59,11 @@ describe("FakeAllocationsModal tests", () => {
     renderModal(4);
 
     expect(
+      screen.getByRole("dialog", {
+        name: "Fake Hiring Targets and Allocations",
+      }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("Fake Hiring Targets and Allocations", {
         selector: ".modal-title",
       }),

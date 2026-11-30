@@ -151,6 +151,9 @@ describe("RecruitmentsDashboard tests", () => {
     expect(
       await screen.findByTestId("RecruitmentsDashboard-create-modal"),
     ).toHaveTextContent("Create New Recruitment");
+    expect(
+      screen.getByRole("dialog", { name: "Create New Recruitment" }),
+    ).toBeInTheDocument();
     await screen.findByTestId("RecruitmentForm-submit");
 
     await userEvent.selectOptions(
@@ -277,6 +280,11 @@ describe("RecruitmentsDashboard tests", () => {
     expect(
       await screen.findByTestId("RecruitmentDeleteModal"),
     ).toHaveTextContent("Delete the TA recruitment for S26?");
+    expect(
+      screen.getByRole("dialog", {
+        name: "Delete the TA recruitment for S26?",
+      }),
+    ).toBeInTheDocument();
     // Card 0 is S26 TA, id 3, with no applications.
     expect(screen.getByTestId("RecruitmentDeleteModal-body")).toHaveTextContent(
       "Are you really sure? This permanently deletes ALL data for this recruitment, including the 0 applications on file. Once they are gone, they cannot be retrieved. Please consider downloading a CSV of the data for this recruitment first if there is anything that should be saved.",

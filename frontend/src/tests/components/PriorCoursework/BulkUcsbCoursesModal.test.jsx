@@ -49,6 +49,9 @@ describe("BulkUcsbCoursesModal tests", () => {
     expect(
       screen.getByText("Add Multiple UCSB CMPSC Courses"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Add Multiple UCSB CMPSC Courses" }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("B-instructions")).toHaveTextContent(
       "Tick each course you have taken",
     );

@@ -14,6 +14,7 @@ import {
 import { HIRING_STAFF_RECRUITMENTS_URL } from "main/utils/hiringStaff";
 import { isFutureWallClock } from "main/utils/pacificTime";
 import { useBackendMutation } from "main/utils/useBackend";
+import NamedModal from "main/components/Common/NamedModal";
 
 type ChangeSoftOfferDeadlineModalProps = {
   recruitment: Recruitment;
@@ -75,10 +76,10 @@ export default function ChangeSoftOfferDeadlineModal({
   };
 
   return (
-    <Modal show={show} onHide={onHide} centered data-testid={id("modal")}>
+    <NamedModal show={show} onHide={onHide} centered data-testid={id("modal")}>
       <Form onSubmit={submit}>
         <Modal.Header closeButton>
-          <Modal.Title>{CHANGE_DEADLINE_LABEL}</Modal.Title>
+          <NamedModal.Title>{CHANGE_DEADLINE_LABEL}</NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           <p data-testid={id("explanation")}>
@@ -134,6 +135,6 @@ export default function ChangeSoftOfferDeadlineModal({
           </Button>
         </Modal.Footer>
       </Form>
-    </Modal>
+    </NamedModal>
   );
 }

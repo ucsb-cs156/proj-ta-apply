@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useBackendMutation } from "main/utils/useBackend";
 import { apiErrorMessage } from "main/utils/apiError";
+import NamedModal from "main/components/Common/NamedModal";
 
 /** A fake application count must be between this many and {@link MAX_PER_COURSE} per course. */
 export const MIN_PER_COURSE = 2;
@@ -120,14 +121,14 @@ export default function FakeApplicationsControls({
         Create Fake Applications
       </Button>
 
-      <Modal
+      <NamedModal
         show={showCreate}
         onHide={() => setShowCreate(false)}
         centered
         data-testid={`${testIdPrefix}-create-modal`}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Create Fake Applications</Modal.Title>
+          <NamedModal.Title>Create Fake Applications</NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           {courseCount === 0 ? (
@@ -198,16 +199,18 @@ export default function FakeApplicationsControls({
             Cancel
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
 
-      <Modal
+      <NamedModal
         show={showLaunched}
         onHide={closeLaunched}
         centered
         data-testid={`${testIdPrefix}-launched-modal`}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Fake applications are being entered</Modal.Title>
+          <NamedModal.Title>
+            Fake applications are being entered
+          </NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           <p>
@@ -228,16 +231,16 @@ export default function FakeApplicationsControls({
             Cancel
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
 
-      <Modal
+      <NamedModal
         show={showDelete}
         onHide={() => setShowDelete(false)}
         centered
         data-testid={`${testIdPrefix}-delete-modal`}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Delete Fake Applications</Modal.Title>
+          <NamedModal.Title>Delete Fake Applications</NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           <p>
@@ -264,7 +267,7 @@ export default function FakeApplicationsControls({
             No, keep them
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
     </span>
   );
 }

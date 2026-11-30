@@ -34,6 +34,9 @@ describe("PriorCourseworkModal tests", () => {
     expect(
       screen.getByTestId("M").querySelector(".modal-header"),
     ).toHaveTextContent("Edit Course");
+    expect(
+      screen.getByRole("dialog", { name: "Edit Course" }),
+    ).toBeInTheDocument();
 
     // What the section passes once a save has set the row being edited back to none.
     rerender(
@@ -56,6 +59,9 @@ describe("PriorCourseworkModal tests", () => {
     expect(
       screen.getByTestId("M").querySelector(".modal-header"),
     ).toHaveTextContent("Add Course");
+    expect(
+      screen.getByRole("dialog", { name: "Add Course" }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("M-ucsbCourse")).toBeChecked();
     const school = screen.getByTestId("M-otherSchool");
     expect(school).toBeDisabled();

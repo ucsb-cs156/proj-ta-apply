@@ -14,6 +14,7 @@ import {
   allocationVisibilityToast,
   type AllocationVisibility,
 } from "main/utils/allocations";
+import NamedModal from "main/components/Common/NamedModal";
 
 type AllocationVisibilityModalProps = {
   recruitment: Recruitment;
@@ -54,7 +55,7 @@ export default function AllocationVisibilityModal({
   );
 
   return (
-    <Modal
+    <NamedModal
       show={show}
       onHide={onHide}
       onShow={() => setSelected(current)}
@@ -62,7 +63,7 @@ export default function AllocationVisibilityModal({
       data-testid={testIdPrefix}
     >
       <Modal.Header closeButton>
-        <Modal.Title>Allocation Visibility</Modal.Title>
+        <NamedModal.Title>Allocation Visibility</NamedModal.Title>
       </Modal.Header>
       <Modal.Body>
         <p>Who may see the allocations of this recruitment&apos;s courses?</p>
@@ -102,6 +103,6 @@ export default function AllocationVisibilityModal({
           Save
         </Button>
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }

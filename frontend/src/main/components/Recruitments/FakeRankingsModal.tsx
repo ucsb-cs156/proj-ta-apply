@@ -9,6 +9,7 @@ import {
   FAKE_RANKING_SCOPES,
   type FakeRankingScope,
 } from "main/utils/fakeRankings";
+import NamedModal from "main/components/Common/NamedModal";
 
 type FakeRankingsModalProps = {
   /**
@@ -60,14 +61,14 @@ export default function FakeRankingsModal({
 
   if (launched) {
     return (
-      <Modal
+      <NamedModal
         show
         onHide={onHide}
         centered
         data-testid={`${testIdPrefix}-launched-modal`}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Fake rankings are being entered</Modal.Title>
+          <NamedModal.Title>Fake rankings are being entered</NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           <p>
@@ -87,14 +88,19 @@ export default function FakeRankingsModal({
             Close
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
     );
   }
 
   return (
-    <Modal show onHide={onHide} centered data-testid={`${testIdPrefix}-modal`}>
+    <NamedModal
+      show
+      onHide={onHide}
+      centered
+      data-testid={`${testIdPrefix}-modal`}
+    >
       <Modal.Header closeButton>
-        <Modal.Title>Create Fake Rankings</Modal.Title>
+        <NamedModal.Title>Create Fake Rankings</NamedModal.Title>
       </Modal.Header>
       <Modal.Body>
         <p>
@@ -146,6 +152,6 @@ export default function FakeRankingsModal({
           Create Fake Rankings
         </Button>
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }

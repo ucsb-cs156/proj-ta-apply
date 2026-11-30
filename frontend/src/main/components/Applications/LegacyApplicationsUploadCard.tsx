@@ -14,6 +14,7 @@ import {
   type ImportType,
   type LegacyImportResult,
 } from "main/utils/legacyImport";
+import NamedModal from "main/components/Common/NamedModal";
 
 type LegacyApplicationsUploadCardProps = {
   /** TA: the legacy PHP app's export. ULA: the ULA Google Form's response sheet. */
@@ -172,16 +173,16 @@ export default function LegacyApplicationsUploadCard({
           </Form>
         )}
       </Card.Body>
-      <Modal
+      <NamedModal
         show={showModal}
         onHide={dismiss}
         centered={true}
         data-testid={id("added-topics-modal")}
       >
         <Modal.Header closeButton>
-          <Modal.Title as="h2" className="h5">
+          <NamedModal.Title as="h2" className="h5">
             {words.modalTitle}
-          </Modal.Title>
+          </NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           <p>{words.modalAbout}</p>
@@ -215,7 +216,7 @@ export default function LegacyApplicationsUploadCard({
             Dismiss
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
     </Card>
   );
 }

@@ -173,6 +173,11 @@ describe("StudentDashboard tests", () => {
     expect(await screen.findByTestId("D-cancel-step1")).toHaveTextContent(
       "ULA positions, W26",
     );
+    expect(
+      screen.getByRole("dialog", {
+        name: "Cancel my application: ULA positions, W26",
+      }),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("D-cancel-step1-yes"));
     await userEvent.type(
       await screen.findByTestId("D-cancel-reason"),

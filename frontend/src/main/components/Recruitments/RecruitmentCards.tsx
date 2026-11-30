@@ -35,6 +35,7 @@ import {
   defaultReviewDeadline,
   isBeforeDeadline,
 } from "main/utils/workingDays";
+import NamedModal from "main/components/Common/NamedModal";
 
 /** Re-read after every change: the recruitment list, and every recruitment's steps. */
 const REFRESH_KEYS = [
@@ -462,7 +463,7 @@ export default function RecruitmentCards({
           testIdPrefix={`${testIdPrefix}-release-soft-offers`}
         />
       )}
-      <Modal
+      <NamedModal
         show={statusModal !== null}
         onHide={() => setStatusModal(null)}
         centered
@@ -475,10 +476,10 @@ export default function RecruitmentCards({
             return (
               <>
                 <Modal.Header closeButton>
-                  <Modal.Title>
+                  <NamedModal.Title>
                     {confirmation.title}: {yyyyqToQyy(statusModal.quarter)}{" "}
                     {statusModal.type}
-                  </Modal.Title>
+                  </NamedModal.Title>
                 </Modal.Header>
                 <Modal.Body>
                   <p data-testid={`${testIdPrefix}-status-modal-explanation`}>
@@ -514,8 +515,8 @@ export default function RecruitmentCards({
               </>
             );
           })()}
-      </Modal>
-      <Modal
+      </NamedModal>
+      <NamedModal
         show={closeReviewsModal !== null}
         onHide={() => setCloseReviewsModal(null)}
         centered
@@ -524,10 +525,10 @@ export default function RecruitmentCards({
         {closeReviewsModal !== null && (
           <>
             <Modal.Header closeButton>
-              <Modal.Title>
+              <NamedModal.Title>
                 {CLOSE_REVIEWS_CONFIRMATION.title}:{" "}
                 {yyyyqToQyy(closeReviewsModal.quarter)} {closeReviewsModal.type}
-              </Modal.Title>
+              </NamedModal.Title>
             </Modal.Header>
             <Modal.Body>
               <p data-testid={`${testIdPrefix}-close-reviews-explanation`}>
@@ -579,8 +580,8 @@ export default function RecruitmentCards({
             </Modal.Footer>
           </>
         )}
-      </Modal>
-      <Modal
+      </NamedModal>
+      <NamedModal
         show={reviewModal !== null}
         onHide={() => setReviewModal(null)}
         centered
@@ -588,11 +589,11 @@ export default function RecruitmentCards({
       >
         <Form onSubmit={submitReviewDate}>
           <Modal.Header closeButton>
-            <Modal.Title>
+            <NamedModal.Title>
               {reviewModal?.mode === "open"
                 ? "Open Faculty Reviews"
                 : "Change Faculty Ranking Deadline"}
-            </Modal.Title>
+            </NamedModal.Title>
           </Modal.Header>
           <Modal.Body>
             {reviewModal?.mode === "open" && (
@@ -648,7 +649,7 @@ export default function RecruitmentCards({
             </Button>
           </Modal.Footer>
         </Form>
-      </Modal>
+      </NamedModal>
     </div>
   );
 }

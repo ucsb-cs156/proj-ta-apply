@@ -219,9 +219,17 @@ describe("FakeApplicationsControls tests", () => {
 
     await userEvent.click(screen.getByTestId("Fake-create"));
     expect(screen.getByTestId("Fake-create-modal")).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Create Fake Applications" }),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("Fake-create-confirm"));
     expect(
       await screen.findByTestId("Fake-launched-modal"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", {
+        name: "Fake applications are being entered",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("Fake-launched-modal")).toHaveTextContent(
       "Fake applications are being entered; see the Jobs page for details. Refresh the page a few times, and they should all appear.",
@@ -235,6 +243,9 @@ describe("FakeApplicationsControls tests", () => {
 
     await userEvent.click(screen.getByTestId("Fake-delete"));
     expect(screen.getByTestId("Fake-delete-modal")).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Delete Fake Applications" }),
+    ).toBeInTheDocument();
   });
 
   test("the x in the corner closes the create form and the delete confirmation", async () => {

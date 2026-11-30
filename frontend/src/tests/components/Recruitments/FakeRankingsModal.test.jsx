@@ -55,6 +55,9 @@ describe("FakeRankingsModal tests", () => {
     renderModal();
 
     expect(
+      screen.getByRole("dialog", { name: "Create Fake Rankings" }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("Create Fake Rankings", { selector: ".modal-title" }),
     ).toBeInTheDocument();
     expect(
@@ -126,6 +129,9 @@ describe("FakeRankingsModal tests", () => {
       await screen.findByTestId("Fake-launched-modal"),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("Fake-modal")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Fake rankings are being entered" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Fake rankings are being entered", {
         selector: ".modal-title",

@@ -27,6 +27,7 @@ import {
   defaultSoftOfferDeadline,
   isFutureWallClock,
 } from "main/utils/pacificTime";
+import NamedModal from "main/components/Common/NamedModal";
 
 type ReleaseSoftOffersModalProps = {
   recruitment: Recruitment;
@@ -93,13 +94,13 @@ export default function ReleaseSoftOffersModal({
   };
 
   return (
-    <Modal show={show} onHide={onHide} centered data-testid={id("modal")}>
+    <NamedModal show={show} onHide={onHide} centered data-testid={id("modal")}>
       <Form onSubmit={submit}>
         <Modal.Header closeButton>
-          <Modal.Title>
+          <NamedModal.Title>
             {RELEASE_SOFT_OFFERS_LABEL}: {yyyyqToQyy(recruitment.quarter)}{" "}
             {recruitment.type}
-          </Modal.Title>
+          </NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           <p data-testid={id("explanation")}>
@@ -181,6 +182,6 @@ export default function ReleaseSoftOffersModal({
           </Button>
         </Modal.Footer>
       </Form>
-    </Modal>
+    </NamedModal>
   );
 }

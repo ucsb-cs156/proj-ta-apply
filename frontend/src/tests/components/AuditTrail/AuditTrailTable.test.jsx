@@ -183,6 +183,11 @@ describe("AuditTrailTable tests", () => {
     expect(
       screen.getByText("New Value of priorCoursework (audit trail row 2)"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", {
+        name: "New Value of priorCoursework (audit trail row 2)",
+      }),
+    ).toBeInTheDocument();
     // The modal is centered and keeps the value's line breaks, wrapping long ones.
     expect(
       screen.getByTestId("AuditTrailTable-value-modal"),

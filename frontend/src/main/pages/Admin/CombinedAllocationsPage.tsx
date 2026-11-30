@@ -54,6 +54,7 @@ import {
   costRatioDisplay,
   isValidConversionFactor,
 } from "main/utils/combinedAllocations";
+import NamedModal from "main/components/Common/NamedModal";
 
 /**
  * The conversion factor's saves name no tab: the page does not heartbeat for the quarter's budget
@@ -551,17 +552,17 @@ function CombinedAllocationsForQuarter({
               ),
           )}
         </div>
-        <Modal
+        <NamedModal
           show={autoAssignType !== null}
           onHide={() => setAutoAssignType(null)}
           centered
           data-testid="CombinedAllocationsPage-auto-assign-modal"
         >
           <Modal.Header closeButton>
-            <Modal.Title>
+            <NamedModal.Title>
               {/* Stryker disable next-line StringLiteral : the title is only seen while the modal fades out */}
               Auto assign {autoAssignType ?? ""} allocations
-            </Modal.Title>
+            </NamedModal.Title>
           </Modal.Header>
           <Modal.Body>
             <p>
@@ -595,7 +596,7 @@ function CombinedAllocationsForQuarter({
               No, keep my current allocations
             </Button>
           </Modal.Footer>
-        </Modal>
+        </NamedModal>
         <div className="mb-2">
           <ColumnVisibilityControl
             choices={columnChoices}

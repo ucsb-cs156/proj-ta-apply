@@ -28,6 +28,11 @@ describe("CancelApplicationModals tests", () => {
     expect(screen.getByTestId("C-step1")).toHaveTextContent(
       "Cancel my application: TA positions, W26",
     );
+    expect(
+      screen.getByRole("dialog", {
+        name: "Cancel my application: TA positions, W26",
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("C-step1-body")).toHaveTextContent(
       "Are you sure? This cannot be undone.",
     );
@@ -59,6 +64,11 @@ describe("CancelApplicationModals tests", () => {
     expect(screen.getByTestId("C-step2")).toHaveTextContent(
       "Cancel my application: TA positions, W26",
     );
+    expect(
+      screen.getByRole("dialog", {
+        name: "Cancel my application: TA positions, W26",
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("C-step2-body")).toHaveTextContent(REASON_PROMPT);
     expect(REASON_PROMPT).toBe(
       'Your application is not cancelled yet. Please provide a brief explanation of your reason for cancelling your application (e.g. "found other employment", "taking a quarter off from school", etc.) and press "Yes, Cancel my Application".',

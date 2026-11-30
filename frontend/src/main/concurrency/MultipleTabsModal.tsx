@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Modal from "react-bootstrap/Modal";
+import NamedModal from "main/components/Common/NamedModal";
 import { warningMessage, type Audience, type OtherClient } from "./others";
 
 /** How long Enter is ignored after the modal appears, so a keystroke meant for the form is safe. */
@@ -56,7 +57,6 @@ export default function MultipleTabsModal({
   onLeave,
   testId = "MultipleTabsModal",
 }: MultipleTabsModalProps): React.JSX.Element | null {
-  const titleId = useId();
   const [chosen, setChosen] = useState<{
     choice: Choice;
     arrivedAt: number;
@@ -79,13 +79,12 @@ export default function MultipleTabsModal({
   const choose = (picked: Choice) => setChosen({ choice: picked, arrivedAt });
 
   return (
-    <Modal
+    <NamedModal
       show
       // Static, and with no onHide: neither a click outside nor Escape can close it. The modal bounces
       // a little to show it was noticed, and stays.
       backdrop="static"
       centered
-      aria-labelledby={titleId}
       data-testid={testId}
       onKeyDownCapture={(event: React.KeyboardEvent) => {
         if (
@@ -97,9 +96,9 @@ export default function MultipleTabsModal({
       }}
     >
       <Modal.Header>
-        <Modal.Title id={titleId}>
+        <NamedModal.Title>
           This {noun} is open in more than one place
-        </Modal.Title>
+        </NamedModal.Title>
       </Modal.Header>
       <Modal.Body style={{ overflowWrap: "anywhere" }}>
         <p data-testid={`${testId}-message`}>
@@ -139,6 +138,6 @@ export default function MultipleTabsModal({
           </button>
         </div>
       </Modal.Body>
-    </Modal>
+    </NamedModal>
   );
 }

@@ -20,6 +20,7 @@ import {
 import { yyyyqToQyy } from "main/utils/quarterUtilities";
 import { useDeveloperModeFooterControls } from "main/utils/developerModeFooter";
 import { toast } from "react-toastify";
+import NamedModal from "main/components/Common/NamedModal";
 
 type RecruitmentsDashboardProps = {
   testIdPrefix?: string;
@@ -166,20 +167,24 @@ export default function RecruitmentsDashboard({
 
       {/* Mounted only while open, so each opening starts with a blank form. */}
       {creating && (
-        <Modal
+        <NamedModal
           show
           onHide={() => setCreating(false)}
           centered={true}
           data-testid={`${testIdPrefix}-create-modal`}
         >
-          <Modal.Header closeButton>Create New Recruitment</Modal.Header>
+          <Modal.Header closeButton>
+            <NamedModal.PlainTitle>
+              Create New Recruitment
+            </NamedModal.PlainTitle>
+          </Modal.Header>
           <RecruitmentForm
             quarters={quarters}
             defaultQuarter={defaultQuarter}
             submitAction={(data) => createMutation.mutate(data)}
             onCancel={() => setCreating(false)}
           />
-        </Modal>
+        </NamedModal>
       )}
 
       <RecruitmentCards

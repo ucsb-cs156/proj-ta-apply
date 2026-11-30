@@ -13,6 +13,7 @@ import {
   type FakeAllocationsRecruitment,
   type FakeEstimates,
 } from "main/utils/fakeAllocations";
+import NamedModal from "main/components/Common/NamedModal";
 
 type FakeAllocationsModalProps = {
   /**
@@ -96,9 +97,14 @@ export default function FakeAllocationsModal({
   });
 
   return (
-    <Modal show onHide={onHide} centered data-testid={`${testIdPrefix}-modal`}>
+    <NamedModal
+      show
+      onHide={onHide}
+      centered
+      data-testid={`${testIdPrefix}-modal`}
+    >
       <Modal.Header closeButton>
-        <Modal.Title>Fake Hiring Targets and Allocations</Modal.Title>
+        <NamedModal.Title>Fake Hiring Targets and Allocations</NamedModal.Title>
       </Modal.Header>
       <Modal.Body>
         <p>
@@ -175,6 +181,6 @@ export default function FakeAllocationsModal({
           Fake Targets and Allocations
         </Button>
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }
