@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Table } from "react-bootstrap";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import { DEVELOPER_MENU_ENTRIES } from "main/utils/helpPages";
+import { MIN_SCROLL_ROOM } from "main/components/Common/frozenColumns";
 import {
   NO_APPLICANTS_NOTE,
   fakeRankingsBlockers,
@@ -509,6 +510,88 @@ export default function HelpDeveloperPage(): React.JSX.Element {
           <code>adminColumnChoices</code> leaves them out of the Columns menu):
           the admin edits them on the Combined Allocation page, and the faculty
           Courses page is the only table that still shows them, as text.
+        </p>
+        <p data-testid="HelpDeveloperPage-frozen-columns">
+          <strong>Freezing columns (issue #525).</strong> A table built on{" "}
+          <code>OurTable</code> can offer a small <strong>freeze</strong> link
+          at the top left of a column&apos;s heading, opposite the{" "}
+          <strong>hide</strong> link at the top right. Clicking it freezes every
+          column from the left edge of the table through that one: they stay put
+          while the rest scroll sideways under them. There is one boundary, not
+          a choice per column: the last frozen column&apos;s link reads{" "}
+          <strong>unfreeze</strong>, which releases them all, and the columns to
+          its left have no link. A table turns this on with the{" "}
+          <code>freezeLinks</code> prop: <code>choices</code> (the columns that
+          may be frozen through, with the label for the link&apos;s accessible
+          name), <code>frozenThrough</code> (the id of the rightmost frozen
+          column, or null) and <code>onFreeze</code> (called with the clicked
+          column&apos;s id, or null for unfreeze). The first table to use it is
+          the Assignments page (<code>/admin/recruitments/:id/assignments</code>
+          ), where <code>assignmentFreezeChoices</code> lists the
+          applicant&apos;s identity columns and then Tentative Assignment, never
+          a lecture.
+        </p>
+        <p data-testid="HelpDeveloperPage-frozen-columns-storage">
+          <strong>Where the boundary is kept.</strong> On the backend, like the
+          hidden columns of the Applications and Assignments pages, so it is the
+          same for every admin and in every browser: the{" "}
+          <code>frozen_columns</code> table (entity <code>FrozenColumn</code>)
+          holds at most one row per <code>table_key</code> and{" "}
+          <code>recruitment_id</code>, whose <code>column_id</code> is the
+          rightmost frozen column; no row means nothing is frozen, which is how
+          every recruitment starts, and the row goes when its recruitment is
+          deleted. <code>FrozenColumnController</code> serves it to admins only
+          at <code>/api/admin/frozencolumn?tableKey=&amp;recruitmentId=</code>:{" "}
+          <code>GET</code> answers <code>{`{"columnId": ...}`}</code> (null for
+          none), <code>PUT</code> with a <code>columnId</code> sets or moves the
+          boundary, and <code>DELETE</code> clears it. A page reads and writes
+          it through <code>useFrozenColumn(tableKey, recruitmentId)</code>,
+          which returns the <code>frozenThrough</code> and{" "}
+          <code>freezeThrough</code> that <code>freezeLinks</code> needs; the
+          Assignments page&apos;s key is <code>recruitmentAssignments</code>,
+          the one its hidden columns use. Giving another table freeze links
+          takes its <code>choices</code>, a table key and that hook.
+        </p>
+        <p data-testid="HelpDeveloperPage-frozen-columns-rules">
+          <strong>What is shown frozen.</strong> The stored boundary is never
+          rewritten except by a click; what the table shows frozen is worked out
+          from it on every render (<code>layoutFrozenColumns</code> in{" "}
+          <code>frozenColumns.ts</code>). A hidden column takes no room, and
+          when the boundary column itself is hidden the columns are frozen
+          through the nearest shown column to its left, so showing it again
+          restores the freeze. A boundary that is not one of the table&apos;s{" "}
+          <code>choices</code> (a column a later rankings CSV no longer has)
+          freezes nothing. Frozen columns never move, so a frozen part as wide
+          as the window would leave nothing to scroll: a column may be frozen
+          only while the columns through it leave at least {MIN_SCROLL_ROOM}px
+          of what the table scrolls in (its nearest ancestor with a horizontal
+          overflow, or the window; <code>useScrollportWidth</code>). A{" "}
+          <strong>freeze</strong> link that would leave less is faded and says
+          why when pointed at, and a stored boundary that no longer fits, in a
+          narrower window say, is frozen only as far as fits. A table&apos;s
+          static <code>pinnedColumns</code> (issue #510, the two name columns of
+          the Soft Offer Results tables) are a floor under all this: always
+          frozen, never cut, and without a link. A frozen column is shown at its{" "}
+          <code>size</code> (150px without one), because each one&apos;s offset
+          is the sum of the sizes before it.
+        </p>
+        <p data-testid="HelpDeveloperPage-frozen-columns-css">
+          <strong>The CSS a frozen table needs.</strong> A frozen cell is{" "}
+          <code>position: sticky</code>. <code>OurTable</code> gives a table
+          with a frozen column the class <code>table-frozen-columns</code>,
+          which <code>index.css</code> defines to undo two things about an
+          ordinary <code>.table</code>. Its <code>overflow: hidden</code> made
+          the table itself the box its sticky cells stick to in Chrome and
+          Safari, so until issue #525 the frozen name columns of issue #510
+          stayed put only in Firefox. And Bootstrap&apos;s collapsed borders
+          belong to the table rather than to the cells, so they stayed behind
+          when a sticky cell moved and the scrolled text showed through the
+          gaps; a frozen table has separate borders with no spacing, each cell
+          drawing its own right and bottom line. Its round corners come from a{" "}
+          <code>clip-path</code>, which clips without making the table a box to
+          scroll in. The Assignments table has no wrapper to scroll in: the page
+          scrolls sideways, as it always has, and the frozen columns stick to
+          the left edge of the window.
         </p>
         <h3 className="mt-4 h5" id="state-refresh">
           Refresh instead of a warning: keeping recruitment state fresh

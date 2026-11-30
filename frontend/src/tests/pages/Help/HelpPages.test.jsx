@@ -930,6 +930,45 @@ describe("Help pages (issue #140)", () => {
     );
   });
 
+  test("the developer page explains the freeze links, where the boundary is kept, and what a frozen table needs (issue #525)", async () => {
+    renderPage(<HelpDeveloperPage />);
+    await screen.findByRole("heading", { level: 1, name: "For Developers" });
+
+    // Each paragraph whole: the spaces around the bold and code words are real.
+    const paragraph = (id) =>
+      screen
+        .getByTestId(`HelpDeveloperPage-${id}`)
+        .textContent.replace(/\s+/g, " ")
+        .trim();
+    expect(paragraph("frozen-columns")).toBe(
+      "Freezing columns (issue #525). A table built on OurTable can offer a small freeze link at the top left of a column's heading, opposite the hide link at the top right. Clicking it freezes every column from the left edge of the table through that one: they stay put while the rest scroll sideways under them. There is one boundary, not a choice per column: the last frozen column's link reads unfreeze, which releases them all, and the columns to its left have no link. A table turns this on with the freezeLinks prop: choices (the columns that may be frozen through, with the label for the link's accessible name), frozenThrough (the id of the rightmost frozen column, or null) and onFreeze (called with the clicked column's id, or null for unfreeze). The first table to use it is the Assignments page (/admin/recruitments/:id/assignments), where assignmentFreezeChoices lists the applicant's identity columns and then Tentative Assignment, never a lecture.",
+    );
+    expect(paragraph("frozen-columns-storage")).toBe(
+      'Where the boundary is kept. On the backend, like the hidden columns of the Applications and Assignments pages, so it is the same for every admin and in every browser: the frozen_columns table (entity FrozenColumn) holds at most one row per table_key and recruitment_id, whose column_id is the rightmost frozen column; no row means nothing is frozen, which is how every recruitment starts, and the row goes when its recruitment is deleted. FrozenColumnController serves it to admins only at /api/admin/frozencolumn?tableKey=&recruitmentId=: GET answers {"columnId": ...} (null for none), PUT with a columnId sets or moves the boundary, and DELETE clears it. A page reads and writes it through useFrozenColumn(tableKey, recruitmentId), which returns the frozenThrough and freezeThrough that freezeLinks needs; the Assignments page\'s key is recruitmentAssignments, the one its hidden columns use. Giving another table freeze links takes its choices, a table key and that hook.',
+    );
+    expect(paragraph("frozen-columns-rules")).toBe(
+      "What is shown frozen. The stored boundary is never rewritten except by a click; what the table shows frozen is worked out from it on every render (layoutFrozenColumns in frozenColumns.ts). A hidden column takes no room, and when the boundary column itself is hidden the columns are frozen through the nearest shown column to its left, so showing it again restores the freeze. A boundary that is not one of the table's choices (a column a later rankings CSV no longer has) freezes nothing. Frozen columns never move, so a frozen part as wide as the window would leave nothing to scroll: a column may be frozen only while the columns through it leave at least 200px of what the table scrolls in (its nearest ancestor with a horizontal overflow, or the window; useScrollportWidth). A freeze link that would leave less is faded and says why when pointed at, and a stored boundary that no longer fits, in a narrower window say, is frozen only as far as fits. A table's static pinnedColumns (issue #510, the two name columns of the Soft Offer Results tables) are a floor under all this: always frozen, never cut, and without a link. A frozen column is shown at its size (150px without one), because each one's offset is the sum of the sizes before it.",
+    );
+    expect(paragraph("frozen-columns-css")).toBe(
+      "The CSS a frozen table needs. A frozen cell is position: sticky. OurTable gives a table with a frozen column the class table-frozen-columns, which index.css defines to undo two things about an ordinary .table. Its overflow: hidden made the table itself the box its sticky cells stick to in Chrome and Safari, so until issue #525 the frozen name columns of issue #510 stayed put only in Firefox. And Bootstrap's collapsed borders belong to the table rather than to the cells, so they stayed behind when a sticky cell moved and the scrolled text showed through the gaps; a frozen table has separate borders with no spacing, each cell drawing its own right and bottom line. Its round corners come from a clip-path, which clips without making the table a box to scroll in. The Assignments table has no wrapper to scroll in: the page scrolls sideways, as it always has, and the frozen columns stick to the left edge of the window.",
+    );
+    // After the paragraph on where the hidden columns are kept, in this order.
+    const ids = [
+      "courses-columns",
+      "frozen-columns",
+      "frozen-columns-storage",
+      "frozen-columns-rules",
+      "frozen-columns-css",
+    ];
+    ids
+      .slice(1)
+      .forEach((id, i) =>
+        expect(
+          screen.getByTestId(`HelpDeveloperPage-${ids[i]}`).nextElementSibling,
+        ).toBe(screen.getByTestId(`HelpDeveloperPage-${id}`)),
+      );
+  });
+
   test("the developer page explains simultaneous editing under the hood, with a table of where it is used (issue #273)", async () => {
     renderPage(<HelpDeveloperPage />);
     await screen.findByRole("heading", { level: 1, name: "For Developers" });
@@ -1809,6 +1848,15 @@ describe("Help pages (issue #140)", () => {
     );
     expect(assignmentColumns).toHaveTextContent(
       "Tentative Assignment is always shown, and is wide enough for a full lecture name.",
+    );
+    // Issue #525: the freeze links, the whole paragraph (the spaces around the bold words are
+    // real), right after the one on hiding columns.
+    const assignmentFreeze = screen.getByTestId(
+      "HelpAdminsPage-assignment-freeze",
+    );
+    expect(assignmentColumns.nextElementSibling).toBe(assignmentFreeze);
+    expect(assignmentFreeze.textContent.replace(/\s+/g, " ").trim()).toBe(
+      "Each of the applicant's columns, and Tentative Assignment, also has a small freeze link at the top left of its heading. Clicking it freezes every column from the left edge of the table through that one: they stay in place while you scroll sideways through the lectures, so each rank is read against its applicant's name. Freeze through Last Name to keep the names in view, or through Tentative Assignment to keep the dropdown beside them too. The link on the last frozen column then reads unfreeze, which releases them all with one click; the columns to its left have no link, and the lecture columns never have one. To freeze fewer or more columns, click freeze on a column further right, or unfreeze and choose again. A frozen column is a fixed width, and a hidden column takes no room, so hide the applicant columns you do not need before freezing through Tentative Assignment. If freezing through a column would leave less than 200 pixels of the window for the other columns to scroll in, its freeze link is faded and pointing at it says so: hide a column or widen the window first. In a narrower window, columns you froze are frozen only as far as fits. Nothing is frozen until you click; what you choose is kept for that recruitment, like the hidden columns, for every admin and in any browser.",
     );
     expect(assignments).toHaveTextContent(
       "Sorting by a lecture uses the same order as the faculty ranking page: the ranked applicants first, from rank 1 down, then the unranked ones by the student's preference (1st choice, 2nd choice, Enthusiastic, Would Consider, then Not Interested/Not Applicable); applicants who tie stay in the order they applied. Clicking the heading again reverses that order.",

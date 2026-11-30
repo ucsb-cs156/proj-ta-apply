@@ -95,6 +95,41 @@ body {
   }
 }
 
+/* A table with columns frozen at its left edge (OurTable gives it this class; issues #510 and
+   #525). A frozen column's cells are `position: sticky`, and two things about an ordinary .table
+   defeat that, so this undoes them:
+
+   1. `overflow: hidden` above. In Chrome and Safari a table with it is itself the box its sticky
+      cells stick to, and since a table never scrolls inside itself they scrolled away with it
+      (only Firefox kept them in place). With `visible` they stick to what the table scrolls in:
+      its wrapper, or the page.
+   2. Bootstrap's `border-collapse: collapse`. Collapsed borders belong to the table, not to the
+      cells, so they stay behind when a sticky cell moves, and the scrolled cells show through
+      the gaps where the lines were. With separate borders (and no spacing) each cell carries its
+      own right and bottom line with it. The table keeps only its top line; the first cell of
+      each row draws the left one, so that it too stays with a frozen first column.
+
+   The round corners an ordinary .table gets from its radius and `overflow: hidden` are kept
+   with a clip-path of the same radius, which clips what is painted without making the table a
+   box to scroll in. The radius itself goes: unlike a collapsed table, a separate one would
+   bend its top line with it. */
+.table.table-frozen-columns {
+  overflow: visible;
+  clip-path: inset(0 round 8px);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+
+  > :not(caption) > * > * {
+    border-width: 0 1px 1px 0;
+  }
+
+  > :not(caption) > * > :first-child {
+    border-left-width: 1px;
+  }
+}
+
 .BasicLayout {
   min-height: 100svh;
   display: flex;

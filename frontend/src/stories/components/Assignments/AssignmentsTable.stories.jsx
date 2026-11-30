@@ -1,6 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { fn } from "storybook/test";
 import AssignmentsTable from "main/components/Assignments/AssignmentsTable";
+import {
+  assignmentColumnChoices,
+  assignmentFreezeChoices,
+} from "main/utils/assignmentColumns";
 import assignmentsFixtures from "fixtures/assignmentsFixtures";
 
 export default {
@@ -35,3 +39,69 @@ UlaRecruitment.args = { data: assignmentsFixtures.ulaPage };
 /** Nothing to show: headings alone. */
 export const Empty = Template.bind({});
 Empty.args = { data: assignmentsFixtures.empty };
+
+/**
+ * The table as the Assignments page shows it, with working "hide" and "freeze" links (issue #525):
+ * the story keeps what the page keeps on the backend, the hidden columns and the frozen boundary.
+ */
+const FreezableTemplate = ({
+  frozenThrough: initial,
+  hiddenColumns: hiddenAtFirst,
+  ...args
+}) => {
+  const [frozenThrough, setFrozenThrough] = useState(initial);
+  const [hiddenColumns, setHiddenColumns] = useState(hiddenAtFirst);
+  return (
+    <AssignmentsTable
+      {...args}
+      hiddenColumns={hiddenColumns}
+      hideLinks={{
+        choices: assignmentColumnChoices(args.data),
+        onHide: (id) => setHiddenColumns([...hiddenColumns, id]),
+      }}
+      freezeLinks={{
+        choices: assignmentFreezeChoices(args.data),
+        frozenThrough,
+        onFreeze: setFrozenThrough,
+      }}
+    />
+  );
+};
+
+const freezableArgs = {
+  data: assignmentsFixtures.taPageManyCourses,
+  frozenThrough: null,
+  hiddenColumns: [],
+};
+
+/**
+ * Issue #525: nothing frozen. Each identity heading has "freeze" at its top left and "hide" at its
+ * top right; Tentative Assignment has "freeze" alone (it cannot be hidden); the lecture headings
+ * have "hide" alone. Click a "freeze" link to freeze the columns from the left through that one.
+ */
+export const FreezeLinks = FreezableTemplate.bind({});
+FreezeLinks.args = freezableArgs;
+
+/**
+ * Issue #525: frozen through Last Name. Scroll sideways: First Name and Last Name stay put and the
+ * other columns pass under them. Last Name's link reads "unfreeze"; First Name has none.
+ */
+export const FrozenThroughLastName = FreezableTemplate.bind({});
+FrozenThroughLastName.args = { ...freezableArgs, frozenThrough: "lastName" };
+
+/**
+ * Issue #525: with the columns between hidden, the names and the Tentative Assignment dropdown are
+ * frozen side by side, so each row can be assigned while its lecture ranks scroll past.
+ */
+export const FrozenThroughTentativeAssignment = FreezableTemplate.bind({});
+FrozenThroughTentativeAssignment.args = {
+  ...freezableArgs,
+  frozenThrough: "tentativeAssignment",
+  hiddenColumns: [
+    "email",
+    "major",
+    "classLevel",
+    "yearInProgram",
+    "graduationDate",
+  ],
+};
