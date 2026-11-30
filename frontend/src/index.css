@@ -74,6 +74,53 @@ body {
   --bs-link-hover-color-rgb: 8, 66, 152;
 }
 
+/* Outline button colours (issue #535). A Bootstrap outline button shows its theme colour as text,
+   and none of those colours reaches the 4.5:1 of WCAG 1.4.3 on the cream page, the card headers or
+   .bg-light. Each .btn-outline-* below gets a darker text and border colour (5.2:1 or better on all
+   three backgrounds) through Bootstrap's own button variables; the hover and active states keep
+   Bootstrap's filled look. This is the one place to change the colour of outline buttons. */
+.btn-outline-primary {
+  --bs-btn-color: #0a58ca;
+  --bs-btn-border-color: #0a58ca;
+  --bs-btn-disabled-color: #0a58ca;
+  --bs-btn-disabled-border-color: #0a58ca;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #5c636a;
+  --bs-btn-border-color: #5c636a;
+  --bs-btn-disabled-color: #5c636a;
+  --bs-btn-disabled-border-color: #5c636a;
+}
+
+.btn-outline-success {
+  --bs-btn-color: #146c43;
+  --bs-btn-border-color: #146c43;
+  --bs-btn-disabled-color: #146c43;
+  --bs-btn-disabled-border-color: #146c43;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #b02a37;
+  --bs-btn-border-color: #b02a37;
+  --bs-btn-disabled-color: #b02a37;
+  --bs-btn-disabled-border-color: #b02a37;
+}
+
+.btn-outline-info {
+  --bs-btn-color: #055160;
+  --bs-btn-border-color: #055160;
+  --bs-btn-disabled-color: #055160;
+  --bs-btn-disabled-border-color: #055160;
+}
+
+.btn-outline-warning {
+  --bs-btn-color: #664d03;
+  --bs-btn-border-color: #664d03;
+  --bs-btn-disabled-color: #664d03;
+  --bs-btn-disabled-border-color: #664d03;
+}
+
 #root {
   width: 100%;
   min-height: 100svh;
