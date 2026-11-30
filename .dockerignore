@@ -3,7 +3,6 @@
 docs/*
 !docs/legacy
 frontend/.storybook
-frontend/docs-index
 frontend/node_modules
 frontend/build
 frontend/coverage
