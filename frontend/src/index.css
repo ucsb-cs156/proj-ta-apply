@@ -9,6 +9,10 @@
    ============================================================================ */
 
 :root {
+  /* Inline <code> text. Bootstrap's pink #d63384 is only 3.89:1 on the cream page background
+     (WCAG 1.4.3 asks for 4.5:1); Bootstrap's pink-600 is 5.57:1 on cream. The one place to change
+     the colour of code text (issue #534). */
+  --bs-code-color: #ab296a;
   --border: #e5e4e7;
   --text-h: #08060d;
   --table-header-bg: #f4f3ec;
