@@ -15,6 +15,7 @@ const config = {
   testRunner_comment:
     "Take a look at https://stryker-mutator.io/docs/stryker-js/vitest-runner for information about the vitest plugin.",
   coverageAnalysis: "perTest",
+  dryRunTimeoutMinutes: 15,
   thresholds: {
     high: 80,
     low: 60,
