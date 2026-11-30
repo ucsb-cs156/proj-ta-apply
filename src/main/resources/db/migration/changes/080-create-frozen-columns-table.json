@@ -1,0 +1,66 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "080-create-frozen-columns-table",
+        "author": "pc",
+        "comment": "How far an admin has frozen the columns of a recruitment's table (issue #525): the id of the rightmost frozen column, at most one row per table and recruitment, kept apart from the recruitments table like hidden_columns. Roll back with liquibase rollback-count 1: the table is dropped.",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          { "not": { "tableExists": { "tableName": "frozen_columns" } } }
+        ],
+        "changes": [
+          {
+            "createTable": {
+              "tableName": "frozen_columns",
+              "columns": [
+                {
+                  "column": {
+                    "name": "id",
+                    "type": "BIGINT",
+                    "autoIncrement": true,
+                    "constraints": { "primaryKey": true, "nullable": false }
+                  }
+                },
+                {
+                  "column": {
+                    "name": "table_key",
+                    "type": "VARCHAR(64)",
+                    "constraints": { "nullable": false }
+                  }
+                },
+                {
+                  "column": {
+                    "name": "recruitment_id",
+                    "type": "BIGINT",
+                    "constraints": {
+                      "nullable": false,
+                      "foreignKeyName": "fk_frozen_columns_recruitment",
+                      "references": "recruitments(id)",
+                      "deleteCascade": true
+                    }
+                  }
+                },
+                {
+                  "column": {
+                    "name": "column_id",
+                    "type": "VARCHAR(64)",
+                    "constraints": { "nullable": false }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "addUniqueConstraint": {
+              "tableName": "frozen_columns",
+              "columnNames": "table_key, recruitment_id",
+              "constraintName": "uk_frozen_columns_table_recruitment"
+            }
+          }
+        ],
+        "rollback": [{ "dropTable": { "tableName": "frozen_columns" } }]
+      }
+    }
+  ]
+}

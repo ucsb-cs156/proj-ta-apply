@@ -8,10 +8,34 @@ import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 
-/** The requests the page makes; `after` is what any change to a dropdown comes back with. */
-const handlers = (page, after, others, hidden = []) => [
+/**
+ * The frozen-column boundary's three requests (issue #525), over a boundary the handlers keep as
+ * the backend would, so the story's "freeze" and "unfreeze" links work.
+ */
+const frozenColumnHandlers = (frozenThrough) => {
+  let columnId = frozenThrough;
+  const answer = () => HttpResponse.json({ columnId });
+  return [
+    http.get("/api/admin/frozencolumn", answer),
+    http.put("/api/admin/frozencolumn", ({ request }) => {
+      columnId = new URL(request.url).searchParams.get("columnId");
+      return answer();
+    }),
+    http.delete("/api/admin/frozencolumn", () => {
+      columnId = null;
+      return answer();
+    }),
+  ];
+};
+
+/**
+ * The requests the page makes; `after` is what any change to a dropdown comes back with, `hidden`
+ * the columns hidden, and `frozenThrough` the column the table is frozen through.
+ */
+const handlers = (page, after, others, hidden = [], frozenThrough = null) => [
   http.get("/api/admin/hiddencolumns", () => HttpResponse.json(hidden)),
   http.put("/api/admin/hiddencolumns", () => HttpResponse.json(hidden)),
+  ...frozenColumnHandlers(frozenThrough),
   http.get("/api/currentUser", () =>
     HttpResponse.json(apiCurrentUserFixtures.adminUser),
   ),
@@ -273,6 +297,43 @@ SomeColumnsHidden.parameters = {
       assignmentsFixtures.taPageAfterMove,
       [],
       ["major", "classLevel", "course-20"],
+    ),
+  },
+};
+
+/**
+ * Issue #525: nine lectures and the columns frozen through Last Name. Scroll the page sideways:
+ * First Name and Last Name stay at the left while the other columns pass under them. Last Name's
+ * link reads "unfreeze"; clicking it, or "freeze" over another heading, asks the backend, which
+ * these handlers stand in for.
+ */
+export const ColumnsFrozen = Template.bind({});
+ColumnsFrozen.parameters = {
+  msw: {
+    handlers: handlers(
+      assignmentsFixtures.taPageManyCourses,
+      assignmentsFixtures.taPageManyCourses,
+      [],
+      [],
+      "lastName",
+    ),
+  },
+};
+
+/**
+ * Issue #525: the applicant columns between the names and Tentative Assignment are hidden and the
+ * table is frozen through Tentative Assignment, so each row's name and dropdown stay in view while
+ * the lecture ranks scroll past.
+ */
+export const FrozenThroughTentativeAssignment = Template.bind({});
+FrozenThroughTentativeAssignment.parameters = {
+  msw: {
+    handlers: handlers(
+      assignmentsFixtures.taPageManyCourses,
+      assignmentsFixtures.taPageManyCourses,
+      [],
+      ["email", "major", "classLevel", "yearInProgram", "graduationDate"],
+      "tentativeAssignment",
     ),
   },
 };

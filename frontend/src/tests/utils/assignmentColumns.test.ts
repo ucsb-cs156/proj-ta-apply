@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   ASSIGNMENTS_TABLE_KEY,
   TENTATIVE_COLUMN_ID,
+  TENTATIVE_COLUMN_LABEL,
   assignmentColumnChoices,
+  assignmentFreezeChoices,
   compareTentativeAssignments,
   courseColumnId,
 } from "main/utils/assignmentColumns";
@@ -63,6 +65,31 @@ describe("assignmentColumns (issue #314)", () => {
       { id: "course-2", label: "  8   (0100)", monospace: true },
       { id: "course-3", label: "  8   (0200)", monospace: true },
       { id: "course-4", label: "190DD", monospace: true },
+    ]);
+  });
+});
+
+describe("assignmentFreezeChoices (issue #525)", () => {
+  test("the Tentative Assignment column's label is its heading in words", () => {
+    expect(TENTATIVE_COLUMN_LABEL).toBe("Tentative Assignment");
+  });
+
+  test("the identity columns in table order, then Tentative Assignment, and never a lecture", () => {
+    expect(
+      assignmentFreezeChoices({
+        identityHeaders: ["firstName", "gpaMajor", "unknownField"],
+      }),
+    ).toEqual([
+      { id: "firstName", label: "First Name" },
+      { id: "gpaMajor", label: "GPA (Major)" },
+      { id: "unknownField", label: "unknownField" },
+      { id: "tentativeAssignment", label: "Tentative Assignment" },
+    ]);
+  });
+
+  test("with no identity columns, Tentative Assignment alone", () => {
+    expect(assignmentFreezeChoices({ identityHeaders: [] })).toEqual([
+      { id: "tentativeAssignment", label: "Tentative Assignment" },
     ]);
   });
 });

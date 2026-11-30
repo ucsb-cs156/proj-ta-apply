@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import {
   createColumnHelper,
   flexRender,
@@ -8,7 +8,6 @@ import {
   type Cell,
   type Column,
   type ColumnDef,
-  type Table,
   type VisibilityState,
 } from "@tanstack/react-table";
 import { Button } from "react-bootstrap";
@@ -18,6 +17,12 @@ import {
   convertOldStyleColumnsToNewStyle,
   type LegacyColumn,
 } from "main/components/Common/OurTableUtils";
+import {
+  layoutFrozenColumns,
+  MIN_SCROLL_ROOM,
+  type FrozenLayout,
+} from "main/components/Common/frozenColumns";
+import { useScrollportWidth } from "main/utils/useScrollportWidth";
 
 /**
  * Optional per-column presentation, passed through a column's `meta` key: an inline style, or a
@@ -66,12 +71,12 @@ const sizedStyle = <T,>(column: Column<T, unknown>): CSSProperties => ({
   minWidth: column.getSize(),
 });
 
-/** A heading cell sits over the body cells of the pinned columns, which sit over the rest. */
+/** A heading cell sits over the body cells of the frozen columns, which sit over the rest. */
 const PINNED_HEADER_Z_INDEX = 2;
 const PINNED_CELL_Z_INDEX = 1;
 
 /**
- * The right edge of the frozen part, drawn on the last pinned column. Bootstrap 5.3 paints a
+ * The right edge of the frozen part, drawn on the last frozen column. Bootstrap 5.3 paints a
  * striped or hovered row as an inset shadow over the cell's own background, and an inline shadow
  * would replace it, so the edge is listed first (on top) and Bootstrap's shadow is repeated after.
  */
@@ -79,33 +84,55 @@ const PINNED_EDGE_SHADOW =
   "inset -2px 0 0 var(--bs-table-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)))";
 
 /**
- * Where a left-pinned column's heading, cells and footer sit while the table scrolls sideways
- * (issue #510): fixed at the sum of the sizes of the pinned columns before it. TanStack adds
- * those sizes up, so the column is shown at its size (its `size`, or TanStack's default of 150px)
- * for the offset and the rendered width to agree, with long words broken rather than widening it.
- * The background is the table's, opaque, since the scrolled cells pass under it.
+ * Where a frozen column's heading, cells and footer sit while the table scrolls sideways (issues
+ * #510 and #525): fixed at `left`, the sum of the sizes of the frozen columns before it. The
+ * column is shown at its size (its `size`, or TanStack's default of 150px) for the offset and
+ * the rendered width to agree, with long words broken rather than widening it. The background is
+ * the table's, opaque, since the scrolled cells pass under it.
  */
-const pinnedStyle = <T,>(
-  table: Table<T>,
+const frozenStyle = <T,>(
   column: Column<T, unknown>,
+  left: number,
+  last: boolean,
   zIndex: number,
-): CSSProperties => {
-  const pinned = table.getLeftVisibleLeafColumns();
-  const last = pinned[pinned.length - 1] === column;
-  return {
-    ...sizedStyle(column),
-    overflowWrap: "anywhere",
-    position: "sticky",
-    left: column.getStart("left"),
-    zIndex,
-    backgroundColor: "var(--bs-table-bg)",
-    ...(last && { boxShadow: PINNED_EDGE_SHADOW }),
-  };
+): CSSProperties => ({
+  ...sizedStyle(column),
+  overflowWrap: "anywhere",
+  position: "sticky",
+  left,
+  zIndex,
+  backgroundColor: "var(--bs-table-bg)",
+  ...(last && { boxShadow: PINNED_EDGE_SHADOW }),
+});
+
+/**
+ * The class of a table that has a frozen column, defined in index.css beside the `.table` rules
+ * it undoes: without it the sticky cells scroll away with the table in Chrome and Safari, and
+ * the scrolled cells show through the lines between them (issue #525).
+ */
+const FROZEN_TABLE_CLASS = "table-frozen-columns";
+
+/**
+ * Where the freeze link sits: the top-left corner of the heading's cell, at the hide link's size.
+ * The hide link has the top-right corner, so a heading with both keeps the two apart, and its
+ * label and sort caret clear, at any width.
+ */
+const FREEZE_LINK_STYLE: CSSProperties = {
+  position: "absolute",
+  top: 0,
+  left: "0.25rem",
+  fontSize: "0.6rem",
+  lineHeight: 1.2,
 };
 
-/** Only left pinning is offered, so a pinned column is a left-pinned one. */
-const isPinned = <T,>(column: Column<T, unknown>): boolean =>
-  column.getIsPinned() === "left";
+/** What a freeze link that cannot be used says when pointed at (its `title`). */
+export const TOO_WIDE_TO_FREEZE = `Freezing through this column would leave less than ${MIN_SCROLL_ROOM}px for the other columns to scroll in. Hide a column, or widen the window, first.`;
+
+/** How such a link looks: faded, with the cursor that says a click does nothing. */
+const TOO_WIDE_LINK_STYLE: CSSProperties = {
+  opacity: 0.5,
+  cursor: "not-allowed",
+};
 
 /**
  * Small "hide" links over the headings of the columns that can be hidden (issue #314): `choices`
@@ -115,6 +142,76 @@ const isPinned = <T,>(column: Column<T, unknown>): boolean =>
 export type HideLinks = {
   choices: ColumnChoice[];
   onHide: (columnId: string) => void;
+};
+
+/**
+ * Small "freeze" links over the headings of the columns that can be frozen (issue #525), beside
+ * the hide links. Clicking one freezes every column from the left edge of the table through that
+ * column: they stay put while the rest scroll sideways under them. There is a single boundary, so
+ * there is nothing to pick column by column.
+ *
+ * - On a column of `choices` to the right of the frozen ones the link reads "freeze"; on the last
+ *   frozen column it reads "unfreeze", which releases them all; the columns to its left have no
+ *   link. A column outside `choices` (the lecture columns of the Assignments page) never has a
+ *   freeze link.
+ * - `frozenThrough` is the id of the rightmost frozen column, kept by the caller (on the backend,
+ *   through `useFrozenColumn`); null when nothing is frozen. An id that is not among `choices`
+ *   freezes nothing.
+ * - `onFreeze` is called with the clicked column's id, and with null for "unfreeze".
+ *
+ * What is shown frozen is worked out from `frozenThrough` on every render and never written
+ * back (see `layoutFrozenColumns`): a hidden column takes no room, a hidden boundary freezes
+ * through the nearest shown column to its left, and the range stops short of a column that would
+ * leave less than MIN_SCROLL_ROOM of the scroll container to scroll in. A "freeze" link that
+ * would do that is shown disabled, with a tooltip saying why.
+ *
+ * With `pinnedColumns` too, those are the floor: always frozen, first, with no link, and
+ * "unfreeze" releases only the columns after them.
+ */
+export type FreezeLinks = {
+  /** The columns that may be frozen through, with the label the link's accessible name uses. */
+  choices: ColumnChoice[];
+  frozenThrough: string | null;
+  onFreeze: (columnId: string | null) => void;
+};
+
+/** The freeze link over one heading: what it reads, its accessible name, and what a click does. */
+type FreezeLink = {
+  text: "freeze" | "unfreeze";
+  name: string;
+  /** Freezing through here would leave too little room to scroll, so a click does nothing. */
+  tooWide: boolean;
+  onClick: () => void;
+};
+
+/**
+ * The freeze link of a column's heading, if it has one: "unfreeze" on the last column the admin
+ * froze, nothing on the other frozen ones, and "freeze" on a freezable column that is not frozen
+ * (which puts it to the right of every frozen one).
+ */
+const freezeLinkOf = (
+  links: FreezeLinks,
+  frozen: FrozenLayout,
+  columnId: string,
+): FreezeLink | undefined => {
+  if (frozen.unfreezeId === columnId) {
+    return {
+      text: "unfreeze",
+      name: "Unfreeze columns",
+      tooWide: false,
+      onClick: () => links.onFreeze(null),
+    };
+  }
+  if (frozen.offsets.has(columnId)) return undefined;
+  const choice = links.choices.find(({ id }) => id === columnId);
+  return (
+    choice && {
+      text: "freeze",
+      name: `Freeze columns through ${choice.label}`,
+      tooWide: frozen.tooWide.has(columnId),
+      onClick: () => links.onFreeze(columnId),
+    }
+  );
 };
 
 type OurTableProps<T extends object> = {
@@ -146,10 +243,16 @@ type OurTableProps<T extends object> = {
   /**
    * Columns frozen at the left edge while the table scrolls sideways (issue #510), by id, in the
    * order they are to be shown: they come first whatever their place in `columns`, and the rest
-   * scroll under them. Each is shown at its `size` (TanStack's default of 150px without one). The
-   * table's wrapper is the scroll container, such as a `div.table-responsive`.
+   * scroll under them. Each is shown at its `size` (TanStack's default of 150px without one). They
+   * stay in view of whatever the table scrolls in: a wrapper such as a `div.table-responsive`, or
+   * the page when it has none. With `freezeLinks` too, these are the columns always frozen.
    */
   pinnedColumns?: string[];
+  /**
+   * A "freeze" link over each freezable column's heading (issue #525), which freezes the columns
+   * from the left through that one; none when absent. See {@link FreezeLinks}.
+   */
+  freezeLinks?: FreezeLinks;
 };
 
 export default function OurTable<T extends object>({
@@ -163,6 +266,7 @@ export default function OurTable<T extends object>({
   hideLinks,
   getRowId,
   pinnedColumns,
+  freezeLinks,
 }: OurTableProps<T>): React.JSX.Element {
   const newColumns = convertOldStyleColumnsToNewStyle(columns);
   const memoizedData = useMemo(() => data, [data]);
@@ -187,6 +291,39 @@ export default function OurTable<T extends object>({
     getRowId,
   });
 
+  // The table itself, to measure what it scrolls in. Only a table with freeze links is given the
+  // ref (below), so no other table is rendered a second time to store it, or measured.
+  const [tableElement, setTableElement] = useState<HTMLTableElement | null>(
+    null,
+  );
+  const scrollRoom = useScrollportWidth(tableElement);
+  // The columns in the order shown: TanStack puts the pinned ones first.
+  const pinnedLeafColumns = table.getLeftLeafColumns();
+  const frozen = layoutFrozenColumns(
+    [...pinnedLeafColumns, ...table.getCenterLeafColumns()].map((column) => ({
+      id: column.id,
+      size: column.getSize(),
+      visible: column.getIsVisible(),
+    })),
+    pinnedLeafColumns.length,
+    freezeLinks?.choices.some(
+      (choice) => choice.id === freezeLinks.frozenThrough,
+    )
+      ? freezeLinks.frozenThrough
+      : null,
+    scrollRoom,
+  );
+  /** The sticky position of a frozen column's heading, cell or footer; nothing for any other. */
+  const stickyStyle = (
+    column: Column<T, unknown>,
+    zIndex: number,
+  ): CSSProperties | undefined => {
+    const left = frozen.offsets.get(column.id);
+    return left === undefined
+      ? undefined
+      : frozenStyle(column, left, frozen.lastId === column.id, zIndex);
+  };
+
   /** Nudge a column by the keyboard, the alternative to dragging its handle. */
   const resizeFromKeyboard = (
     column: Column<T, unknown>,
@@ -202,8 +339,9 @@ export default function OurTable<T extends object>({
 
   return (
     <table
-      className={`table table-striped table-bordered${fitContent ? " w-auto" : ""}`}
+      className={`table table-striped table-bordered${fitContent ? " w-auto" : ""}${frozen.lastId === null ? "" : ` ${FROZEN_TABLE_CLASS}`}`}
       data-testid={testid}
+      ref={freezeLinks ? setTableElement : undefined}
     >
       <thead>
         {table.getHeaderGroups().map((headerGroup, i) => (
@@ -218,6 +356,9 @@ export default function OurTable<T extends object>({
               );
               const resizable =
                 isSized(header.column) && header.column.getCanResize();
+              const freezeLink =
+                freezeLinks &&
+                freezeLinkOf(freezeLinks, frozen, header.column.id);
               const thStyle = centerHeaders
                 ? {
                     ...styleOf(header.column.columnDef.meta),
@@ -237,12 +378,37 @@ export default function OurTable<T extends object>({
                   style={{
                     ...thStyle,
                     ...(isSized(header.column) && sizedStyle(header.column)),
-                    ...((hideChoice || resizable) && { position: "relative" }),
-                    // A sticky cell places its hide link and handle as a relative one does.
-                    ...(isPinned(header.column) &&
-                      pinnedStyle(table, header.column, PINNED_HEADER_Z_INDEX)),
+                    ...((hideChoice || resizable || freezeLink) && {
+                      position: "relative",
+                    }),
+                    // A sticky cell places its links and handle as a relative one does.
+                    ...stickyStyle(header.column, PINNED_HEADER_Z_INDEX),
                   }}
                 >
+                  {freezeLink && (
+                    <button
+                      type="button"
+                      // The hide link's classes exactly, so the two links look alike.
+                      className="btn btn-link p-0 border-0 text-secondary"
+                      style={{
+                        ...FREEZE_LINK_STYLE,
+                        ...(freezeLink.tooWide && TOO_WIDE_LINK_STYLE),
+                      }}
+                      aria-label={freezeLink.name}
+                      // Not the disabled attribute: the link stays focusable, so its tooltip can
+                      // be read from the keyboard too.
+                      aria-disabled={freezeLink.tooWide || undefined}
+                      title={
+                        freezeLink.tooWide ? TOO_WIDE_TO_FREEZE : undefined
+                      }
+                      onClick={
+                        freezeLink.tooWide ? undefined : freezeLink.onClick
+                      }
+                      data-testid={`${testid}-header-${header.column.id}-freeze`}
+                    >
+                      {freezeLink.text}
+                    </button>
+                  )}
                   {hideChoice && hideLinks && (
                     <button
                       type="button"
@@ -341,8 +507,7 @@ export default function OurTable<T extends object>({
                     style={{
                       ...styleOf(cell.column.columnDef.meta),
                       ...(isSized(cell.column) && sizedStyle(cell.column)),
-                      ...(isPinned(cell.column) &&
-                        pinnedStyle(table, cell.column, PINNED_CELL_Z_INDEX)),
+                      ...stickyStyle(cell.column, PINNED_CELL_Z_INDEX),
                     }}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -371,8 +536,7 @@ export default function OurTable<T extends object>({
                   className={classOf(header.column.columnDef.meta)}
                   style={{
                     ...styleOf(header.column.columnDef.meta),
-                    ...(isPinned(header.column) &&
-                      pinnedStyle(table, header.column, PINNED_CELL_Z_INDEX)),
+                    ...stickyStyle(header.column, PINNED_CELL_Z_INDEX),
                   }}
                 >
                   {header.isPlaceholder

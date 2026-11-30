@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import AssignmentsTable from "main/components/Assignments/AssignmentsTable";
+import {
+  assignmentColumnChoices,
+  assignmentFreezeChoices,
+} from "main/utils/assignmentColumns";
 import assignmentsFixtures from "fixtures/assignmentsFixtures";
 
 const page = assignmentsFixtures.taPage;
@@ -844,5 +848,266 @@ describe("AssignmentsTable tests (issue #179)", () => {
     expect(select).toHaveFocus();
     fireEvent.change(document.activeElement, { target: { value: "30" } });
     expect(onAssign).toHaveBeenCalledWith(2, 30);
+  });
+});
+
+describe("AssignmentsTable freeze links (issue #525)", () => {
+  const hideLinks = (onHide = vi.fn()) => ({
+    choices: assignmentColumnChoices(page),
+    onHide,
+  });
+  const freezeLinks = (frozenThrough, onFreeze = vi.fn()) => ({
+    choices: assignmentFreezeChoices(page),
+    frozenThrough,
+    onFreeze,
+  });
+  /** The ids of the columns whose headings have a freeze link, with what each reads. */
+  const links = () =>
+    Object.fromEntries(
+      [...screen.getAllByTestId(/^T-header-.*-freeze$/)].map((link) => [
+        link
+          .getAttribute("data-testid")
+          .replace(/^T-header-/, "")
+          .replace(/-freeze$/, ""),
+        link.textContent,
+      ]),
+    );
+  const stickyHeaders = () =>
+    [...screen.getByTestId("T-header-group-0").querySelectorAll("th")]
+      .filter((th) => th.style.position === "sticky")
+      .map((th) => th.getAttribute("data-testid").replace("T-header-", ""));
+
+  test("without freezeLinks the table has no freeze links and nothing is sticky", () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        hideLinks={hideLinks()}
+        testIdPrefix="T"
+      />,
+    );
+    expect(screen.queryAllByTestId(/-freeze$/)).toHaveLength(0);
+    expect(stickyHeaders()).toEqual([]);
+    expect(screen.getByTestId("T").className).toBe(
+      "table table-striped table-bordered",
+    );
+  });
+
+  test("nothing frozen: every identity column and Tentative Assignment has a freeze link beside its hide link; no lecture has one", async () => {
+    const onFreeze = vi.fn();
+    render(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        hideLinks={hideLinks()}
+        freezeLinks={freezeLinks(null, onFreeze)}
+        testIdPrefix="T"
+      />,
+    );
+    expect(links()).toEqual({
+      firstName: "freeze",
+      lastName: "freeze",
+      email: "freeze",
+      major: "freeze",
+      classLevel: "freeze",
+      yearInProgram: "freeze",
+      graduationDate: "freeze",
+      tentativeAssignment: "freeze",
+    });
+    expect(stickyHeaders()).toEqual([]);
+    // The identity headings carry both links; Tentative Assignment, which cannot be hidden,
+    // freeze alone; a lecture, hide alone.
+    expect(screen.getByTestId("T-header-lastName-hide")).toBeInTheDocument();
+    expect(screen.getByTestId("T-header-lastName-freeze")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("T-header-tentativeAssignment-hide"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("T-header-course-10-hide")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("T-header-course-10-freeze"),
+    ).not.toBeInTheDocument();
+    // The names say how far, in the heading's words, two-line heading or not.
+    expect(
+      screen.getByRole("button", { name: "Freeze columns through Last Name" }),
+    ).toBe(screen.getByTestId("T-header-lastName-freeze"));
+    const tentative = screen.getByRole("button", {
+      name: "Freeze columns through Tentative Assignment",
+    });
+    expect(tentative).toBe(
+      screen.getByTestId("T-header-tentativeAssignment-freeze"),
+    );
+
+    await userEvent.click(tentative);
+    expect(onFreeze).toHaveBeenCalledTimes(1);
+    expect(onFreeze).toHaveBeenCalledWith("tentativeAssignment");
+  });
+
+  test("frozen through Last Name: the two names are sticky, Last Name unfreezes, First Name has no link, the rest still offer freeze", async () => {
+    const onFreeze = vi.fn();
+    render(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        hideLinks={hideLinks()}
+        freezeLinks={freezeLinks("lastName", onFreeze)}
+        testIdPrefix="T"
+      />,
+    );
+    expect(stickyHeaders()).toEqual(["firstName", "lastName"]);
+    expect(screen.getByTestId("T-header-firstName").style.left).toBe("0px");
+    expect(screen.getByTestId("T-header-lastName").style.left).toBe("150px");
+    expect(screen.getByTestId("T-cell-row-0-col-lastName").style.left).toBe(
+      "150px",
+    );
+    expect(screen.getByTestId("T-cell-row-0-col-email").style.position).toBe(
+      "",
+    );
+    expect(links()).toEqual({
+      lastName: "unfreeze",
+      email: "freeze",
+      major: "freeze",
+      classLevel: "freeze",
+      yearInProgram: "freeze",
+      graduationDate: "freeze",
+      tentativeAssignment: "freeze",
+    });
+    expect(screen.getByTestId("T").className).toBe(
+      "table table-striped table-bordered table-frozen-columns",
+    );
+    // A frozen column keeps its hide link, and the test ids are the ones the table always had.
+    expect(screen.getByTestId("T-header-firstName-hide")).toBeInTheDocument();
+    expect(screen.getByTestId("T-cell-row-0-col-firstName")).toHaveTextContent(
+      "Ada",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Unfreeze columns" }),
+    );
+    expect(onFreeze).toHaveBeenCalledWith(null);
+  });
+
+  test("frozen through Tentative Assignment: the dropdown's cell is sticky, still assigns, and no lecture is frozen", () => {
+    const onAssign = vi.fn();
+    render(
+      <AssignmentsTable
+        data={page}
+        onAssign={onAssign}
+        hideLinks={hideLinks()}
+        freezeLinks={freezeLinks("tentativeAssignment")}
+        testIdPrefix="T"
+      />,
+    );
+    expect(stickyHeaders()).toEqual([
+      ...page.identityHeaders,
+      "tentativeAssignment",
+    ]);
+    const cell = screen.getByTestId("T-cell-row-0-col-tentativeAssignment");
+    expect(cell.style.position).toBe("sticky");
+    // Seven identity columns of 150px before it.
+    expect(cell.style.left).toBe("1050px");
+    expect(cell.style.zIndex).toBe("1");
+    expect(
+      screen.getByTestId("T-header-tentativeAssignment").style.zIndex,
+    ).toBe("2");
+    expect(screen.getByTestId("T-header-course-10").style.position).toBe(
+      "relative",
+    );
+    expect(
+      screen.getByTestId("T-cell-row-0-col-course-10").style.position,
+    ).toBe("");
+    expect(links()).toEqual({ tentativeAssignment: "unfreeze" });
+
+    fireEvent.change(screen.getByTestId("T-cell-row-0-tentative-select"), {
+      target: { value: "20" },
+    });
+    expect(onAssign).toHaveBeenCalledWith(1, 20);
+  });
+
+  test("a hidden column inside the frozen range costs no width; a hidden boundary freezes through the column before it", () => {
+    const { rerender } = render(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        hiddenColumns={["lastName"]}
+        freezeLinks={freezeLinks("email")}
+        testIdPrefix="T"
+      />,
+    );
+    expect(stickyHeaders()).toEqual(["firstName", "email"]);
+    expect(screen.getByTestId("T-header-email").style.left).toBe("150px");
+    expect(links().email).toBe("unfreeze");
+
+    rerender(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        hiddenColumns={["email"]}
+        freezeLinks={freezeLinks("email")}
+        testIdPrefix="T"
+      />,
+    );
+    expect(stickyHeaders()).toEqual(["firstName", "lastName"]);
+    expect(links().lastName).toBe("unfreeze");
+    expect(links().major).toBe("freeze");
+
+    // Shown again, Email is frozen as it was.
+    rerender(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        freezeLinks={freezeLinks("email")}
+        testIdPrefix="T"
+      />,
+    );
+    expect(stickyHeaders()).toEqual(["firstName", "lastName", "email"]);
+    expect(links().email).toBe("unfreeze");
+  });
+
+  test("a stored boundary on a lecture, or on a column the recruitment no longer has, freezes nothing", () => {
+    const { rerender } = render(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        freezeLinks={freezeLinks("course-10")}
+        testIdPrefix="T"
+      />,
+    );
+    expect(stickyHeaders()).toEqual([]);
+    rerender(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        freezeLinks={freezeLinks("gpaMajor")}
+        testIdPrefix="T"
+      />,
+    );
+    expect(stickyHeaders()).toEqual([]);
+    expect(links().firstName).toBe("freeze");
+  });
+
+  test("sorting works on frozen and unfrozen columns alike", async () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        onAssign={vi.fn()}
+        freezeLinks={freezeLinks("lastName")}
+        testIdPrefix="T"
+      />,
+    );
+    await userEvent.click(screen.getByTestId("T-header-lastName-sort-header"));
+    expect(emailsInOrder("T")).toEqual([
+      "blank@ucsb.edu",
+      "grace@ucsb.edu",
+      "ada@ucsb.edu",
+      "alan@ucsb.edu",
+    ]);
+    await userEvent.click(screen.getByTestId("T-header-email-sort-header"));
+    expect(emailsInOrder("T")).toEqual([
+      "ada@ucsb.edu",
+      "alan@ucsb.edu",
+      "blank@ucsb.edu",
+      "grace@ucsb.edu",
+    ]);
+    expect(stickyHeaders()).toEqual(["firstName", "lastName"]);
   });
 });

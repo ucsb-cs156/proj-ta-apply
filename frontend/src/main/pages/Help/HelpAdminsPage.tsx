@@ -5,6 +5,7 @@ import { ADMIN_MENU_ENTRIES } from "main/utils/helpPages";
 import useScrollToHash from "main/utils/useScrollToHash";
 import MultipleTabsBanner from "main/concurrency/MultipleTabsBanner";
 import { CONVERSION_FACTOR_EXPLANATION } from "main/utils/combinedAllocations";
+import { MIN_SCROLL_ROOM } from "main/components/Common/frozenColumns";
 
 /** The warning as it looks when someone else is editing the same thing. */
 // Stryker disable next-line StringLiteral : the example name is fixed and is checked by the tests
@@ -137,6 +138,30 @@ export default function HelpAdminsPage(): React.JSX.Element {
           <strong>Tentative Assignment</strong> is always shown, and is wide
           enough for a full lecture name. The choice is kept for that
           recruitment, the same way as on the Courses and Applications pages.
+        </p>
+        <p data-testid="HelpAdminsPage-assignment-freeze">
+          Each of the applicant&apos;s columns, and{" "}
+          <strong>Tentative Assignment</strong>, also has a small{" "}
+          <strong>freeze</strong> link at the top left of its heading. Clicking
+          it freezes every column from the left edge of the table through that
+          one: they stay in place while you scroll sideways through the
+          lectures, so each rank is read against its applicant&apos;s name.
+          Freeze through <strong>Last Name</strong> to keep the names in view,
+          or through <strong>Tentative Assignment</strong> to keep the dropdown
+          beside them too. The link on the last frozen column then reads{" "}
+          <strong>unfreeze</strong>, which releases them all with one click; the
+          columns to its left have no link, and the lecture columns never have
+          one. To freeze fewer or more columns, click <strong>freeze</strong> on
+          a column further right, or <strong>unfreeze</strong> and choose again.
+          A frozen column is a fixed width, and a hidden column takes no room,
+          so hide the applicant columns you do not need before freezing through
+          Tentative Assignment. If freezing through a column would leave less
+          than {MIN_SCROLL_ROOM} pixels of the window for the other columns to
+          scroll in, its <strong>freeze</strong> link is faded and pointing at
+          it says so: hide a column or widen the window first. In a narrower
+          window, columns you froze are frozen only as far as fits. Nothing is
+          frozen until you click; what you choose is kept for that recruitment,
+          like the hidden columns, for every admin and in any browser.
         </p>
         <p data-testid="HelpAdminsPage-assignments-csv">
           <strong>Download CSV</strong>, beside the Columns menu, saves the

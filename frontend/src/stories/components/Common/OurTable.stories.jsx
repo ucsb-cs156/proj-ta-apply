@@ -1,3 +1,4 @@
+import { useState } from "react";
 import OurTable, { ButtonColumn } from "main/components/Common/OurTable";
 import ourTableFixtures from "fixtures/ourTableFixtures";
 
@@ -136,6 +137,94 @@ PinnedColumns.args = {
   ],
   fitContent: true,
   pinnedColumns: ["first", "last"],
+};
+
+const wideRows = PinnedColumns.args.data;
+const wideColumns = PinnedColumns.args.columns;
+const choicesOf = (ids) =>
+  wideColumns
+    .filter((column) => ids.includes(column.accessorKey))
+    .map((column) => ({ id: column.accessorKey, label: column.header }));
+
+/**
+ * A table whose freeze links work (issue #525): the story keeps the boundary that a page would
+ * keep on the backend through `useFrozenColumn`, and hides a column when its hide link is clicked.
+ */
+const FreezableTable = ({
+  frozenThrough: initial,
+  hidden: hiddenAtFirst,
+  ...args
+}) => {
+  const [frozenThrough, setFrozenThrough] = useState(initial);
+  const [hidden, setHidden] = useState(hiddenAtFirst);
+  return (
+    <div className="table-responsive">
+      <OurTable
+        {...args}
+        columnVisibility={Object.fromEntries(hidden.map((id) => [id, false]))}
+        hideLinks={{
+          choices: choicesOf(["email", "course", "instructor", "status"]),
+          onHide: (id) => setHidden([...hidden, id]),
+        }}
+        freezeLinks={{
+          choices: choicesOf(["first", "last", "email", "course"]),
+          frozenThrough,
+          onFreeze: setFrozenThrough,
+        }}
+      />
+    </div>
+  );
+};
+
+const freezableArgs = {
+  data: wideRows,
+  columns: wideColumns,
+  fitContent: true,
+  frozenThrough: null,
+  hidden: [],
+};
+
+/**
+ * Issue #525: a small "freeze" link in the top left of the First, Last, Email and Course headings,
+ * opposite the "hide" link. Nothing is frozen yet. Click "freeze" over Email: First, Last and
+ * Email stay put while the rest scroll under them (narrow the canvas until the table scrolls),
+ * Email's link now reads "unfreeze", and First and Last have no link. Instructor, Status and Notes
+ * never have one. In a narrow canvas a link that would leave less than 200px to scroll is faded,
+ * and pointing at it says why.
+ */
+export const FreezeLinks = (args) => <FreezableTable {...args} />;
+FreezeLinks.args = freezableArgs;
+
+/**
+ * Issue #525: frozen through Email. Email's link reads "unfreeze" and its right edge marks the
+ * frozen part; First and Last, to its left, have no link; Course still offers "freeze".
+ */
+export const FrozenThroughEmail = (args) => <FreezableTable {...args} />;
+FrozenThroughEmail.args = { ...freezableArgs, frozenThrough: "email" };
+
+/**
+ * Issue #525: frozen through Email, but Email is hidden. The columns are frozen through Last, the
+ * nearest one shown to its left, which carries "unfreeze"; the stored boundary is still Email, so
+ * showing it again freezes it too.
+ */
+export const FrozenBoundaryHidden = (args) => <FreezableTable {...args} />;
+FrozenBoundaryHidden.args = {
+  ...freezableArgs,
+  frozenThrough: "email",
+  hidden: ["email"],
+};
+
+/**
+ * Issue #525 with issue #510's `pinnedColumns`: First and Last are the floor, always frozen and
+ * without a link. Email and Course can be frozen after them; "unfreeze" releases only those.
+ */
+export const FreezeLinksAfterPinnedColumns = (args) => (
+  <FreezableTable {...args} />
+);
+FreezeLinksAfterPinnedColumns.args = {
+  ...freezableArgs,
+  pinnedColumns: ["first", "last"],
+  frozenThrough: "email",
 };
 
 /** A small "hide" link in the top right of each listed column's heading (issue #314). */
