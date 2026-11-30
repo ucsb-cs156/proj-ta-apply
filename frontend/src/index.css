@@ -56,6 +56,17 @@ body {
   border-color: var(--radio-border-color);
 }
 
+/* Link colour (issue #533). Bootstrap's blue (#0d6efd) is only 4.5:1 on pure white, so it falls
+   short of WCAG 1.4.3 on the cream page, table heading and card header backgrounds. Every <a>
+   and .btn-link follows these Bootstrap variables, so change these four values to recolour links
+   app-wide. #0a58ca is 5.57:1 on the cream page; the hover #084298 is darker still. */
+:root {
+  --bs-link-color: #0a58ca;
+  --bs-link-color-rgb: 10, 88, 202;
+  --bs-link-hover-color: #084298;
+  --bs-link-hover-color-rgb: 8, 66, 152;
+}
+
 #root {
   width: 100%;
   min-height: 100svh;
