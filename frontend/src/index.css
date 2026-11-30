@@ -19,6 +19,18 @@
   /* The small hide (and freeze) links over table headings: 5.7:1 on the heading background and
      5.9:1 on the yellow needs-assignment heading (WCAG 1.4.3). */
   --table-heading-link-color: #5d5f68;
+  /* Red text: warnings, errors and the required-field mark (issue #536). Bootstrap's #dc3545 is
+     only 3.91:1 on the cream page, 4.26:1 on the card header and 4.21:1 on the yellow
+     needs-assignment heading (WCAG 1.4.3 asks for 4.5:1). Bootstrap's red-600 is 5.62:1, 6.12:1
+     and 6.05:1. The one place to change the colour of red text; red backgrounds, filled buttons
+     and alerts keep Bootstrap's red. */
+  --text-danger-color: #b02a37;
+}
+
+/* Bootstrap's own rule is !important, so this one must be too. The To Assign label on a yellow
+   heading is inside a .text-danger element and inherits this colour. */
+.text-danger {
+  color: var(--text-danger-color) !important;
 }
 
 *,
@@ -42,7 +54,7 @@ body {
 /* The mark beside a required field's label (see components/Common/RequiredField.tsx) and the
    sentence explaining it. Change these two rules to restyle required fields app-wide. */
 .required-field {
-  color: #dc3545;
+  color: var(--text-danger-color);
   font-weight: bold;
   margin-left: 0.15em;
 }
