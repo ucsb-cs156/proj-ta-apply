@@ -1,3 +1,10 @@
+{% comment %}
+  The index page of every project repository's GitHub Pages site.  This is the
+  only copy: workflows 01 and 04 of ucsb-cs156/workflows publish this folder
+  (docs-index) to the gh-pages branch of the repository that calls them, so a
+  change here reaches every site the next time workflow 01 runs there.
+  125-test-docs-index-page.yml renders the page and checks its tables.
+{% endcomment %}
 <!-- markdownlint-disable MD033 MD041 -->
 <!-- disabling MD033 allows inline html -->
 <!-- disabling MD041 allows starting with something other than an H1 -->
@@ -11,9 +18,9 @@ table, th, td {
 tbody tr:nth-child(even) {background-color: #f2f2f2;}
 </style>
 
-- Source Repo: <https://github.com/{{site.repo}}>
-  - gh-pages: <https://github.com/{{site.repo}}/tree/gh-pages>
-- Github Actions: <https://github.com/{{site.repo}}/actions>
+* Source Repo: <https://github.com/{{site.repo}}>
+  * gh-pages branch: <https://github.com/{{site.repo}}/tree/gh-pages>
+* Github Actions: <https://github.com/{{site.repo}}/actions>
 
 ## Documentation
 
@@ -151,11 +158,11 @@ the Storybook links it can also mean that no story is affected by the pull reque
 
 ## Notes
 
-- If a cell in the PR tables says "N/A" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
-- You can also check the contents of the [gh-pages branch of this repo](https://github.com/{{site.repo}}/tree/gh-pages) to see whether it has the appropriate directory.
-- A report that is linked for a PR may come from an earlier commit of that PR, if later commits did not touch that part of the code.
-- Note that the pitest runs that are triggered by PRs and by workflow 2 compute
-  incremental pitest results based on stored history. It is rare, but this may
+* If a cell in the PR tables says "N/A" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
+* You can also check the contents of the [gh-pages branch of this repo](https://github.com/{{site.repo}}/tree/gh-pages) to see whether it has the appropriate directory.
+* A report that is linked for a PR may come from an earlier commit of that PR, if later commits did not touch that part of the code.
+* Note that the pitest runs that are triggered by PRs and by workflow 2 compute
+  incremental pitest results based on stored history.  It is rare, but this may
   occasionally be different from the results when doing a full pitest run from
   scratch, which is done every time a push is made to the main branch (for example,
   when merging a PR).
