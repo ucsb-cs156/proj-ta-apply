@@ -9,6 +9,8 @@ import { useStoredHiddenColumns } from "main/utils/useStoredHiddenColumns";
 import {
   candidateColumnChoices,
   COMMENTS_MIN_WIDTH,
+  commentsDefaultWidth,
+  commentsMaxWidth,
   commentsWidthWithin,
   OPT_IN_CANDIDATE_COLUMNS,
 } from "main/utils/candidateColumns";
@@ -504,8 +506,11 @@ export default function CandidateTable({
                           role="separator"
                           aria-orientation="vertical"
                           aria-label="Resize Comments column"
-                          aria-valuenow={commentsWidth ?? undefined}
+                          aria-valuenow={
+                            commentsWidth ?? commentsDefaultWidth()
+                          }
                           aria-valuemin={COMMENTS_MIN_WIDTH}
+                          aria-valuemax={commentsMaxWidth()}
                           tabIndex={0}
                           // A strip down the heading's right edge: drag it, or focus it and press
                           // the left and right arrow keys.

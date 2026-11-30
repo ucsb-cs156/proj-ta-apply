@@ -35,5 +35,11 @@ export const OPT_IN_CANDIDATE_COLUMNS = ["comments", "permNumber"];
  * 200px wins, as min-width beats max-width in CSS.
  */
 export const COMMENTS_MIN_WIDTH = 200;
+export const commentsMaxWidth = (): number =>
+  Math.max(COMMENTS_MIN_WIDTH, 0.8 * window.innerWidth);
 export const commentsWidthWithin = (width: number): number =>
   Math.max(COMMENTS_MIN_WIDTH, Math.min(width, 0.8 * window.innerWidth));
+
+/** The width its class in index.css gives the column before any drag: 25% of the window, at least 200px. */
+export const commentsDefaultWidth = (): number =>
+  Math.max(COMMENTS_MIN_WIDTH, 0.25 * window.innerWidth);
