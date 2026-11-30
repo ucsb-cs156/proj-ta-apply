@@ -389,7 +389,7 @@ export default function OurTable<T extends object>({
                     <button
                       type="button"
                       // The hide link's classes exactly, so the two links look alike.
-                      className="btn btn-link p-0 border-0 text-secondary"
+                      className="btn btn-link p-0 border-0 table-heading-link"
                       style={{
                         ...FREEZE_LINK_STYLE,
                         ...(freezeLink.tooWide && TOO_WIDE_LINK_STYLE),
