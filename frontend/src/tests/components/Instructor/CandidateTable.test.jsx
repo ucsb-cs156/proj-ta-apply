@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
 import userEvent from "@testing-library/user-event";
@@ -580,7 +587,12 @@ describe("CandidateTable", () => {
       expect(handle()).toHaveAttribute("aria-label", "Resize Comments column");
       expect(handle()).toHaveAttribute("aria-orientation", "vertical");
       expect(handle()).toHaveAttribute("aria-valuemin", "200");
-      expect(handle()).not.toHaveAttribute("aria-valuenow");
+      // 25% of the 1024px test window, as the class gives it.
+      expect(handle()).toHaveAttribute("aria-valuenow", "256");
+      expect(handle()).toHaveAttribute(
+        "aria-valuemax",
+        `${0.8 * window.innerWidth}`,
+      );
       expect(handle()).toHaveAttribute("tabindex", "0");
       expect(handle()).toHaveClass("column-resize-handle");
       expect(handle()).not.toHaveClass("column-resize-handle-active");
@@ -630,6 +642,37 @@ describe("CandidateTable", () => {
       expect(fireEvent.keyDown(handle(), { key: "Enter" })).toBe(true);
       expect(fireEvent.keyDown(handle(), { key: "ArrowLeft" })).toBe(false);
       expect(widthVar()).toBe("300px");
+    });
+
+    test("its aria-valuenow follows the width after a drag or a nudge", () => {
+      showComments();
+      table();
+      measuredAt(300);
+      expect(handle()).toHaveAttribute("aria-valuenow", "256");
+      fireEvent.keyDown(handle(), { key: "ArrowRight" });
+      expect(handle()).toHaveAttribute("aria-valuenow", "320");
+      fireEvent.pointerDown(handle(), { clientX: 100 });
+      fireEvent.pointerMove(window, { clientX: 150 });
+      fireEvent.pointerUp(window);
+      expect(handle()).toHaveAttribute("aria-valuenow", "370");
+    });
+
+    test("in a window too narrow for 200px, its default and maximum stay at 200", () => {
+      const original = window.innerWidth;
+      window.innerWidth = 400;
+      try {
+        showComments();
+        table();
+        expect(handle()).toHaveAttribute("aria-valuenow", "200");
+        expect(handle()).toHaveAttribute("aria-valuemax", "320");
+        cleanup();
+        window.innerWidth = 100;
+        table();
+        expect(handle()).toHaveAttribute("aria-valuenow", "200");
+        expect(handle()).toHaveAttribute("aria-valuemax", "200");
+      } finally {
+        window.innerWidth = original;
+      }
     });
 
     test("a nudge never makes it narrower than 200px", () => {
