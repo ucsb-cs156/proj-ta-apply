@@ -820,6 +820,9 @@ describe("RecruitmentCards tests", () => {
     const closeDialog = await screen.findByRole("dialog");
     expect(closeDialog).toHaveTextContent("Close Applications: W26 ULA");
     expect(
+      screen.getByRole("dialog", { name: "Close Applications: W26 ULA" }),
+    ).toBe(closeDialog);
+    expect(
       screen.getByTestId("Cards-status-modal-explanation"),
     ).toHaveTextContent(
       "Applicants will no longer be able to submit or edit applications for this recruitment. The actual closing date is stamped with today's date. Every application already on file is kept, and the recruitment can be opened again later.",
@@ -887,6 +890,9 @@ describe("RecruitmentCards tests", () => {
     renderCards();
 
     await userEvent.click(await stepButton(0, 6));
+    expect(
+      screen.getByRole("dialog", { name: "Open Faculty Reviews" }),
+    ).toBeInTheDocument();
     const explanation = screen.getByTestId("Cards-faculty-review-explanation");
     expect(explanation).toHaveTextContent(
       "Faculty will be able to see the candidates for their courses and enter rankings until the deadline you give here. The first opening stamps the faculty review opening date, which is kept if reviews are reopened; the deadline can be changed later. The change is recorded in the recruitment's change history. More about this action",
@@ -1368,6 +1374,9 @@ describe("RecruitmentCards tests", () => {
     await userEvent.click(await stepButton(2, 6));
 
     const modal = await screen.findByTestId("Cards-close-reviews-modal");
+    expect(
+      screen.getByRole("dialog", { name: "Close Faculty Reviews: W26 ULA" }),
+    ).toBeInTheDocument();
     expect(
       within(modal).getByText("Close Faculty Reviews: W26 ULA"),
     ).toBeInTheDocument();

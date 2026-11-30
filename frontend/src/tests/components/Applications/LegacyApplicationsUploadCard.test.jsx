@@ -193,6 +193,11 @@ describe("LegacyApplicationsUploadCard tests", () => {
 
     const modal = await screen.findByTestId("Card-added-topics-modal");
     expect(modal).toHaveTextContent("Topics added to the TA topics list");
+    expect(
+      screen.getByRole("dialog", {
+        name: "Topics added to the TA topics list",
+      }),
+    ).toBeInTheDocument();
     expect(modal).toHaveTextContent(
       "The imported applications rated these topics, which were not on the TA topics list, so the import added them.",
     );

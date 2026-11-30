@@ -24,6 +24,7 @@ import {
   proposedRows,
 } from "main/utils/autoAssign";
 import { pacificTodayIso } from "main/utils/pacificTime";
+import NamedModal from "main/components/Common/NamedModal";
 
 type ProposeAssignmentsModalProps = {
   recruitmentId: number | string;
@@ -170,14 +171,14 @@ export default function ProposeAssignmentsModal({
 
   if (applied !== null) {
     return (
-      <Modal
+      <NamedModal
         show
         onHide={onHide}
         centered
         data-testid={`${testIdPrefix}-result-modal`}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Assignments made</Modal.Title>
+          <NamedModal.Title>Assignments made</NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           <p data-testid={`${testIdPrefix}-made-count`}>
@@ -221,7 +222,7 @@ export default function ProposeAssignmentsModal({
             Close
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
     );
   }
 
@@ -268,7 +269,7 @@ export default function ProposeAssignmentsModal({
 
   if (preview === null) {
     return (
-      <Modal
+      <NamedModal
         show
         onHide={onHide}
         centered
@@ -276,7 +277,7 @@ export default function ProposeAssignmentsModal({
         data-testid={`${testIdPrefix}-modal`}
       >
         <Modal.Header closeButton>
-          <Modal.Title>Propose assignments</Modal.Title>
+          <NamedModal.Title>Propose assignments</NamedModal.Title>
         </Modal.Header>
         <Modal.Body>
           {warningsList}
@@ -290,7 +291,7 @@ export default function ProposeAssignmentsModal({
             Working out the proposals…
           </p>
         </Modal.Body>
-      </Modal>
+      </NamedModal>
     );
   }
 
@@ -344,7 +345,7 @@ export default function ProposeAssignmentsModal({
   ];
 
   return (
-    <Modal
+    <NamedModal
       show
       onHide={onHide}
       centered
@@ -352,7 +353,7 @@ export default function ProposeAssignmentsModal({
       data-testid={`${testIdPrefix}-modal`}
     >
       <Modal.Header closeButton>
-        <Modal.Title>Propose assignments</Modal.Title>
+        <NamedModal.Title>Propose assignments</NamedModal.Title>
       </Modal.Header>
       <Modal.Body>
         {warningsList}
@@ -455,6 +456,6 @@ export default function ProposeAssignmentsModal({
           </>
         )}
       </Modal.Body>
-    </Modal>
+    </NamedModal>
   );
 }

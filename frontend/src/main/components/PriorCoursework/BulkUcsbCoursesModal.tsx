@@ -12,6 +12,7 @@ import {
   type BulkCourseAnswer,
   type CatalogCourse,
 } from "main/utils/bulkCourses";
+import NamedModal from "main/components/Common/NamedModal";
 
 type BulkUcsbCoursesModalProps = {
   show: boolean;
@@ -60,7 +61,7 @@ export default function BulkUcsbCoursesModal({
   const id = (name: string) => `${testIdPrefix}-${name}`;
 
   return (
-    <Modal
+    <NamedModal
       show={show}
       onHide={onCancel}
       size="lg"
@@ -68,7 +69,9 @@ export default function BulkUcsbCoursesModal({
       data-testid={testIdPrefix}
     >
       <Modal.Header closeButton>
-        Add Multiple UCSB {subjectArea} Courses
+        <NamedModal.PlainTitle>
+          Add Multiple UCSB {subjectArea} Courses
+        </NamedModal.PlainTitle>
       </Modal.Header>
       <Modal.Body>
         <p className="small text-muted mb-2" data-testid={id("instructions")}>
@@ -183,6 +186,6 @@ export default function BulkUcsbCoursesModal({
           Add {chosen.length} Course{chosen.length === 1 ? "" : "s"}
         </Button>
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }

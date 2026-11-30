@@ -88,6 +88,9 @@ describe("PublishAssignmentsPanel tests", () => {
     await userEvent.click(screen.getByTestId("Panel-button"));
 
     const modal = await screen.findByTestId("Panel-modal");
+    expect(
+      screen.getByRole("dialog", { name: "Publish Assignments" }),
+    ).toBeInTheDocument();
     expect(within(modal).getByText("Publish Assignments")).toHaveClass(
       "modal-title",
     );

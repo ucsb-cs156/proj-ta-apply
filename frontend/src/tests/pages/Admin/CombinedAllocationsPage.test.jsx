@@ -980,6 +980,9 @@ describe("CombinedAllocationsPage tests", () => {
         "CombinedAllocationsPage-auto-assign-modal",
       );
       expect(modal).toHaveTextContent("Auto assign ULA allocations");
+      expect(
+        screen.getByRole("dialog", { name: "Auto assign ULA allocations" }),
+      ).toBeInTheDocument();
       expect(modal).toHaveTextContent(
         "This will overwrite all values currently in the ULA allocation fields. This cannot be undone.",
       );

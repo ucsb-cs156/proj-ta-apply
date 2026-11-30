@@ -12,6 +12,7 @@ import {
   HOME_PAGE_QUERY_KEYS,
   STEPS_QUERY_KEY,
 } from "main/utils/recruitmentSteps";
+import NamedModal from "main/components/Common/NamedModal";
 
 type PublishAssignmentsModalProps = {
   recruitment: Recruitment;
@@ -59,14 +60,14 @@ export default function PublishAssignmentsModal({
   );
 
   return (
-    <Modal
+    <NamedModal
       show={show}
       onHide={hide}
       centered
       data-testid={`${testIdPrefix}-modal`}
     >
       <Modal.Header closeButton>
-        <Modal.Title>Publish Assignments</Modal.Title>
+        <NamedModal.Title>Publish Assignments</NamedModal.Title>
       </Modal.Header>
       <Modal.Body>
         {publishModalText(recruitment.type).map((paragraph, i) => (
@@ -104,6 +105,6 @@ export default function PublishAssignmentsModal({
           No
         </Button>
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }

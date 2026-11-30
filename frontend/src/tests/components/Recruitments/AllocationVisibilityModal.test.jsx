@@ -54,6 +54,9 @@ describe("AllocationVisibilityModal tests", () => {
 
     expect(screen.getByText("Allocation Visibility")).toBeInTheDocument();
     expect(
+      screen.getByRole("dialog", { name: "Allocation Visibility" }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(
         "Who may see the allocations of this recruitment's courses?",
       ),

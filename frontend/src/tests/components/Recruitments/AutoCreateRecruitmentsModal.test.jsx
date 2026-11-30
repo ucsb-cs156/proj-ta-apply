@@ -55,6 +55,9 @@ describe("AutoCreateRecruitmentsModal tests", () => {
     renderModal();
 
     expect(screen.getByText("Auto Create Recruitments")).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Auto Create Recruitments" }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("Auto-quarter")).toHaveValue("20271");
     expect(screen.getByTestId("Auto-quarter").style.width).toBe("8em");
     expect(screen.getByLabelText("Quarter")).toBe(

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import Modal from "react-bootstrap/Modal";
+import NamedModal from "main/components/Common/NamedModal";
 
 type CancelApplicationModalsProps = {
   /** Shown while true; the parent remounts the component (key) for each new request. */
@@ -32,14 +33,16 @@ export default function CancelApplicationModals({
 
   return (
     <>
-      <Modal
+      <NamedModal
         show={show && step === 1}
         onHide={onClose}
         centered={true}
         data-testid={id("step1")}
       >
         <Modal.Header closeButton>
-          Cancel my application: {recruitmentName}
+          <NamedModal.PlainTitle>
+            Cancel my application: {recruitmentName}
+          </NamedModal.PlainTitle>
         </Modal.Header>
         <Modal.Body>
           <p className="mb-0" data-testid={id("step1-body")}>
@@ -62,16 +65,18 @@ export default function CancelApplicationModals({
             Yes, Cancel
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
 
-      <Modal
+      <NamedModal
         show={show && step === 2}
         onHide={onClose}
         centered={true}
         data-testid={id("step2")}
       >
         <Modal.Header closeButton>
-          Cancel my application: {recruitmentName}
+          <NamedModal.PlainTitle>
+            Cancel my application: {recruitmentName}
+          </NamedModal.PlainTitle>
         </Modal.Header>
         <Modal.Body>
           <p data-testid={id("step2-body")}>{REASON_PROMPT}</p>
@@ -106,7 +111,7 @@ export default function CancelApplicationModals({
             Yes, Cancel my Application
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
     </>
   );
 }

@@ -270,6 +270,9 @@ describe("CourseTable tests", () => {
     );
 
     expect(await screen.findByTestId("CourseDeleteModal")).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Delete Course" }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("CourseDeleteModal-body")).toHaveTextContent(
       "CMPSC   130A",
       { normalizeWhitespace: false },

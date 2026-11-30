@@ -7,6 +7,7 @@ import OurTable from "main/components/Common/OurTable";
 import type { LegacyColumn } from "main/components/Common/OurTableUtils";
 import { abbreviate, appId, appLabel, isLong } from "main/utils/auditTrail";
 import { adminApplicationPath } from "main/utils/adminApplications";
+import NamedModal from "main/components/Common/NamedModal";
 
 /**
  * One change an admin made to one field of an application. The editor's email (issue #337) is
@@ -141,13 +142,15 @@ export default function AuditTrailTable({
         testid={testIdPrefix}
         enableSorting={false}
       />
-      <Modal
+      <NamedModal
         show={shown !== null}
         onHide={() => setShown(null)}
         centered={true}
         data-testid={`${testIdPrefix}-value-modal`}
       >
-        <Modal.Header closeButton>{shown?.label}</Modal.Header>
+        <Modal.Header closeButton>
+          <NamedModal.PlainTitle>{shown?.label}</NamedModal.PlainTitle>
+        </Modal.Header>
         <Modal.Body>
           <pre
             className="mb-0"
@@ -166,7 +169,7 @@ export default function AuditTrailTable({
             Close
           </Button>
         </Modal.Footer>
-      </Modal>
+      </NamedModal>
     </>
   );
 }

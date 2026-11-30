@@ -109,6 +109,9 @@ describe("ProposeAssignmentsModal tests (issue #515)", () => {
 
     expect(screen.getByTestId("Prop-modal")).toBeInTheDocument();
     expect(
+      screen.getByRole("dialog", { name: "Propose assignments" }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("Propose assignments", { selector: ".modal-title" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("Prop-loading")).toHaveTextContent(
@@ -126,6 +129,9 @@ describe("ProposeAssignmentsModal tests (issue #515)", () => {
     release();
 
     expect(await screen.findByTestId("Prop-proposed")).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Propose assignments" }),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("Prop-loading")).toBeNull();
     expect(screen.queryByTestId("Prop-warnings")).toBeNull();
     expect(screen.getByTestId("Prop-instruction")).toHaveTextContent(
@@ -555,6 +561,9 @@ describe("ProposeAssignmentsModal tests (issue #515)", () => {
     expect(onUpdated).toHaveBeenCalledWith(assignmentsFixtures.taPageAfterMove);
     expect(onHide).not.toHaveBeenCalled();
     expect(mockToast).toHaveBeenCalledWith("1 assignment made.");
+    expect(
+      screen.getByRole("dialog", { name: "Assignments made" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Assignments made", { selector: ".modal-title" }),
     ).toBeInTheDocument();

@@ -1,5 +1,6 @@
 import Modal from "react-bootstrap/Modal";
 import { Button } from "react-bootstrap";
+import NamedModal from "main/components/Common/NamedModal";
 
 type CourseDeleteModalProps = {
   /** The course being deleted, or null when the modal is closed. */
@@ -18,13 +19,15 @@ export default function CourseDeleteModal({
   onCancel,
 }: CourseDeleteModalProps): React.JSX.Element {
   return (
-    <Modal
+    <NamedModal
       show={courseId !== null}
       onHide={onCancel}
       centered={true}
       data-testid="CourseDeleteModal"
     >
-      <Modal.Header closeButton>Delete Course</Modal.Header>
+      <Modal.Header closeButton>
+        <NamedModal.PlainTitle>Delete Course</NamedModal.PlainTitle>
+      </Modal.Header>
       <Modal.Body>
         <p data-testid="CourseDeleteModal-body">
           Are you sure you want to delete{" "}
@@ -54,6 +57,6 @@ export default function CourseDeleteModal({
           Delete
         </Button>
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }

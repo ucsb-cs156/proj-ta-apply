@@ -11,6 +11,7 @@ import {
   termOptions,
   type PriorCourse,
 } from "main/utils/priorCoursework";
+import NamedModal from "main/components/Common/NamedModal";
 
 /** The form's own view of a row: every answer a string except the checkbox. */
 export type PriorCourseFormFields = {
@@ -138,7 +139,7 @@ export default function PriorCourseworkModal({
   };
 
   return (
-    <Modal
+    <NamedModal
       show={show}
       onHide={onCancel}
       centered={true}
@@ -148,7 +149,9 @@ export default function PriorCourseworkModal({
       data-testid={testIdPrefix}
     >
       <Modal.Header closeButton>
-        {course ? "Edit Course" : "Add Course"}
+        <NamedModal.PlainTitle>
+          {course ? "Edit Course" : "Add Course"}
+        </NamedModal.PlainTitle>
       </Modal.Header>
       <Form
         onSubmit={(event: React.FormEvent<HTMLFormElement>) => {
@@ -328,6 +331,6 @@ export default function PriorCourseworkModal({
           </Button>
         </Modal.Footer>
       </Form>
-    </Modal>
+    </NamedModal>
   );
 }

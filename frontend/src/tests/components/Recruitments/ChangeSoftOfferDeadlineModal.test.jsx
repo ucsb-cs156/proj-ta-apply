@@ -57,6 +57,9 @@ describe("ChangeSoftOfferDeadlineModal tests (issue #487)", () => {
 
     expect(screen.getByTestId("D-modal")).toBeInTheDocument();
     expect(
+      screen.getByRole("dialog", { name: "Change Deadline" }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("Change Deadline", { selector: ".modal-title" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("D-explanation")).toHaveTextContent(

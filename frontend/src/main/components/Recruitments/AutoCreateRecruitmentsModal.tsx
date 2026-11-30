@@ -13,6 +13,7 @@ import {
   type AutoCreatePlan,
 } from "main/utils/autoCreateRecruitments";
 import { yyyyqToQyy } from "main/utils/quarterUtilities";
+import NamedModal from "main/components/Common/NamedModal";
 
 type AutoCreateRecruitmentsModalProps = {
   recruitments: Recruitment[];
@@ -79,9 +80,14 @@ export default function AutoCreateRecruitmentsModal({
   });
 
   return (
-    <Modal show onHide={onHide} centered data-testid={`${testIdPrefix}-modal`}>
+    <NamedModal
+      show
+      onHide={onHide}
+      centered
+      data-testid={`${testIdPrefix}-modal`}
+    >
       <Modal.Header closeButton>
-        <Modal.Title>Auto Create Recruitments</Modal.Title>
+        <NamedModal.Title>Auto Create Recruitments</NamedModal.Title>
       </Modal.Header>
       <Modal.Body>
         <Form.Group controlId={`${testIdPrefix}-quarter`} className="mb-3">
@@ -140,6 +146,6 @@ export default function AutoCreateRecruitmentsModal({
           </Button>
         )}
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }

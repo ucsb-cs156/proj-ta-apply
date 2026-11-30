@@ -2,6 +2,7 @@ import Modal from "react-bootstrap/Modal";
 import { Button } from "react-bootstrap";
 import { yyyyqToQyy } from "main/utils/quarterUtilities";
 import type { Recruitment } from "main/components/Recruitments/RecruitmentTable";
+import NamedModal from "main/components/Common/NamedModal";
 
 type RecruitmentDeleteModalProps = {
   /** The recruitment being deleted, or null when the modal is closed. */
@@ -25,15 +26,17 @@ export default function RecruitmentDeleteModal({
 }: RecruitmentDeleteModalProps): React.JSX.Element {
   const applications = `${applicationCount} ${applicationCount === 1 ? "application" : "applications"}`;
   return (
-    <Modal
+    <NamedModal
       show={recruitment !== null}
       onHide={onCancel}
       centered={true}
       data-testid="RecruitmentDeleteModal"
     >
       <Modal.Header closeButton>
-        Delete the {recruitment?.type} recruitment for{" "}
-        {recruitment ? yyyyqToQyy(recruitment.quarter) : ""}?
+        <NamedModal.PlainTitle>
+          Delete the {recruitment?.type} recruitment for{" "}
+          {recruitment ? yyyyqToQyy(recruitment.quarter) : ""}?
+        </NamedModal.PlainTitle>
       </Modal.Header>
       <Modal.Body>
         <p data-testid="RecruitmentDeleteModal-body">
@@ -60,6 +63,6 @@ export default function RecruitmentDeleteModal({
           Yes, I am really sure. Delete this recruitment
         </Button>
       </Modal.Footer>
-    </Modal>
+    </NamedModal>
   );
 }
