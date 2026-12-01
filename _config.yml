@@ -9,4 +9,4 @@ title: Documentation
 repo: ucsb-cs156/proj-ta-apply
 owner: ucsb-cs156
 repo_name: proj-ta-apply
-pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":false,"frontend":true,"frontendSrc":true,"headRefName":"copilot/fix-warning-text-contrast","number":562,"title":"Darken red warning/error text to meet WCAG 1.4.3 contrast","url":"https://github.com/ucsb-cs156/proj-ta-apply/pull/562"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":false,"frontend":true,"frontendSrc":true,"headRefName":"copilot/fix-outline-button-contrast","number":561,"title":"Darken `.btn-outline-*` text and border colours to meet WCAG 1.4.3","url":"https://github.com/ucsb-cs156/proj-ta-apply/pull/561"}]
+pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"backend":false,"frontend":true,"frontendSrc":true,"headRefName":"copilot/fix-warning-text-contrast","number":562,"title":"Darken red warning/error text to meet WCAG 1.4.3 contrast","url":"https://github.com/ucsb-cs156/proj-ta-apply/pull/562"}]
