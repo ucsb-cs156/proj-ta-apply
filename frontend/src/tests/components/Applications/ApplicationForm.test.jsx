@@ -2262,7 +2262,7 @@ describe("ApplicationForm tests", () => {
     });
 
     const card = screen.getByTestId("ApplicationForm-notice");
-    expect(card.querySelector("h1")).toHaveTextContent("TA Terms");
+    expect(card.querySelector("h3")).toHaveTextContent("TA Terms");
     const box = screen.getByTestId("ApplicationForm-notice-agree");
     expect(box).not.toBeChecked();
     expect(box).not.toHaveClass("is-invalid");
