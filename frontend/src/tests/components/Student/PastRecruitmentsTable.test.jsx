@@ -36,7 +36,7 @@ describe("PastRecruitmentsTable tests", () => {
       "Primary Consideration",
       "Actually Opened",
       "Actually Closed",
-      "",
+      "View",
     ]);
     expect(screen.getByTestId("P-cell-row-0-col-quarter")).toHaveTextContent(
       "W26",

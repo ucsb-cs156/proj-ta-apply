@@ -46,7 +46,14 @@ describe("PriorCourseworkTable tests", () => {
       [...screen.getByTestId("T").querySelectorAll("thead th")].map((th) =>
         th.textContent.trim(),
       ),
-    ).toEqual(["School", "Course Number", "Course Title", "Term", "Grade", ""]);
+    ).toEqual([
+      "School",
+      "Course Number",
+      "Course Title",
+      "Term",
+      "Grade",
+      "Actions",
+    ]);
     expect(columnText("school")).toEqual([
       "UCSB",
       "UCSB",

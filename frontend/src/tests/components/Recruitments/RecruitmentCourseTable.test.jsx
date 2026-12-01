@@ -603,10 +603,16 @@ describe("RecruitmentCourseTable tests", () => {
     expect(
       screen.getByTestId("RecruitmentCourseTable-header-instructorEmail"),
     ).toHaveTextContent(/^Email$/);
-    // The Remove column has no heading: the button's own label says what it does.
+    // The Remove column's heading is for screen readers only: the button's own label says what
+    // it does.
     expect(
       screen.getByTestId("RecruitmentCourseTable-header-removed").textContent,
-    ).toBe("");
+    ).toBe("Remove");
+    expect(
+      screen
+        .getByTestId("RecruitmentCourseTable-header-removed")
+        .querySelector(".visually-hidden"),
+    ).not.toBeNull();
     expect(
       screen.getByTestId("RecruitmentCourseTable-header-title").style.width,
     ).toBe("100%");

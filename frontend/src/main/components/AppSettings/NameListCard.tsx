@@ -211,7 +211,9 @@ export default function NameListCard({
             <thead>
               <tr>
                 <th>Name</th>
-                <th></th>
+                <th>
+                  <span className="visually-hidden">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>{list.map(row)}</tbody>

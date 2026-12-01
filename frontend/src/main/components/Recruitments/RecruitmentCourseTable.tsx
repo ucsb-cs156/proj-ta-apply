@@ -550,9 +550,9 @@ export default function RecruitmentCourseTable({
       ? []
       : [
           {
-            // No heading: the button's own label says what it does. The cell reads the row itself,
-            // so the column needs no accessor.
-            header: "",
+            // The heading is for screen readers only: the button's own label says what it does.
+            // The cell reads the row itself, so the column needs no accessor.
+            header: <span className="visually-hidden">Remove</span>,
             id: "removed",
             meta: { ...shrinkToContent, ...controls },
             cell: RemoveColumnCell,
