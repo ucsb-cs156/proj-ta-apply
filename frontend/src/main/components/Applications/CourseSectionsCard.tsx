@@ -77,39 +77,47 @@ export default function CourseSectionsCard({
     );
   } else {
     body = (
-      <Table size="sm" responsive className="mb-0">
-        <thead>
-          <tr>
-            <th>Section</th>
-            <th>Type</th>
-            <th>Days</th>
-            <th>Time</th>
-            <th>Location</th>
-            <th>Instructor</th>
-          </tr>
-        </thead>
-        <tbody>
-          {meetings.map((meeting, index) => {
-            const rowId = `${testIdPrefix}-row-${index}`;
-            return (
-              <tr key={rowId} data-testid={rowId}>
-                <td data-testid={`${rowId}-section`}>{meeting.section}</td>
-                <td data-testid={`${rowId}-type`}>
-                  {meeting.lecture ? "Lecture" : "Section"}
-                </td>
-                <td data-testid={`${rowId}-days`}>{meeting.days ?? ""}</td>
-                <td data-testid={`${rowId}-time`}>{timeOf(meeting)}</td>
-                <td data-testid={`${rowId}-location`}>
-                  {meeting.location ?? ""}
-                </td>
-                <td data-testid={`${rowId}-instructors`}>
-                  {meeting.instructors}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </Table>
+      <div
+        className="table-responsive"
+        tabIndex={0}
+        role="region"
+        aria-label="Sections"
+        data-testid={`${testIdPrefix}-scroll`}
+      >
+        <Table size="sm" className="mb-0">
+          <thead>
+            <tr>
+              <th>Section</th>
+              <th>Type</th>
+              <th>Days</th>
+              <th>Time</th>
+              <th>Location</th>
+              <th>Instructor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {meetings.map((meeting, index) => {
+              const rowId = `${testIdPrefix}-row-${index}`;
+              return (
+                <tr key={rowId} data-testid={rowId}>
+                  <td data-testid={`${rowId}-section`}>{meeting.section}</td>
+                  <td data-testid={`${rowId}-type`}>
+                    {meeting.lecture ? "Lecture" : "Section"}
+                  </td>
+                  <td data-testid={`${rowId}-days`}>{meeting.days ?? ""}</td>
+                  <td data-testid={`${rowId}-time`}>{timeOf(meeting)}</td>
+                  <td data-testid={`${rowId}-location`}>
+                    {meeting.location ?? ""}
+                  </td>
+                  <td data-testid={`${rowId}-instructors`}>
+                    {meeting.instructors}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      </div>
     );
   }
 

@@ -97,6 +97,10 @@ describe("JobsTable tests", () => {
     expect(screen.getByTestId("JobsTable-cell-row-0-col-log-div")).toHaveStyle(
       "max-width: 450px; max-height: 100px; overflow-y: auto;",
     );
+    expect(screen.getByRole("region", { name: "Job log" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
 
     // Verify formatTime was called with the correct arguments
     expect(formatTime).toHaveBeenCalledTimes(2);

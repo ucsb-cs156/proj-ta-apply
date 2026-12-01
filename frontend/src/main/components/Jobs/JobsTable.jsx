@@ -82,6 +82,9 @@ export default function JobsTable({ jobs, onCancelled = () => {} }) {
       cell: ({ cell }) => (
         <div
           style={{ maxWidth: 450, maxHeight: 100, overflowY: "auto" }}
+          tabIndex={0}
+          role="region"
+          aria-label="Job log"
           data-testid={`JobsTable-cell-row-${cell.row.index}-col-${cell.column.id}-div`}
         >
           <pre style={{ whiteSpace: "pre-wrap" }}>{cell.getValue()}</pre>
