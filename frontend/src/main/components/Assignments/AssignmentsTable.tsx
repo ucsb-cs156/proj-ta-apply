@@ -264,7 +264,7 @@ export default function AssignmentsTable({
   // Issue #574: the other answers on the application, one column each, read off the application
   // behind each row. The applications arrive apart from the page, so a row's may not be there yet.
   const applicationsById = new Map(
-    (applications ?? []).map((application) => [application.id, application]),
+    applications?.map((application) => [application.id, application]),
   );
   const detailColumns: LegacyColumn[] =
     applications === undefined
