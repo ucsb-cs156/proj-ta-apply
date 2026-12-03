@@ -203,18 +203,21 @@ export default function RecruitmentCardLayout({
               </div>
               <div className="col-sm-6 d-flex align-items-start">
                 <dt className="me-2">Faculty Ranking Deadline:</dt>
-                <dd className="mb-1" data-testid={id("facultyRankingDeadline")}>
-                  {recruitment.facultyRankingDeadline ?? ""}
-                </dd>
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="p-0 ms-2"
-                  onClick={() => onChangeDeadline(recruitment)}
-                  data-testid={id("edit-faculty-ranking-deadline")}
+                <dd
+                  className="mb-1 d-flex align-items-start"
+                  data-testid={id("facultyRankingDeadline")}
                 >
-                  Change
-                </Button>
+                  {recruitment.facultyRankingDeadline ?? ""}
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="p-0 ms-2"
+                    onClick={() => onChangeDeadline(recruitment)}
+                    data-testid={id("edit-faculty-ranking-deadline")}
+                  >
+                    Change
+                  </Button>
+                </dd>
               </div>
             </dl>
             {steps !== undefined && (

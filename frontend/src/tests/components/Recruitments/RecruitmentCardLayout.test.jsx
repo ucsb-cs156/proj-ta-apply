@@ -309,6 +309,15 @@ describe("RecruitmentCardLayout tests", () => {
     const { onChangeDeadline } = renderCard();
 
     const dates = screen.getByTestId("C-dates");
+    expect(dates.tagName).toBe("DL");
+    expect(dates.children).toHaveLength(6);
+    for (const group of dates.children) {
+      expect(group.tagName).toBe("DIV");
+      expect([...group.children].map((child) => child.tagName)).toEqual([
+        "DT",
+        "DD",
+      ]);
+    }
     expect(
       [...dates.querySelectorAll("dt")].map((dt) => dt.textContent),
     ).toEqual([
@@ -339,8 +348,11 @@ describe("RecruitmentCardLayout tests", () => {
     );
     const change = screen.getByTestId("C-edit-faculty-ranking-deadline");
     expect(change).toHaveTextContent("Change");
+    expect(screen.getByTestId("C-facultyRankingDeadline")).toContainElement(
+      change,
+    );
     await userEvent.click(change);
-    expect(onChangeDeadline).toHaveBeenCalledWith(ta);
+    expect(onChangeDeadline).toHaveBeenCalledExactlyOnceWith(ta);
   });
 
   test("blank dates stay blank", () => {
@@ -353,7 +365,7 @@ describe("RecruitmentCardLayout tests", () => {
       "",
     );
     expect(screen.getByTestId("C-facultyRankingDeadline")).toHaveTextContent(
-      "",
+      /^Change$/,
     );
   });
 
