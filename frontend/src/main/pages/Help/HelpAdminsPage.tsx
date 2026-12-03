@@ -279,9 +279,13 @@ export default function HelpAdminsPage(): React.JSX.Element {
           <em>One Row per course</em> (course number, instructor, instructor
           email, then one column per assigned TA or ULA as &ldquo;First Last
           (email)&rdquo;) or <em>One Row per TA/ULA</em> (name, email, course,
-          instructor, instructor email and, for ULAs, whether this is their
-          first time as a ULA), with <em>Download CSV (row per course)</em> and{" "}
-          <em>Download CSV (row per student)</em>. Only real, uncancelled
+          instructor, instructor email and, for ULAs, their previous ULA quarter
+          count). ULA recruitments also offer{" "}
+          <em>One Row per first time ULA</em>. The page has buttons to copy the
+          instructor or student emails in the current view, as well as{" "}
+          <em>Download CSV (row per course)</em>,{" "}
+          <em>Download CSV (row per student)</em> and, for ULA recruitments,{" "}
+          <em>Download CSV (first time ULAs)</em>. Only real, uncancelled
           applicants with an assignment appear; an instructor whose catalog name
           is not mapped on the Instructors page shows as &ldquo;Not
           mapped&rdquo;.

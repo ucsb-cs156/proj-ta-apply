@@ -68,7 +68,7 @@ const publishedAssignmentsFixtures = {
     ],
   },
 
-  /** ULA recruitment 2, one row per ULA, with the first-time column. */
+  /** ULA recruitment 2, one row per ULA, with previous ULA quarter counts. */
   ulaByStudent: {
     recruitmentId: 2,
     type: "ULA",
@@ -81,7 +81,7 @@ const publishedAssignmentsFixtures = {
       "Course assignment",
       "Course instructor",
       "Course instructor email",
-      "First time ULA",
+      "Previous ULA Quarters",
     ],
     rows: [
       [
@@ -91,7 +91,7 @@ const publishedAssignmentsFixtures = {
         "CMPSC 1A",
         "CONRAD P",
         "pconrad@ucsb.edu",
-        "yes",
+        "0",
       ],
       [
         "Zed",
@@ -100,7 +100,33 @@ const publishedAssignmentsFixtures = {
         "CMPSC 1A",
         "CONRAD P",
         "pconrad@ucsb.edu",
-        "no",
+        "2",
+      ],
+    ],
+  },
+
+  /** ULA recruitment 2, only first-time ULAs, without the previous-service column. */
+  ulaFirstTime: {
+    recruitmentId: 2,
+    type: "ULA",
+    layout: "first-time-ula",
+    published: true,
+    headers: [
+      "First name",
+      "Last name",
+      "Email",
+      "Course assignment",
+      "Course instructor",
+      "Course instructor email",
+    ],
+    rows: [
+      [
+        "Bob",
+        "Brown",
+        "bob@ucsb.edu",
+        "CMPSC 1A",
+        "CONRAD P",
+        "pconrad@ucsb.edu",
       ],
     ],
   },

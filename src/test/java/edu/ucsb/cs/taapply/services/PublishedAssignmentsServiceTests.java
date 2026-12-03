@@ -114,7 +114,21 @@ public class PublishedAssignmentsServiceTests {
         assertThrows(
             IllegalArgumentException.class,
             () -> service.table(recruitment(RecruitmentType.TA, true), "Course", false));
-    assertEquals("layout must be course or student", e.getMessage());
+    assertEquals("layout must be course, student, or first-time-ula", e.getMessage());
+    verify(recruitmentCourseRepository, never()).findByRecruitmentId(any());
+  }
+
+  @Test
+  public void first_time_ula_layout_is_refused_for_a_TA_recruitment() {
+    IllegalArgumentException e =
+        assertThrows(
+            IllegalArgumentException.class,
+            () ->
+                service.table(
+                    recruitment(RecruitmentType.TA, true),
+                    PublishedAssignmentsService.LAYOUT_FIRST_TIME_ULA,
+                    false));
+    assertEquals("layout first-time-ula is only available for ULA recruitments", e.getMessage());
     verify(recruitmentCourseRepository, never()).findByRecruitmentId(any());
   }
 
@@ -217,7 +231,7 @@ public class PublishedAssignmentsServiceTests {
   // ---- one row per TA or ULA ----
 
   @Test
-  public void student_layout_for_a_ULA_recruitment_says_who_is_a_first_time_ULA() {
+  public void student_layout_for_a_ULA_recruitment_shows_previous_service_quarters() {
     Table table = service.table(recruitment(RecruitmentType.ULA, true), "student", false);
 
     assertEquals("student", table.layout());
@@ -229,14 +243,13 @@ public class PublishedAssignmentsServiceTests {
             "Course assignment",
             "Course instructor",
             "Course instructor email",
-            "First time ULA"),
+            "Previous ULA Quarters"),
         table.headers());
     assertEquals(
         List.of(
-            List.of("", "", "", "CMPSC 16", "SMITH J", "Not mapped", "no"),
-            List.of("Bob", "Brown", "bob@ucsb.edu", "CMPSC 24", "DOE X", "Not mapped", "no"),
-            List.of(
-                "Zed", "brown", "zed@ucsb.edu", "CMPSC 8", "CONRAD P", "pconrad@ucsb.edu", "yes"),
+            List.of("", "", "", "CMPSC 16", "SMITH J", "Not mapped", "3"),
+            List.of("Bob", "Brown", "bob@ucsb.edu", "CMPSC 24", "DOE X", "Not mapped", "1"),
+            List.of("Zed", "brown", "zed@ucsb.edu", "CMPSC 8", "CONRAD P", "pconrad@ucsb.edu", "0"),
             List.of(
                 "Grace",
                 "Hopper",
@@ -244,8 +257,34 @@ public class PublishedAssignmentsServiceTests {
                 "CMPSC 8",
                 "CONRAD P",
                 "pconrad@ucsb.edu",
-                "yes"),
-            List.of("Ada", "Lovelace", "ada@ucsb.edu", "CMPSC 16", "SMITH J", "Not mapped", "no")),
+                "0"),
+            List.of("Ada", "Lovelace", "ada@ucsb.edu", "CMPSC 16", "SMITH J", "Not mapped", "2")),
+        table.rows());
+  }
+
+  @Test
+  public void first_time_ula_layout_only_includes_applicants_with_no_previous_service() {
+    Table table =
+        service.table(
+            recruitment(RecruitmentType.ULA, true),
+            PublishedAssignmentsService.LAYOUT_FIRST_TIME_ULA,
+            false);
+
+    assertEquals("first-time-ula", table.layout());
+    assertEquals(
+        List.of(
+            "First name",
+            "Last name",
+            "Email",
+            "Course assignment",
+            "Course instructor",
+            "Course instructor email"),
+        table.headers());
+    assertEquals(
+        List.of(
+            List.of("Zed", "brown", "zed@ucsb.edu", "CMPSC 8", "CONRAD P", "pconrad@ucsb.edu"),
+            List.of(
+                "Grace", "Hopper", "grace@ucsb.edu", "CMPSC 8", "CONRAD P", "pconrad@ucsb.edu")),
         table.rows());
   }
 
@@ -327,6 +366,14 @@ public class PublishedAssignmentsServiceTests {
     assertEquals("yes", PublishedAssignmentsService.firstTimeUla(person(1L, "a", "b", "c", 1L, 0)));
     assertEquals("no", PublishedAssignmentsService.firstTimeUla(person(1L, "a", "b", "c", 1L, 1)));
     assertEquals("no", PublishedAssignmentsService.firstTimeUla(person(1L, "a", "b", "c", 1L, 5)));
+  }
+
+  @Test
+  public void previous_service_count_defaults_a_missing_value_to_zero() {
+    assertEquals(
+        "0", PublishedAssignmentsService.previousServiceAsUla(person(1L, "a", "b", "c", 1L, null)));
+    assertEquals(
+        "4", PublishedAssignmentsService.previousServiceAsUla(person(1L, "a", "b", "c", 1L, 4)));
   }
 
   @Test

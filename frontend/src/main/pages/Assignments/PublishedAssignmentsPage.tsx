@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { Form } from "react-bootstrap";
+import { Button, Form } from "react-bootstrap";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import OurTable from "main/components/Common/OurTable";
 import type { LegacyColumn } from "main/components/Common/OurTableUtils";
 import { useBackend } from "main/utils/useBackend";
 import { apiErrorMessage } from "main/utils/apiError";
+import { copyToClipboard, emailsCopiedText } from "main/utils/clipboard";
 import {
   LAYOUT_LABELS,
   UNPUBLISHED_NOTE,
   assignmentsCsvFileName,
   assignmentsCsvUrl,
+  publishedAssignmentEmails,
   type AssignmentsLayout,
   type PublishedAssignmentsTable,
 } from "main/utils/publishedAssignments";
@@ -20,10 +22,10 @@ const LAYOUTS: AssignmentsLayout[] = ["course", "student"];
 
 /**
  * The published assignments of a recruitment, read-only, for admins and instructors (issue
- * #180): /recruitments/:recruitmentId/assignments. One row per course or one row per TA/ULA, as
- * the radio buttons say, and the same table as a CSV download in either layout. Before publishing,
- * the backend serves the table only to admins, with published false, and the page says so (issue
- * #471); everyone else sees the backend's "not published yet" message.
+ * #180): /recruitments/:recruitmentId/assignments. One row per course or one row per TA/ULA, with
+ * an additional first-time-ULA view on ULA recruitments, and the same table as a CSV download in
+ * each layout. Before publishing, the backend serves the table only to admins, with published false,
+ * and the page says so (issue #471); everyone else sees the backend's "not published yet" message.
  */
 export default function PublishedAssignmentsPage(): React.JSX.Element {
   const { recruitmentId } = useParams();
@@ -49,6 +51,12 @@ export default function PublishedAssignmentsPage(): React.JSX.Element {
   const rows = (data?.rows ?? []).map((row) =>
     Object.fromEntries(row.map((cell, i) => [`c${i}`, cell])),
   );
+  const layouts: AssignmentsLayout[] =
+    data?.type === "ULA" ? [...LAYOUTS, "first-time-ula"] : LAYOUTS;
+  const instructorEmails = data
+    ? publishedAssignmentEmails(data, "instructor")
+    : [];
+  const studentEmails = data ? publishedAssignmentEmails(data, "student") : [];
 
   return (
     <BasicLayout>
@@ -76,7 +84,7 @@ export default function PublishedAssignmentsPage(): React.JSX.Element {
           </p>
         )}
         <Form className="mb-3" data-testid="PublishedAssignmentsPage-layout">
-          {LAYOUTS.map((option) => (
+          {layouts.map((option) => (
             <Form.Check
               key={option}
               inline
@@ -103,6 +111,32 @@ export default function PublishedAssignmentsPage(): React.JSX.Element {
           />
         )}
         <div className="d-flex flex-wrap gap-2 mt-3">
+          <Button
+            variant="outline-primary"
+            disabled={instructorEmails.length === 0}
+            onClick={() =>
+              copyToClipboard(
+                instructorEmails.join("\n"),
+                emailsCopiedText(instructorEmails.length),
+              )
+            }
+            data-testid="PublishedAssignmentsPage-copy-instructor-emails"
+          >
+            Copy Instructor Emails
+          </Button>
+          <Button
+            variant="outline-primary"
+            disabled={studentEmails.length === 0}
+            onClick={() =>
+              copyToClipboard(
+                studentEmails.join("\n"),
+                emailsCopiedText(studentEmails.length),
+              )
+            }
+            data-testid="PublishedAssignmentsPage-copy-student-emails"
+          >
+            Copy Student Emails
+          </Button>
           {/* Plain links, so the browser saves the file itself under the backend's name. */}
           <a
             className="btn btn-outline-secondary"
@@ -120,6 +154,19 @@ export default function PublishedAssignmentsPage(): React.JSX.Element {
           >
             Download CSV (row per student)
           </a>
+          {data?.type === "ULA" && (
+            <a
+              className="btn btn-outline-secondary"
+              href={assignmentsCsvUrl(String(recruitmentId), "first-time-ula")}
+              download={assignmentsCsvFileName(
+                String(recruitmentId),
+                "first-time-ula",
+              )}
+              data-testid="PublishedAssignmentsPage-csv-first-time-ula"
+            >
+              Download CSV (first time ULAs)
+            </a>
+          )}
         </div>
       </div>
     </BasicLayout>

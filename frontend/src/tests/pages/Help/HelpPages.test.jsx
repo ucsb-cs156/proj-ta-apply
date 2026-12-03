@@ -501,7 +501,7 @@ describe("Help pages (issue #140)", () => {
       "the recruitment's TA or ULA card, in each of your courses, gains an Assignments Published badge and an Assignments button. The page it opens is read-only and covers every course in the recruitment, not just yours",
     );
     expect(assignments).toHaveTextContent(
-      "not just yours: choose One Row per course to see each course with its instructor and the TAs (or ULAs) assigned to it, or One Row per TA/ULA to see each person with their course. Either view can be saved as a CSV file with the Download CSV buttons.",
+      "not just yours: choose One Row per course to see each course with its instructor and the TAs (or ULAs) assigned to it, or One Row per TA/ULA to see each person with their course. ULA recruitments also have a One Row per first time ULA view; the other ULA view shows each person's previous ULA quarter count. You can copy instructor or student emails from the current view or save it as a CSV with the Download CSV buttons.",
     );
   });
 

@@ -1,9 +1,9 @@
 /**
  * The published assignments of a recruitment (issue #180), as GET /api/assignments returns them:
- * a header row and text rows, in one of two layouts.
+ * a header row and text rows, in one of three layouts.
  */
 
-export type AssignmentsLayout = "course" | "student";
+export type AssignmentsLayout = "course" | "student" | "first-time-ula";
 
 export type PublishedAssignmentsTable = {
   recruitmentId: number;
@@ -25,6 +25,38 @@ export const UNPUBLISHED_NOTE =
 export const LAYOUT_LABELS: Record<AssignmentsLayout, string> = {
   course: "One Row per course",
   student: "One Row per TA/ULA",
+  "first-time-ula": "One Row per first time ULA",
+};
+
+/** The email addresses shown in the current table, in table order, without duplicates. */
+export const publishedAssignmentEmails = (
+  table: Pick<PublishedAssignmentsTable, "headers" | "rows" | "type">,
+  kind: "instructor" | "student",
+): string[] => {
+  const indexes =
+    kind === "instructor"
+      ? table.headers.flatMap((header, index) =>
+          header === "Instructor email" || header === "Course instructor email"
+            ? [index]
+            : [],
+        )
+      : table.headers.flatMap((header, index) =>
+          header === "Email" || header === table.type ? [index] : [],
+        );
+  const emails = table.rows.flatMap((row) =>
+    indexes.flatMap((index) => {
+      const cell = row[index] ?? "";
+      if (kind === "instructor") {
+        return cell && cell !== "Not mapped" ? [cell] : [];
+      }
+      if (table.headers[index] === "Email") {
+        return cell ? [cell] : [];
+      }
+      const match = cell.match(/\(([^()]*)\)$/);
+      return match?.[1] ? [match[1]] : [];
+    }),
+  );
+  return [...new Set(emails)];
 };
 
 /** Where the CSV of one layout is downloaded from. */

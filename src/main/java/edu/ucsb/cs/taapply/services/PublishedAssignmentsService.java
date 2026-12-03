@@ -21,10 +21,11 @@ import org.springframework.stereotype.Service;
 
 /**
  * The published assignments of a recruitment (issue #180), as the read-only page and its CSV
- * downloads show them: one row per course with the people assigned to it, or one row per TA or ULA
- * with their course. Both come as a header row and text rows, so the page and the CSV are the same
- * table. Only real, uncancelled applications with a tentative assignment take part. Until the admin
- * publishes, only admins get the table (issue #471); everyone else is told it is not published yet.
+ * downloads show them: one row per course with the people assigned to it, one row per TA or ULA
+ * with their course, or one row per first-time ULA. Both come as a header row and text rows, so the
+ * page and the CSV are the same table. Only real, uncancelled applications with a tentative
+ * assignment take part. Until the admin publishes, only admins get the table (issue #471); everyone
+ * else is told it is not published yet.
  */
 @Service
 public class PublishedAssignmentsService {
@@ -34,6 +35,7 @@ public class PublishedAssignmentsService {
 
   public static final String LAYOUT_COURSE = "course";
   public static final String LAYOUT_STUDENT = "student";
+  public static final String LAYOUT_FIRST_TIME_ULA = "first-time-ula";
 
   /** What an instructor's email reads when the catalog name maps to no, or several, instructors. */
   public static final String NOT_MAPPED = "Not mapped";
@@ -67,12 +69,17 @@ public class PublishedAssignmentsService {
    *
    * @param admin whether the caller is an admin, who sees the assignments so far even before they
    *     are published (issue #471)
-   * @throws IllegalArgumentException for a layout other than "course" or "student", or when the
-   *     recruitment's assignments are not published and the caller is not an admin
+   * @throws IllegalArgumentException for an unsupported layout, or when the recruitment's
+   *     assignments are not published and the caller is not an admin
    */
   public Table table(Recruitment recruitment, String layout, boolean admin) {
-    if (!LAYOUT_COURSE.equals(layout) && !LAYOUT_STUDENT.equals(layout)) {
-      throw new IllegalArgumentException("layout must be course or student");
+    boolean firstTimeUlaLayout = LAYOUT_FIRST_TIME_ULA.equals(layout);
+    if (!LAYOUT_COURSE.equals(layout) && !LAYOUT_STUDENT.equals(layout) && !firstTimeUlaLayout) {
+      throw new IllegalArgumentException("layout must be course, student, or first-time-ula");
+    }
+    if (firstTimeUlaLayout && recruitment.getType() != RecruitmentType.ULA) {
+      throw new IllegalArgumentException(
+          "layout first-time-ula is only available for ULA recruitments");
     }
     boolean published = Boolean.TRUE.equals(recruitment.getAssignmentsPublished());
     if (!published && !admin) {
@@ -88,6 +95,11 @@ public class PublishedAssignmentsService {
     List<Application> assigned =
         assignmentsService.realApplications(recruitment.getId()).stream()
             .filter(a -> byId.containsKey(a.getTentativeAssignmentId()))
+            .filter(
+                a ->
+                    !firstTimeUlaLayout
+                        || a.getPreviousServiceAsUla() == null
+                        || a.getPreviousServiceAsUla() == 0)
             .sorted(BY_NAME)
             .toList();
     Map<String, String> emails = emailsByCatalogName();
@@ -139,8 +151,8 @@ public class PublishedAssignmentsService {
                   "Course assignment",
                   "Course instructor",
                   "Course instructor email"));
-      if (ula) {
-        headers.add("First time ULA");
+      if (ula && !firstTimeUlaLayout) {
+        headers.add("Previous ULA Quarters");
       }
       for (Application person : assigned) {
         RecruitmentCourse course = byId.get(person.getTentativeAssignmentId());
@@ -151,8 +163,8 @@ public class PublishedAssignmentsService {
         row.add(courseNumber(course));
         row.add(ApplicationCsvService.text(course.getInstructor()));
         row.add(emailFor(course, emails));
-        if (ula) {
-          row.add(firstTimeUla(person));
+        if (ula && !firstTimeUlaLayout) {
+          row.add(previousServiceAsUla(person));
         }
         rows.add(row);
       }
@@ -188,6 +200,12 @@ public class PublishedAssignmentsService {
   static String firstTimeUla(Application application) {
     Integer quarters = application.getPreviousServiceAsUla();
     return quarters == null || quarters == 0 ? "yes" : "no";
+  }
+
+  /** The number of previous ULA quarters, with an unanswered value reading as zero. */
+  static String previousServiceAsUla(Application application) {
+    Integer quarters = application.getPreviousServiceAsUla();
+    return String.valueOf(quarters == null ? 0 : quarters);
   }
 
   /**
