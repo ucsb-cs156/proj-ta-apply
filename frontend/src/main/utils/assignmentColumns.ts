@@ -4,6 +4,7 @@ import {
   labelCourses,
   type Assignments,
 } from "main/utils/assignments";
+import { assignmentDetailColumns } from "main/utils/assignmentDetails";
 
 /**
  * The Assignments table's key in the hidden-columns table (issue #314) and in the frozen-columns
@@ -23,17 +24,20 @@ export const courseColumnId = (courseId: number): string =>
 
 /**
  * Every column an admin may hide on the Assignments page, in table order, with the label the
- * Columns menu shows (issue #314): each of the applicant's identity columns and each lecture, the
- * lectures named as the table heads them and the dropdown lists them, in a monospace font (issue
- * #355). The Tentative Assignment column is the point of the page, so it is not listed.
+ * Columns menu shows (issue #314): each of the applicant's identity columns, then the other
+ * columns of the application for the recruitment's type (issue #574, hidden until shown), then
+ * each lecture, the lectures named as the table heads them and the dropdown lists them, in a
+ * monospace font (issue #355). The Tentative Assignment column is the point of the page, so it is
+ * not listed.
  */
 export const assignmentColumnChoices = (
-  data: Pick<Assignments, "identityHeaders" | "courses">,
+  data: Pick<Assignments, "type" | "identityHeaders" | "courses">,
 ): ColumnChoice[] => [
   ...data.identityHeaders.map((header) => ({
     id: header,
     label: identityLabel(header),
   })),
+  ...assignmentDetailColumns(data).map(({ id, label }) => ({ id, label })),
   ...labelCourses(data.courses).map((course) => ({
     id: courseColumnId(course.id),
     label: course.label,
@@ -43,17 +47,19 @@ export const assignmentColumnChoices = (
 
 /**
  * Every column an admin may freeze the Assignments table through (issue #525), in table order: the
- * applicant's identity columns, then Tentative Assignment, so the dropdown can be kept in view.
- * Not the lectures: freezing through one would hold most of the table still. The label is what
- * the freeze link's accessible name says ("Freeze columns through Last Name").
+ * applicant's identity columns, the detail columns of the application that follow them (issue
+ * #574; a hidden one has no heading, so no link), then Tentative Assignment, so the dropdown can
+ * be kept in view. Not the lectures: freezing through one would hold most of the table still. The
+ * label is what the freeze link's accessible name says ("Freeze columns through Last Name").
  */
 export const assignmentFreezeChoices = (
-  data: Pick<Assignments, "identityHeaders">,
+  data: Pick<Assignments, "type" | "identityHeaders">,
 ): ColumnChoice[] => [
   ...data.identityHeaders.map((header) => ({
     id: header,
     label: identityLabel(header),
   })),
+  ...assignmentDetailColumns(data).map(({ id, label }) => ({ id, label })),
   { id: TENTATIVE_COLUMN_ID, label: TENTATIVE_COLUMN_LABEL },
 ];
 

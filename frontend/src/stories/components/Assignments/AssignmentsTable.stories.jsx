@@ -6,6 +6,7 @@ import {
   assignmentFreezeChoices,
 } from "main/utils/assignmentColumns";
 import assignmentsFixtures from "fixtures/assignmentsFixtures";
+import assignmentApplicationsFixtures from "fixtures/assignmentApplicationsFixtures";
 
 export default {
   title: "components/Assignments/AssignmentsTable",
@@ -39,6 +40,31 @@ UlaRecruitment.args = { data: assignmentsFixtures.ulaPage };
 /** Nothing to show: headings alone. */
 export const Empty = Template.bind({});
 Empty.args = { data: assignmentsFixtures.empty };
+
+/**
+ * Issue #574: given the recruitment's applications, the table has a column for every other answer
+ * on a TA application, between Graduation Date and Tentative Assignment, in the order of the form:
+ * Middle Name, the GPAs, Residency Status, the language exam, Prior Coursework, Topic Proficiencies,
+ * the choices, the comments, Submitted, Status, Notice Version. The page hides them until the admin
+ * shows one; here they are all shown. Alan is in his first quarter, so his GPAs say so; the fourth
+ * applicant's application has blank answers.
+ */
+export const DetailColumns = Template.bind({});
+DetailColumns.args = {
+  data: assignmentsFixtures.taPage,
+  applications: assignmentApplicationsFixtures.taApplications,
+};
+
+/**
+ * Issue #574: a ULA recruitment's detail columns are its own: Changing Major, Perm Number, Video
+ * Link, the BS/MS, employment, I-9 and training answers, Interests, and the availability for each
+ * choice; the GPAs and Previous ULA Quarters are identity columns already, so not repeated.
+ */
+export const UlaDetailColumns = Template.bind({});
+UlaDetailColumns.args = {
+  data: assignmentsFixtures.ulaPage,
+  applications: assignmentApplicationsFixtures.ulaApplications,
+};
 
 /**
  * The table as the Assignments page shows it, with working "hide" and "freeze" links (issue #525):
