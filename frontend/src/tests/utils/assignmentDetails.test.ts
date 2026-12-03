@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   ALL_DETAIL_COLUMNS,
   EXCLUDED_APPLICATION_COLUMN_IDS,
+  LINK_COLUMN_IDS,
   assignmentDetailColumns,
   defaultHiddenAssignmentColumns,
   priorCourseworkText,
@@ -11,6 +12,7 @@ import { ALL_APPLICATION_COLUMNS } from "main/utils/applicationColumns";
 import type { Application } from "main/components/Applications/ApplicationTable";
 import { IDENTITY_LABELS } from "main/utils/assignments";
 import { submittedText } from "main/utils/adminApplications";
+import { isWideColumnId } from "main/utils/columnWidths";
 import assignmentsFixtures from "fixtures/assignmentsFixtures";
 import assignmentApplicationsFixtures from "fixtures/assignmentApplicationsFixtures";
 import applicationsFixtures from "fixtures/applicationsFixtures";
@@ -132,6 +134,25 @@ describe("assignmentDetails catalogue (issue #574)", () => {
     });
     expect(column("priorCoursework").stacked).toBeUndefined();
     expect(column("priorCoursework").types).toBeUndefined();
+  });
+
+  test("Prior Coursework takes the wide, resizable width of the long text answers (issue #342)", () => {
+    expect(column("priorCoursework").shrink).toBe(false);
+    expect(isWideColumnId("priorCoursework")).toBe(true);
+    // The other wide columns are long text answers; Prior Coursework is the one list among them.
+    for (const id of ["comments", "prevExperience", "adminComments"]) {
+      expect(column(id).shrink).toBe(false);
+      expect(isWideColumnId(id)).toBe(true);
+    }
+    expect(isWideColumnId("firstChoiceCourse")).toBe(false);
+  });
+
+  test("only the ULA form's Video Link is a URL, shown as a link", () => {
+    expect([...LINK_COLUMN_IDS]).toEqual(["videoLink"]);
+    expect(column("videoLink").link).toBe(true);
+    for (const other of ALL_DETAIL_COLUMNS) {
+      if (other.id !== "videoLink") expect(other.link).toBeUndefined();
+    }
   });
 
   test("the types come from the Applications page: TA-only, ULA-only, or both", () => {
@@ -296,6 +317,10 @@ describe("detail column values (issue #574)", () => {
     expect(column("noticeVersionId").value(grace)).toBe("2");
     // ULA answers.
     expect(column("permNumber").value(edsger)).toBe("A1B2C3D");
+    expect(column("videoLink").value(edsger)).toBe(
+      "https://example.org/edsger-intro",
+    );
+    expect(column("videoLink").value(blank)).toBe("");
     expect(column("changingMajor").value(edsger)).toBe("Yes");
     expect(column("i9Appointment").value(edsger)).toBe("No");
     expect(column("trainingCommitment").value(edsger)).toBe(

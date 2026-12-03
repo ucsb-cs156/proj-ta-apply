@@ -2353,6 +2353,9 @@ describe("AdminAssignmentsPage detail columns (issue #574)", () => {
       ),
     ).toHaveTextContent("Not on Mondays.");
     expect(
+      screen.getByTestId(`${T}-cell-row-0-col-videoLink-link`),
+    ).toHaveAttribute("href", "https://example.org/edsger-intro");
+    expect(
       screen.getByTestId("AdminAssignmentsPage-columns-toggle").textContent,
     ).toBe("Columns");
     expect(seedPuts()).toHaveLength(0);

@@ -279,6 +279,26 @@ export default function AssignmentsTable({
           ...(column.shrink ? { meta: shrinkToContent } : {}),
           // The long text answers are wide and resizable instead (issue #342).
           ...wideColumnProps(column.id),
+          // A URL (the ULA form's Video Link) is a link that opens in a new tab; a blank stays blank.
+          ...(column.link
+            ? {
+                cell: ({ cell }: { cell: Cell<AssignmentRow, unknown> }) => {
+                  const url = cell.getValue<string>();
+                  return url === "" ? (
+                    url
+                  ) : (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid={`${testIdPrefix}-cell-row-${cell.row.index}-col-${column.id}-link`}
+                    >
+                      {url}
+                    </a>
+                  );
+                },
+              }
+            : {}),
         }));
   const columns: LegacyColumn[] = [
     ...data.identityHeaders.map((header): LegacyColumn => ({

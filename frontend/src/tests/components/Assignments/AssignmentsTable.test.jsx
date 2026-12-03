@@ -1225,7 +1225,7 @@ describe("AssignmentsTable detail columns (issue #574)", () => {
     );
   });
 
-  test("the long text answers are wide and resizable, the short ones shrink to their content, Prior Coursework takes its natural width", () => {
+  test("the long text answers and Prior Coursework are wide and resizable, the short ones shrink to their content", () => {
     render(
       <AssignmentsTable
         data={page}
@@ -1234,7 +1234,12 @@ describe("AssignmentsTable detail columns (issue #574)", () => {
         testIdPrefix="W"
       />,
     );
-    for (const id of ["comments", "prevExperience", "adminComments"]) {
+    for (const id of [
+      "comments",
+      "prevExperience",
+      "adminComments",
+      "priorCoursework",
+    ]) {
       expect(screen.getByTestId(`W-header-${id}`).style.width).toBe("400px");
       expect(screen.getByTestId(`W-header-${id}-resize`)).toHaveAttribute(
         "aria-valuemin",
@@ -1246,8 +1251,6 @@ describe("AssignmentsTable detail columns (issue #574)", () => {
       "nowrap",
     );
     expect(screen.queryByTestId("W-header-middleName-resize")).toBeNull();
-    expect(screen.getByTestId("W-header-priorCoursework").style.width).toBe("");
-    expect(screen.queryByTestId("W-header-priorCoursework-resize")).toBeNull();
     // The identity columns are as before.
     expect(screen.getByTestId("W-header-email").style.width).toBe("");
   });
@@ -1304,6 +1307,25 @@ describe("AssignmentsTable detail columns (issue #574)", () => {
     expect(selectValuesInOrder("S")).toEqual(["20", "10", "20", ""]);
   });
 
+  test("an applicant without a video link has a blank cell, not an empty link", () => {
+    const [edsger] = ulaApplications;
+    render(
+      <AssignmentsTable
+        data={assignmentsFixtures.ulaPage}
+        applications={[{ ...edsger, videoLink: null }]}
+        onAssign={vi.fn()}
+        testIdPrefix="V"
+      />,
+    );
+    expect(screen.getByTestId("V-cell-row-0-col-videoLink")).toHaveTextContent(
+      "",
+    );
+    expect(screen.queryByTestId("V-cell-row-0-col-videoLink-link")).toBeNull();
+    expect(
+      screen.getByTestId("V-cell-row-0-col-videoLink").querySelector("a"),
+    ).toBeNull();
+  });
+
   test("a ULA page has its own detail columns, and never a second copy of an identity column", () => {
     const ulaPage = assignmentsFixtures.ulaPage;
     render(
@@ -1336,6 +1358,19 @@ describe("AssignmentsTable detail columns (issue #574)", () => {
     ).toHaveTextContent("I AGREE to this commitment.");
     expect(screen.getByTestId("U-cell-row-0-col-interests")).toHaveTextContent(
       "Grading 2; Tutoring 5",
+    );
+    // The video link is a link, to the URL as given, opening in a new tab.
+    const videoLink = screen.getByTestId("U-cell-row-0-col-videoLink-link");
+    expect(videoLink.tagName).toBe("A");
+    expect(videoLink).toHaveAttribute(
+      "href",
+      "https://example.org/edsger-intro",
+    );
+    expect(videoLink).toHaveAttribute("target", "_blank");
+    expect(videoLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(videoLink).toHaveTextContent("https://example.org/edsger-intro");
+    expect(screen.getByTestId("U-cell-row-0-col-videoLink")).toContainElement(
+      videoLink,
     );
     expect(
       screen.getByTestId("U-cell-row-0-col-availabilityCommentsSecondChoice"),

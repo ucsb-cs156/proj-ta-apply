@@ -21,12 +21,20 @@ export type DetailColumn = {
   label: string;
   /** A heading on two lines, when the label is long and the values short. */
   stacked?: [string, string];
-  /** Narrow columns shrink to their content; the long text ones take their natural width. */
+  /**
+   * Narrow columns shrink to their content; the long text ones take their natural width, or the
+   * wide, resizable width of `wideColumnProps` when they are in `WIDE_COLUMN_IDS`.
+   */
   shrink: boolean;
   /** Only for recruitments of these types; both when absent. */
   types?: ApplicationType[];
+  /** The value is a URL, shown as a link that opens in a new tab (the ULA form's Video Link). */
+  link?: true;
   value: (application: Application) => string;
 };
+
+/** The ids of the answers that are URLs: only the ULA form's Video Link. */
+export const LINK_COLUMN_IDS: readonly string[] = ["videoLink"];
 
 /**
  * "CMPSC 263 A; CS 143 (Another University) A-": each course listed as relevant background, with the
@@ -134,6 +142,7 @@ const fromApplicationColumn = (column: ApplicationColumn): DetailColumn => ({
     : { label: column.label, stacked: column.stacked }),
   shrink: column.shrink,
   types: column.types,
+  ...(LINK_COLUMN_IDS.includes(column.id) ? { link: true } : {}),
   value: column.value,
 });
 

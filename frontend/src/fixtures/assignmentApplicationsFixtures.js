@@ -116,6 +116,7 @@ const ulaApplications = [
     graduationDate: "Spring 2027",
     previousServiceAsUla: 0,
     changingMajor: true,
+    videoLink: "https://example.org/edsger-intro",
     trainingCommitment: "AGREE",
     trainingCommitmentExplanation: null,
     secondChoiceCourse: "CMPSC   130A",

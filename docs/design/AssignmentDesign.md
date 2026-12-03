@@ -371,3 +371,9 @@ carries and the lectures, every other answer on the application for the recruitm
   CSV and the page's Download CSV are unchanged: the CSV keeps the identity columns.
 * A shown detail column has the same hide and freeze links as an identity column, and is inside
   the frozen range when the table is frozen through Tentative Assignment.
+* The long text answers get the wide, resizable width of issue #342 (`wideColumnProps`), and so
+  does Prior Coursework, a list of courses and grades: `priorCoursework` is in `WIDE_COLUMN_IDS`,
+  which only this table shows as a column.
+* The ULA form's Video Link (`link: true` in the catalogue, `LINK_COLUMN_IDS`) is rendered as an
+  anchor to the URL as given, opening in a new tab; a blank stays blank. The accessor is still the
+  URL text, so the column sorts.
