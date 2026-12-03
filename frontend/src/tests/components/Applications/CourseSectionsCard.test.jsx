@@ -94,6 +94,22 @@ describe("CourseSectionsCard tests", () => {
     );
   });
 
+  test("the scrollable table is a labelled region the keyboard can reach", async () => {
+    axiosMock
+      .onGet("/api/recruitments/sections")
+      .reply(200, courseSectionsFixtures.cmpsc156);
+
+    renderCard();
+
+    const region = await screen.findByRole("region", { name: "Sections" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).toHaveClass("table-responsive");
+    expect(region).toContainElement(screen.getByTestId("Card-row-0"));
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(region).toHaveFocus();
+  });
+
   test("the course id in the title keeps its padding", async () => {
     axiosMock
       .onGet("/api/recruitments/sections")
