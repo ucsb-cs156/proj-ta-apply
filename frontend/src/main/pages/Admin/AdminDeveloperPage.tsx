@@ -6,7 +6,7 @@ export default function AdminDeveloperPage() {
 
   return (
     <BasicLayout>
-      <main style={{ padding: "24px" }}>
+      <div style={{ padding: "24px" }}>
         <h1>Developer Information</h1>
         <h2>Current Deployed Branch</h2>
         <table className="table table-striped">
@@ -66,7 +66,7 @@ export default function AdminDeveloperPage() {
 
         <h2>System Info</h2>
         <pre>{JSON.stringify(systemInfo, null, 2)}</pre>
-      </main>
+      </div>
     </BasicLayout>
   );
 }
