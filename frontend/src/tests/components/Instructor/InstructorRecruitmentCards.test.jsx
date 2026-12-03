@@ -897,7 +897,7 @@ describe("InstructorRecruitmentCards tests", () => {
 
     const badge = screen.getByTestId(`${W26}-course-2-TA-assignmentsPublished`);
     expect(badge).toHaveTextContent("Assignments Published");
-    expect(badge).toHaveClass("badge", "bg-info");
+    expect(badge).toHaveClass("badge", "bg-info", "text-dark");
     expect(badge.previousElementSibling).toBe(
       screen.getByTestId(`${W26}-course-2-TA-reviewStatus`),
     );

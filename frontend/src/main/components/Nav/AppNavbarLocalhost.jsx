@@ -18,11 +18,14 @@ export default function AppNavbarLocalhost({ url }) {
             <Nav className="mr-auto text-center">
               <Nav.Item className="text-center">
                 <p data-testid="AppNavbarLocalhost-message1">
-                  Running on <code>{url}</code> with no backend.
+                  Running on <code className="text-dark">{url}</code> with no
+                  backend.
                 </p>
                 <p data-testid="AppNavbarLocalhost-message2">
                   You probably want{" "}
-                  <a href="http://localhost:8080">http://localhost:8080</a>{" "}
+                  <a className="text-dark" href="http://localhost:8080">
+                    http://localhost:8080
+                  </a>{" "}
                   instead.
                 </p>
               </Nav.Item>
