@@ -243,7 +243,7 @@ public class PublishedAssignmentsServiceTests {
             "Course assignment",
             "Course instructor",
             "Course instructor email",
-            "First time ULA"),
+            "Previous ULA Quarters"),
         table.headers());
     assertEquals(
         List.of(
