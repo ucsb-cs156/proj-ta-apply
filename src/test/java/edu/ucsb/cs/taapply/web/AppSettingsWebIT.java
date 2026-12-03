@@ -134,7 +134,8 @@ public class AppSettingsWebIT extends WebTestCase {
 
     page.getByTestId("UlaAppSettingsPage-notices-editor").locator(".CodeMirror").click();
     page.keyboard().type("# ULA Terms");
-    assertThat(page.getByTestId("UlaAppSettingsPage-notices-preview").locator("h1"))
+    // A Markdown "#" heading in a notice is shown as an h3, under the card's h2 (issue #544).
+    assertThat(page.getByTestId("UlaAppSettingsPage-notices-preview").locator("h3"))
         .containsText("ULA Terms");
     page.getByTestId("UlaAppSettingsPage-notices-save-button").click();
 
@@ -161,7 +162,7 @@ public class AppSettingsWebIT extends WebTestCase {
 
     page.getByTestId(card + "-editor").locator(".CodeMirror").click();
     page.keyboard().type("# Congratulations");
-    assertThat(page.getByTestId(card + "-preview").locator("h1")).containsText("Congratulations");
+    assertThat(page.getByTestId(card + "-preview").locator("h3")).containsText("Congratulations");
     page.getByTestId(card + "-save-button").click();
 
     assertThat(page.getByText("Saved version 1 of the soft offer notices")).isVisible();
