@@ -78,8 +78,9 @@ export default function DeveloperModePage(): React.JSX.Element {
             data-testid="DeveloperModePage-unavailable"
           >
             The Developer Mode switch is not available on this instance: it was
-            started without <code>ENABLE_DEVELOPER_MODE=true</code>. That is the
-            right setting for production.
+            started without{" "}
+            <code className="text-dark">ENABLE_DEVELOPER_MODE=true</code>. That
+            is the right setting for production.
           </Alert>
         )}
       </div>
