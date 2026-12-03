@@ -10,11 +10,13 @@ import { compareByRankThenPreference } from "main/utils/candidateOrder";
 import { interestDisplay } from "main/utils/interestDisplay";
 import { wideColumnProps } from "main/utils/columnWidths";
 import type { LegacyColumn } from "main/components/Common/OurTableUtils";
+import type { Application } from "main/components/Applications/ApplicationTable";
 import {
   compareTentativeAssignments,
   courseColumnId,
   TENTATIVE_COLUMN_ID,
 } from "main/utils/assignmentColumns";
+import { assignmentDetailColumns } from "main/utils/assignmentDetails";
 import {
   assignedCourse,
   COURSE_LABEL_WIDTH,
@@ -217,6 +219,13 @@ function CourseRankCell({
 type AssignmentsTableProps = {
   data: Assignments;
   onAssign: (applicationId: number, recruitmentCourseId: number | null) => void;
+  /**
+   * The recruitment's applications (issue #574). Given them, the table has a column for every
+   * other answer on the application, between the identity columns and Tentative Assignment (see
+   * assignmentDetails), read from the application with each row's id; a row whose application is
+   * not among them has blank cells there. Without them the table has no such columns.
+   */
+  applications?: Application[];
   /** Column ids the admin has hidden (issue #314); see assignmentColumns. */
   hiddenColumns?: string[];
   /** The "hide" links over the hideable columns' headings (issue #314). */
@@ -238,6 +247,7 @@ type AssignmentsTableProps = {
 export default function AssignmentsTable({
   data,
   onAssign,
+  applications,
   // Stryker disable next-line all : an id that is no column's hides nothing, like the empty list
   hiddenColumns = [],
   hideLinks,
@@ -251,6 +261,45 @@ export default function AssignmentsTable({
     onAssign,
     style: shrinkToContent.style,
   };
+  // Issue #574: the other answers on the application, one column each, read off the application
+  // behind each row. The applications arrive apart from the page, so a row's may not be there yet.
+  const applicationsById = new Map(
+    applications?.map((application) => [application.id, application]),
+  );
+  const detailColumns: LegacyColumn[] =
+    applications === undefined
+      ? []
+      : assignmentDetailColumns(data).map((column): LegacyColumn => ({
+          id: column.id,
+          header: column.stacked ? stacked(...column.stacked) : column.label,
+          accessorFn: (row: AssignmentRow) => {
+            const application = applicationsById.get(row.applicationId);
+            return application === undefined ? "" : column.value(application);
+          },
+          ...(column.shrink ? { meta: shrinkToContent } : {}),
+          // The long text answers are wide and resizable instead (issue #342).
+          ...wideColumnProps(column.id),
+          // A URL (the ULA form's Video Link) is a link that opens in a new tab; a blank stays blank.
+          ...(column.link
+            ? {
+                cell: ({ cell }: { cell: Cell<AssignmentRow, unknown> }) => {
+                  const url = cell.getValue<string>();
+                  return url === "" ? (
+                    url
+                  ) : (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid={`${testIdPrefix}-cell-row-${cell.row.index}-col-${column.id}-link`}
+                    >
+                      {url}
+                    </a>
+                  );
+                },
+              }
+            : {}),
+        }));
   const columns: LegacyColumn[] = [
     ...data.identityHeaders.map((header): LegacyColumn => ({
       id: header,
@@ -259,6 +308,7 @@ export default function AssignmentsTable({
       // A long free-text answer, should the rankings CSV carry one, is wide (issue #342).
       ...wideColumnProps(header),
     })),
+    ...detailColumns,
     {
       id: TENTATIVE_COLUMN_ID,
       header: stacked("Tentative", "Assignment"),

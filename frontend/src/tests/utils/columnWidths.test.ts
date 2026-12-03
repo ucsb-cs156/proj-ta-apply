@@ -20,6 +20,7 @@ describe("columnWidths (issue #342)", () => {
 
   test("the wide columns are the long text answers", () => {
     expect([...WIDE_COLUMN_IDS]).toEqual([
+      "priorCoursework",
       "courseInterests",
       "topicProficiencies",
       "interests",

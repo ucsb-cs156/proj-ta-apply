@@ -131,10 +131,20 @@ export default function HelpAdminsPage(): React.JSX.Element {
           <em>Show All Courses</em> shows every lecture column, and{" "}
           <em>Show Only Incomplete Courses</em> hides every lecture column
           except those with fewer TAs/ULAs assigned so far than the allocation,
-          the hiring target, so a lecture exactly at its target is hidden). Each
-          of those columns also has a small <strong>hide</strong> link at the
-          top right of its heading, for dropping a column you do not need with
-          one click while you assign; tick it in the menu to bring it back.{" "}
+          the hiring target, so a lecture exactly at its target is hidden).
+          Besides the fields the rankings CSV carries, the menu offers every
+          other answer on the application for that type of recruitment (perm
+          number, residency status, topic proficiencies, first and second
+          choice, availability, comments, admin comments and so on), placed
+          between Graduation Date and Tentative Assignment; those start hidden,
+          so tick one in the menu to bring it into the table. The long text
+          answers and Prior Coursework are wide, and can be dragged wider or
+          narrower by the bar at the right edge of the heading, as on the
+          Applications page. On a ULA recruitment, each <em>Video Link</em> is a
+          link that opens the video in a new tab. Each of those columns also has
+          a small <strong>hide</strong> link at the top right of its heading,
+          for dropping a column you do not need with one click while you assign;
+          tick it in the menu to bring it back.{" "}
           <strong>Tentative Assignment</strong> is always shown, and is wide
           enough for a full lecture name. The choice is kept for that
           recruitment, the same way as on the Courses and Applications pages.

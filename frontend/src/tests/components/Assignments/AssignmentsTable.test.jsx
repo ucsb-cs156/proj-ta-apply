@@ -8,6 +8,8 @@ import {
   assignmentFreezeChoices,
 } from "main/utils/assignmentColumns";
 import assignmentsFixtures from "fixtures/assignmentsFixtures";
+import assignmentApplicationsFixtures from "fixtures/assignmentApplicationsFixtures";
+import { assignmentDetailColumns } from "main/utils/assignmentDetails";
 
 const page = assignmentsFixtures.taPage;
 
@@ -1109,5 +1111,334 @@ describe("AssignmentsTable freeze links (issue #525)", () => {
       "grace@ucsb.edu",
     ]);
     expect(stickyHeaders()).toEqual(["firstName", "lastName"]);
+  });
+});
+
+describe("AssignmentsTable detail columns (issue #574)", () => {
+  const taApplications = assignmentApplicationsFixtures.taApplications;
+  const ulaApplications = assignmentApplicationsFixtures.ulaApplications;
+  const headerIds = (prefix) =>
+    [...screen.getByTestId(prefix).querySelectorAll("thead th")].map((th) =>
+      th.getAttribute("data-testid").replace(`${prefix}-header-`, ""),
+    );
+  const lectures = ["course-10", "course-20", "course-30"];
+
+  test("without applications the table has no detail columns", () => {
+    render(
+      <AssignmentsTable data={page} onAssign={vi.fn()} testIdPrefix="D0" />,
+    );
+    expect(headerIds("D0")).toEqual([
+      ...page.identityHeaders,
+      "tentativeAssignment",
+      ...lectures,
+    ]);
+    expect(screen.queryByTestId("D0-header-middleName")).toBeNull();
+  });
+
+  test("given the applications, one column per other answer sits between Graduation Date and Tentative Assignment, in the form's order", () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        applications={taApplications}
+        onAssign={vi.fn()}
+        testIdPrefix="D"
+      />,
+    );
+    const details = assignmentDetailColumns(page).map((column) => column.id);
+    expect(details.slice(0, 4)).toEqual([
+      "middleName",
+      "gpaMajor",
+      "gpaOverall",
+      "residencyStatus",
+    ]);
+    expect(details[details.length - 1]).toBe("noticeVersionId");
+    expect(headerIds("D")).toEqual([
+      ...page.identityHeaders,
+      ...details,
+      "tentativeAssignment",
+      ...lectures,
+    ]);
+    // The page's own name where it has one, the Applications page's otherwise; stacked headings
+    // keep their text whole.
+    expect(screen.getByTestId("D-header-gpaMajor")).toHaveTextContent(
+      "GPA (Major)",
+    );
+    expect(screen.getByTestId("D-header-middleName")).toHaveTextContent(
+      "Middle Name",
+    );
+    expect(screen.getByTestId("D-header-residencyStatus")).toHaveTextContent(
+      "Residency Status",
+    );
+    expect(screen.getByTestId("D-header-comments")).toHaveTextContent(
+      "Anything Else",
+    );
+    // A TA recruitment has none of the ULA questions.
+    expect(screen.queryByTestId("D-header-permNumber")).toBeNull();
+    expect(screen.queryByTestId("D-header-interests")).toBeNull();
+  });
+
+  test("cells read the answer off the row's application, formatted as on the Applications page; a row whose application is missing is blank", () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        applications={taApplications.slice(0, 3)}
+        onAssign={vi.fn()}
+        testIdPrefix="C"
+      />,
+    );
+    expect(screen.getByTestId("C-cell-row-0-col-middleName")).toHaveTextContent(
+      "M",
+    );
+    expect(screen.getByTestId("C-cell-row-1-col-middleName").textContent).toBe(
+      "",
+    );
+    expect(
+      screen.getByTestId("C-cell-row-0-col-residencyStatus"),
+    ).toHaveTextContent("F1 Student Visa");
+    expect(screen.getByTestId("C-cell-row-1-col-gpaMajor")).toHaveTextContent(
+      "3.2",
+    );
+    expect(screen.getByTestId("C-cell-row-2-col-gpaMajor")).toHaveTextContent(
+      "First quarter",
+    );
+    expect(
+      screen.getByTestId("C-cell-row-0-col-priorCoursework"),
+    ).toHaveTextContent(
+      "CMPSC 263 A; CMPSC 290A IP; CS 143 (Another University) A-",
+    );
+    expect(
+      screen.getByTestId("C-cell-row-0-col-topicProficiencies"),
+    ).toHaveTextContent("Java 5; React 3");
+    expect(screen.getByTestId("C-cell-row-1-col-status")).toHaveTextContent(
+      "HIRED",
+    );
+    expect(
+      screen.getByTestId("C-cell-row-1-col-adminComments"),
+    ).toHaveTextContent("Spoke on 1/14; prefers CMPSC 16.");
+    // The fourth row's application (id 4) is not among the three given.
+    expect(
+      screen.getByTestId("C-cell-row-3-col-residencyStatus").textContent,
+    ).toBe("");
+    expect(screen.getByTestId("C-cell-row-3-col-status").textContent).toBe("");
+    expect(screen.getByTestId("C-cell-row-3-col-email")).toHaveTextContent(
+      "blank@ucsb.edu",
+    );
+  });
+
+  test("the long text answers and Prior Coursework are wide and resizable, the short ones shrink to their content", () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        applications={taApplications}
+        onAssign={vi.fn()}
+        testIdPrefix="W"
+      />,
+    );
+    for (const id of [
+      "comments",
+      "prevExperience",
+      "adminComments",
+      "priorCoursework",
+    ]) {
+      expect(screen.getByTestId(`W-header-${id}`).style.width).toBe("400px");
+      expect(screen.getByTestId(`W-header-${id}-resize`)).toHaveAttribute(
+        "aria-valuemin",
+        "200",
+      );
+    }
+    expect(screen.getByTestId("W-header-middleName").style.width).toBe("1%");
+    expect(screen.getByTestId("W-header-middleName").style.whiteSpace).toBe(
+      "nowrap",
+    );
+    expect(screen.queryByTestId("W-header-middleName-resize")).toBeNull();
+    // The identity columns are as before.
+    expect(screen.getByTestId("W-header-email").style.width).toBe("");
+  });
+
+  test("hidden detail columns leave out heading and cells; the marker hides nothing", () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        applications={taApplications}
+        onAssign={vi.fn()}
+        hiddenColumns={["middleName", "comments", "_defaultsApplied"]}
+        testIdPrefix="H"
+      />,
+    );
+    expect(screen.queryByTestId("H-header-middleName")).toBeNull();
+    expect(screen.queryByTestId("H-cell-row-0-col-middleName")).toBeNull();
+    expect(screen.queryByTestId("H-header-comments")).toBeNull();
+    expect(screen.getByTestId("H-header-residencyStatus")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("H-cell-row-0-col-residencyStatus"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("H-header-email")).toBeInTheDocument();
+  });
+
+  test("a detail column sorts by its text, blanks first ascending", async () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        applications={taApplications}
+        onAssign={vi.fn()}
+        testIdPrefix="S"
+      />,
+    );
+    // Middle names: Ada "M", Grace none, Alan "Mathison", the fourth none.
+    await userEvent.click(
+      screen.getByTestId("S-header-middleName-sort-header"),
+    );
+    expect(emailsInOrder("S")).toEqual([
+      "grace@ucsb.edu",
+      "blank@ucsb.edu",
+      "ada@ucsb.edu",
+      "alan@ucsb.edu",
+    ]);
+    await userEvent.click(
+      screen.getByTestId("S-header-middleName-sort-header"),
+    );
+    expect(emailsInOrder("S")).toEqual([
+      "alan@ucsb.edu",
+      "ada@ucsb.edu",
+      "grace@ucsb.edu",
+      "blank@ucsb.edu",
+    ]);
+    // The dropdowns travel with their rows.
+    expect(selectValuesInOrder("S")).toEqual(["20", "10", "20", ""]);
+  });
+
+  test("an applicant without a video link has a blank cell, not an empty link", () => {
+    const [edsger] = ulaApplications;
+    render(
+      <AssignmentsTable
+        data={assignmentsFixtures.ulaPage}
+        applications={[{ ...edsger, videoLink: null }]}
+        onAssign={vi.fn()}
+        testIdPrefix="V"
+      />,
+    );
+    expect(screen.getByTestId("V-cell-row-0-col-videoLink")).toHaveTextContent(
+      "",
+    );
+    expect(screen.queryByTestId("V-cell-row-0-col-videoLink-link")).toBeNull();
+    expect(
+      screen.getByTestId("V-cell-row-0-col-videoLink").querySelector("a"),
+    ).toBeNull();
+  });
+
+  test("a ULA page has its own detail columns, and never a second copy of an identity column", () => {
+    const ulaPage = assignmentsFixtures.ulaPage;
+    render(
+      <AssignmentsTable
+        data={ulaPage}
+        applications={ulaApplications}
+        onAssign={vi.fn()}
+        testIdPrefix="U"
+      />,
+    );
+    expect(headerIds("U")).toEqual([
+      ...ulaPage.identityHeaders,
+      ...assignmentDetailColumns(ulaPage).map((column) => column.id),
+      "tentativeAssignment",
+      "course-40",
+    ]);
+    expect(screen.getAllByTestId("U-header-gpaMajor")).toHaveLength(1);
+    expect(screen.queryByTestId("U-header-residencyStatus")).toBeNull();
+    expect(screen.getByTestId("U-header-permNumber")).toHaveTextContent(
+      "Perm Number",
+    );
+    expect(screen.getByTestId("U-cell-row-0-col-permNumber")).toHaveTextContent(
+      "A1B2C3D",
+    );
+    expect(
+      screen.getByTestId("U-cell-row-0-col-changingMajor"),
+    ).toHaveTextContent("Yes");
+    expect(
+      screen.getByTestId("U-cell-row-0-col-trainingCommitment"),
+    ).toHaveTextContent("I AGREE to this commitment.");
+    expect(screen.getByTestId("U-cell-row-0-col-interests")).toHaveTextContent(
+      "Grading 2; Tutoring 5",
+    );
+    // The video link is a link, to the URL as given, opening in a new tab.
+    const videoLink = screen.getByTestId("U-cell-row-0-col-videoLink-link");
+    expect(videoLink.tagName).toBe("A");
+    expect(videoLink).toHaveAttribute(
+      "href",
+      "https://example.org/edsger-intro",
+    );
+    expect(videoLink).toHaveAttribute("target", "_blank");
+    expect(videoLink).toHaveAttribute("rel", "noopener noreferrer");
+    expect(videoLink).toHaveTextContent("https://example.org/edsger-intro");
+    expect(screen.getByTestId("U-cell-row-0-col-videoLink")).toContainElement(
+      videoLink,
+    );
+    expect(
+      screen.getByTestId("U-cell-row-0-col-availabilityCommentsSecondChoice"),
+    ).toHaveTextContent("Not on Mondays.");
+    expect(
+      screen.getByTestId("U-cell-row-0-col-availableForLecturesSecondChoice"),
+    ).toHaveTextContent("Yes");
+  });
+
+  test("with the page's choices, a shown detail column has hide and freeze links like an identity column", async () => {
+    const onHide = vi.fn();
+    const onFreeze = vi.fn();
+    render(
+      <AssignmentsTable
+        data={page}
+        applications={taApplications}
+        onAssign={vi.fn()}
+        hideLinks={{ choices: assignmentColumnChoices(page), onHide }}
+        freezeLinks={{
+          choices: assignmentFreezeChoices(page),
+          frozenThrough: null,
+          onFreeze,
+        }}
+        testIdPrefix="L"
+      />,
+    );
+    await userEvent.click(screen.getByTestId("L-header-residencyStatus-hide"));
+    expect(onHide).toHaveBeenCalledWith("residencyStatus");
+    // A freeze choice too, named by its label, like the identity columns before it.
+    const freeze = screen.getByTestId("L-header-residencyStatus-freeze");
+    expect(freeze).toBe(
+      screen.getByRole("button", {
+        name: "Freeze columns through Residency Status",
+      }),
+    );
+    await userEvent.click(freeze);
+    expect(onFreeze).toHaveBeenCalledWith("residencyStatus");
+    expect(
+      screen.getByTestId("L-header-tentativeAssignment-freeze"),
+    ).toBeInTheDocument();
+    // A lecture still has none.
+    expect(screen.queryByTestId("L-header-course-10-freeze")).toBeNull();
+  });
+
+  test("frozen through Tentative Assignment, the shown detail columns between are sticky too", () => {
+    render(
+      <AssignmentsTable
+        data={page}
+        applications={taApplications}
+        onAssign={vi.fn()}
+        hiddenColumns={assignmentDetailColumns(page)
+          .map((column) => column.id)
+          .filter((id) => id !== "middleName")}
+        freezeLinks={{
+          choices: assignmentFreezeChoices(page),
+          frozenThrough: "tentativeAssignment",
+          onFreeze: vi.fn(),
+        }}
+        testIdPrefix="F"
+      />,
+    );
+    const sticky = [...screen.getByTestId("F").querySelectorAll("thead th")]
+      .filter((th) => th.style.position === "sticky")
+      .map((th) => th.getAttribute("data-testid").replace("F-header-", ""));
+    expect(sticky).toEqual([
+      ...page.identityHeaders,
+      "middleName",
+      "tentativeAssignment",
+    ]);
   });
 });

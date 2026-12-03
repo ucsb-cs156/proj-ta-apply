@@ -32,12 +32,15 @@ import CancelledApplicationsTable, {
   type CancelledApplication,
 } from "main/components/Applications/CancelledApplicationsTable";
 import ColumnVisibilityControl from "main/components/Common/ColumnVisibilityControl";
+import type { Application } from "main/components/Applications/ApplicationTable";
 import {
   ASSIGNMENTS_TABLE_KEY,
   assignmentColumnChoices,
   assignmentFreezeChoices,
   courseColumnStatus,
 } from "main/utils/assignmentColumns";
+import { defaultHiddenAssignmentColumns } from "main/utils/assignmentDetails";
+import { useHiddenColumns } from "main/utils/useHiddenColumns";
 import { useFrozenColumn } from "main/utils/useFrozenColumn";
 import InterestLegend from "main/components/Common/InterestLegend";
 import ProgressThermometer from "main/components/Common/ProgressThermometer";
@@ -92,12 +95,24 @@ export default function AdminAssignmentsPage(): React.JSX.Element {
 
   // Stryker disable next-line all : the query key is only a cache name, read and written here alone
   const queryKey = ["/api/admin/assignments", recruitmentId];
-  const { data: assignments } = useBackend<Assignments>(
-    queryKey,
-    { url: "/api/admin/assignments", params: { recruitmentId } },
-    emptyAssignments,
-  );
+  const { data: assignments, isFetchedAfterMount: pageFetched } =
+    useBackend<Assignments>(
+      queryKey,
+      { url: "/api/admin/assignments", params: { recruitmentId } },
+      emptyAssignments,
+    );
   const page = assignments ?? emptyAssignments;
+
+  // Issue #574: the applications behind the rows, for the detail columns (every other answer on
+  // the application), which are hidden until the admin shows one. Read once, apart from the page,
+  // so that a move, which answers with the whole page, does not carry every application again.
+  const { data: applications } = useBackend<Application[]>(
+    // Stryker disable next-line all : the query key is only a cache name
+    ["/api/admin/applications/all", recruitmentId],
+    { url: "/api/admin/applications/all", params: { recruitmentId } },
+    // Stryker disable next-line all : don't test default value of empty list
+    [],
+  );
 
   // Issue #199: who withdrew, so an admin missing an applicant can see why.
   const { data: cancelled } = useBackend<CancelledApplication[]>(
@@ -109,44 +124,14 @@ export default function AdminAssignmentsPage(): React.JSX.Element {
   );
 
   // Issue #314: which columns the admin has hidden on this recruitment's table, kept on the
-  // backend so they stay hidden across visits and browsers, as on the Courses page.
-  // Stryker disable all : a shorter key still prefixes the same query; invalidation is tested
-  const hiddenColumnsKey = [
-    "/api/admin/hiddencolumns",
+  // backend so they stay hidden across visits and browsers, as on the Courses page. The detail
+  // columns start hidden (issue #574): once the page is known, so that its type and identity
+  // columns say which they are, they are put on file the first time the table is opened.
+  const { hiddenColumns, toggleColumn } = useHiddenColumns(
     ASSIGNMENTS_TABLE_KEY,
     recruitmentId,
-  ];
-  // Stryker restore all
-  const { data: hiddenColumnsData } = useBackend<string[]>(
-    hiddenColumnsKey,
-    {
-      // Stryker disable next-line all : GET is axios's default method
-      method: "GET",
-      url: "/api/admin/hiddencolumns",
-      params: { tableKey: ASSIGNMENTS_TABLE_KEY, recruitmentId },
-    },
-    // Stryker disable next-line all : don't test default value of empty list
-    [],
+    pageFetched ? defaultHiddenAssignmentColumns(page) : undefined,
   );
-  const hideColumnMutation = useBackendMutation<
-    { columnId: string; hidden: boolean },
-    string[]
-  >(
-    ({ columnId, hidden }) => ({
-      url: "/api/admin/hiddencolumns",
-      method: "PUT",
-      params: {
-        tableKey: ASSIGNMENTS_TABLE_KEY,
-        recruitmentId,
-        columnId,
-        hidden,
-      },
-    }),
-    {},
-    hiddenColumnsKey,
-  );
-  // Stryker disable next-line all : the query's initial data is an empty list, never undefined
-  const hiddenColumns = hiddenColumnsData ?? [];
 
   // Issue #525: how far the admin has frozen this recruitment's table from the left, kept on the
   // backend like the hidden columns; nothing is frozen until an admin clicks a "freeze" link.
@@ -357,9 +342,7 @@ export default function AdminAssignmentsPage(): React.JSX.Element {
           <ColumnVisibilityControl
             choices={columnChoices}
             hidden={hiddenColumns}
-            onToggle={(columnId, hidden) =>
-              hideColumnMutation.mutate({ columnId, hidden })
-            }
+            onToggle={toggleColumn}
             courseColumns={courseColumnStatus(page)}
             testIdPrefix="AdminAssignmentsPage-columns"
           />
@@ -413,11 +396,12 @@ export default function AdminAssignmentsPage(): React.JSX.Element {
         </div>
         <AssignmentsTable
           data={page}
+          // Stryker disable next-line all : useBackend always hands back the initial data
+          applications={applications ?? []}
           hiddenColumns={hiddenColumns}
           hideLinks={{
             choices: columnChoices,
-            onHide: (columnId) =>
-              hideColumnMutation.mutate({ columnId, hidden: true }),
+            onHide: (columnId) => toggleColumn(columnId, true),
           }}
           freezeLinks={{
             choices: assignmentFreezeChoices(page),

@@ -2,11 +2,43 @@ import React from "react";
 import { HttpResponse, http } from "msw";
 import AdminAssignmentsPage from "main/pages/Admin/AdminAssignmentsPage";
 import assignmentsFixtures from "fixtures/assignmentsFixtures";
+import assignmentApplicationsFixtures from "fixtures/assignmentApplicationsFixtures";
 import autoAssignFixtures from "fixtures/autoAssignFixtures";
 import cancelledApplicationsFixtures from "fixtures/cancelledApplicationsFixtures";
 import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
+import { DEFAULTS_MARKER } from "main/utils/applicationColumns";
+import { defaultHiddenAssignmentColumns } from "main/utils/assignmentDetails";
+
+/**
+ * The hidden columns' three requests (issues #314 and #574), over a set the handlers keep as the
+ * backend would, so the Columns menu and the "hide" links work in the story. `hidden` is what is on
+ * file at first: without the marker, the page writes the detail columns hidden (and the marker) the
+ * way it does the first time a recruitment's table is opened.
+ */
+const hiddenColumnHandlers = (hiddenAtFirst) => {
+  let hidden = hiddenAtFirst;
+  const answer = () => HttpResponse.json(hidden);
+  return [
+    http.get("/api/admin/hiddencolumns", answer),
+    http.put("/api/admin/hiddencolumns/all", ({ request }) => {
+      hidden = (new URL(request.url).searchParams.get("columnIds") ?? "")
+        .split(",")
+        .filter((id) => id !== "");
+      return answer();
+    }),
+    http.put("/api/admin/hiddencolumns", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const columnId = params.get("columnId");
+      hidden =
+        params.get("hidden") === "true"
+          ? [...new Set([...hidden, columnId])]
+          : hidden.filter((id) => id !== columnId);
+      return answer();
+    }),
+  ];
+};
 
 /**
  * The frozen-column boundary's three requests (issue #525), over a boundary the handlers keep as
@@ -33,9 +65,16 @@ const frozenColumnHandlers = (frozenThrough) => {
  * the columns hidden, and `frozenThrough` the column the table is frozen through.
  */
 const handlers = (page, after, others, hidden = [], frozenThrough = null) => [
-  http.get("/api/admin/hiddencolumns", () => HttpResponse.json(hidden)),
-  http.put("/api/admin/hiddencolumns", () => HttpResponse.json(hidden)),
+  ...hiddenColumnHandlers(hidden),
   ...frozenColumnHandlers(frozenThrough),
+  // Issue #574: the applications behind the rows, for the detail columns.
+  http.get("/api/admin/applications/all", () =>
+    HttpResponse.json(
+      page.type === "ULA"
+        ? assignmentApplicationsFixtures.ulaApplications
+        : assignmentApplicationsFixtures.taApplications,
+    ),
+  ),
   http.get("/api/currentUser", () =>
     HttpResponse.json(apiCurrentUserFixtures.adminUser),
   ),
@@ -334,6 +373,54 @@ FrozenThroughTentativeAssignment.parameters = {
       [],
       ["email", "major", "classLevel", "yearInProgram", "graduationDate"],
       "tentativeAssignment",
+    ),
+  },
+};
+
+/**
+ * Issue #574: the Columns menu offers every other answer on the application, after Graduation
+ * Date; they start hidden (the Default story above shows the table as it always was, with "Columns
+ * (N hidden)" counting them). Here the defaults are on file and four of them have been shown:
+ * Middle Name, Residency Status, First Choice and Anything Else sit between Graduation Date and
+ * Tentative Assignment, each with hide and freeze links like the identity columns.
+ */
+export const SomeDetailColumnsShown = Template.bind({});
+SomeDetailColumnsShown.parameters = {
+  msw: {
+    handlers: handlers(
+      assignmentsFixtures.taPage,
+      assignmentsFixtures.taPageAfterMove,
+      [],
+      [
+        DEFAULTS_MARKER,
+        ...defaultHiddenAssignmentColumns(assignmentsFixtures.taPage).filter(
+          (id) =>
+            ![
+              "middleName",
+              "residencyStatus",
+              "firstChoiceCourse",
+              "comments",
+            ].includes(id),
+        ),
+      ],
+    ),
+  },
+};
+
+/**
+ * Issue #574: a ULA recruitment's detail columns, all shown (the defaults are on file with nothing
+ * hidden): Changing Major through Training Explanation, the availability of each choice and
+ * Interests, which a TA recruitment does not have.
+ */
+export const UlaDetailColumnsShown = Template.bind({});
+UlaDetailColumnsShown.parameters = {
+  reactRouter: { initialEntries: ["/admin/recruitments/2/assignments"] },
+  msw: {
+    handlers: handlers(
+      assignmentsFixtures.ulaPage,
+      assignmentsFixtures.ulaPage,
+      [],
+      [DEFAULTS_MARKER],
     ),
   },
 };

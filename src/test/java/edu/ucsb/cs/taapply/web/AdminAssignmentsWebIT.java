@@ -460,13 +460,20 @@ public class AdminAssignmentsWebIT extends WebTestCase {
         .containsText("CMPSC");
     assertThat(page.getByTestId(SELECT).locator("option").nth(1)).hasText("156");
 
+    // Issue #574: the 18 other columns of a TA application start hidden, written to the backend on
+    // the first visit, so the count starts at 18, and a detail column has no heading yet.
+    assertThat(page.getByTestId("AdminAssignmentsPage-columns-toggle")).containsText("18 hidden");
+    assertThat(page.getByTestId("AdminAssignmentsPage-table-header-residencyStatus"))
+        .not()
+        .isVisible();
+
     // The small "hide" link over the Major heading, found by its accessible name.
     page.getByRole(
             com.microsoft.playwright.options.AriaRole.BUTTON,
             new com.microsoft.playwright.Page.GetByRoleOptions().setName("Hide Major column"))
         .click();
     assertThat(page.getByTestId("AdminAssignmentsPage-table-header-major")).not().isVisible();
-    assertThat(page.getByTestId("AdminAssignmentsPage-columns-toggle")).containsText("1 hidden");
+    assertThat(page.getByTestId("AdminAssignmentsPage-columns-toggle")).containsText("19 hidden");
 
     // The choice is on the backend, so it survives a reload.
     reloadPage(page);

@@ -344,3 +344,36 @@ There should be buttons: [Download CSV (row per course)] [Download CSV (row per 
 
 
 
+
+## Every other application column on demand (issue #574)
+
+The admin Assignments page's Columns menu offers, besides the identity columns the rankings CSV
+carries and the lectures, every other answer on the application for the recruitment's type: the
+"detail columns", catalogued in `frontend/src/main/utils/assignmentDetails.ts`.
+
+* They reuse the admin Applications page's column catalogue (`applicationColumns.ts`) for their
+  labels, TA/ULA split and formatting (enum labels, Yes/No, "First quarter" GPAs), plus two of their
+  own: Middle Name (which that page folds into its Name column) and Prior Coursework (which it
+  leaves out). A field the Assignments page names itself on the other type of recruitment keeps
+  that name ("GPA (Major)", not "GPA in Major"). The Applications page's Cancelled column is left
+  out: the page lists no cancelled application.
+* They sit between the identity columns and Tentative Assignment, in the order of the application
+  form, and whichever of them is already an identity column for the recruitment's type is not
+  repeated (the GPAs and Previous ULA Quarters on a ULA recruitment; Class Level on a TA one).
+* They start hidden, so the page looks as it always did. The first time the page is opened for a
+  recruitment, `useHiddenColumns` writes them to the hidden-columns table together with the marker
+  `_defaultsApplied` (the Applications page's marker, under this table's key), keeping whatever the
+  admin had hidden already; with the marker on file nothing is written again, so an admin who shows
+  every column keeps them shown.
+* Their values come from `GET /api/admin/applications/all?recruitmentId=`, read once by the page and
+  joined to the rows by application id, so a tentative assignment (which answers with the whole
+  page) does not carry every application again. The backend's assignments payload, the rankings
+  CSV and the page's Download CSV are unchanged: the CSV keeps the identity columns.
+* A shown detail column has the same hide and freeze links as an identity column, and is inside
+  the frozen range when the table is frozen through Tentative Assignment.
+* The long text answers get the wide, resizable width of issue #342 (`wideColumnProps`), and so
+  does Prior Coursework, a list of courses and grades: `priorCoursework` is in `WIDE_COLUMN_IDS`,
+  which only this table shows as a column.
+* The ULA form's Video Link (`link: true` in the catalogue, `LINK_COLUMN_IDS`) is rendered as an
+  anchor to the URL as given, opening in a new tab; a blank stays blank. The accessor is still the
+  URL text, so the column sorts.

@@ -14,6 +14,9 @@ import { vi } from "vitest";
 
 import AdminAssignmentsPage from "main/pages/Admin/AdminAssignmentsPage";
 import assignmentsFixtures from "fixtures/assignmentsFixtures";
+import assignmentApplicationsFixtures from "fixtures/assignmentApplicationsFixtures";
+import { DEFAULTS_MARKER } from "main/utils/applicationColumns";
+import { defaultHiddenAssignmentColumns } from "main/utils/assignmentDetails";
 import autoAssignFixtures from "fixtures/autoAssignFixtures";
 import cancelledApplicationsFixtures from "fixtures/cancelledApplicationsFixtures";
 import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
@@ -97,7 +100,16 @@ describe("AdminAssignmentsPage tests (issue #179)", () => {
     axiosMock
       .onGet("/api/admin/assignments/cancelled")
       .reply(200, cancelledApplicationsFixtures.two);
-    axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/hiddencolumns")
+      .reply(200, [
+        DEFAULTS_MARKER,
+        ...defaultHiddenAssignmentColumns(assignmentsFixtures.taPage),
+      ]);
+    axiosMock.onPut("/api/admin/hiddencolumns/all").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/applications/all")
+      .reply(200, assignmentApplicationsFixtures.taApplications);
     axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
     axiosMock.onPut("/api/admin/hiddencolumns").reply(200, []);
   });
@@ -1053,7 +1065,7 @@ describe("AdminAssignmentsPage tests (issue #179)", () => {
   test("asks the backend which columns are hidden and leaves them out of the table", async () => {
     axiosMock
       .onGet("/api/admin/hiddencolumns")
-      .reply(200, ["major", "course-20"]);
+      .reply(200, [DEFAULTS_MARKER, "major", "course-20"]);
     renderPage();
 
     await screen.findByTestId(
@@ -1256,7 +1268,7 @@ describe("AdminAssignmentsPage tests (issue #179)", () => {
   test("Show Only Incomplete Courses brings back a hidden incomplete course", async () => {
     axiosMock
       .onGet("/api/admin/hiddencolumns")
-      .reply(200, ["course-10", "major"]);
+      .reply(200, [DEFAULTS_MARKER, "course-10", "major"]);
     axiosMock.onPut("/api/admin/hiddencolumns").reply(200, []);
     renderPage();
     await openColumns();
@@ -1276,7 +1288,7 @@ describe("AdminAssignmentsPage tests (issue #179)", () => {
   test("Show All Courses shows every hidden course column but not the other hidden ones", async () => {
     axiosMock
       .onGet("/api/admin/hiddencolumns")
-      .reply(200, ["course-20", "course-30", "major"]);
+      .reply(200, [DEFAULTS_MARKER, "course-20", "course-30", "major"]);
     axiosMock.onPut("/api/admin/hiddencolumns").reply(200, []);
     renderPage();
     await openColumns();
@@ -1459,7 +1471,14 @@ describe("AdminAssignmentsPage tests (issue #179)", () => {
     axiosMock.onGet(FROZEN_URL).reply(200, { columnId: "tentativeAssignment" });
     axiosMock
       .onGet("/api/admin/hiddencolumns")
-      .reply(200, ["major", "classLevel", "yearInProgram", "graduationDate"]);
+      .reply(200, [
+        DEFAULTS_MARKER,
+        ...defaultHiddenAssignmentColumns(assignmentsFixtures.taPage),
+        "major",
+        "classLevel",
+        "yearInProgram",
+        "graduationDate",
+      ]);
     renderPage();
     await screen.findByTestId(`${T}-cell-row-0-col-email`);
 
@@ -1533,7 +1552,16 @@ describe("AdminAssignmentsPage: publishing the assignments (issue #358)", () => 
     axiosMock
       .onGet("/api/admin/assignments/cancelled")
       .reply(200, cancelledApplicationsFixtures.two);
-    axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/hiddencolumns")
+      .reply(200, [
+        DEFAULTS_MARKER,
+        ...defaultHiddenAssignmentColumns(assignmentsFixtures.taPage),
+      ]);
+    axiosMock.onPut("/api/admin/hiddencolumns/all").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/applications/all")
+      .reply(200, assignmentApplicationsFixtures.taApplications);
     axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
     axiosMock
       .onPut("/api/admin/recruitments/assignmentsPublished")
@@ -1681,7 +1709,16 @@ describe("AdminAssignmentsPage: the progress thermometer (issue #315)", () => {
       .onGet("/api/admin/assignments")
       .reply(200, assignmentsFixtures.taPage);
     axiosMock.onGet("/api/admin/assignments/cancelled").reply(200, []);
-    axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/hiddencolumns")
+      .reply(200, [
+        DEFAULTS_MARKER,
+        ...defaultHiddenAssignmentColumns(assignmentsFixtures.taPage),
+      ]);
+    axiosMock.onPut("/api/admin/hiddencolumns/all").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/applications/all")
+      .reply(200, assignmentApplicationsFixtures.taApplications);
     axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
   });
 
@@ -1881,7 +1918,16 @@ describe("AdminAssignmentsPage: Create Fake Rankings (issue #385)", () => {
       .onGet("/api/admin/assignments")
       .reply(200, assignmentsFixtures.taPage);
     axiosMock.onGet("/api/admin/assignments/cancelled").reply(200, []);
-    axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/hiddencolumns")
+      .reply(200, [
+        DEFAULTS_MARKER,
+        ...defaultHiddenAssignmentColumns(assignmentsFixtures.taPage),
+      ]);
+    axiosMock.onPut("/api/admin/hiddencolumns/all").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/applications/all")
+      .reply(200, assignmentApplicationsFixtures.taApplications);
     axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
     axiosMock
       .onPost("/api/admin/developer/fakeRankings")
@@ -2053,5 +2099,265 @@ describe("AdminAssignmentsPage: Create Fake Rankings (issue #385)", () => {
     );
     expect(screen.queryByTestId(BUTTON)).toBeNull();
     expect(screen.queryByText("Create Fake Rankings")).toBeNull();
+  });
+});
+
+describe("AdminAssignmentsPage detail columns (issue #574)", () => {
+  const taPage = assignmentsFixtures.taPage;
+  const details = defaultHiddenAssignmentColumns(taPage);
+  const T = "AdminAssignmentsPage-table";
+  const lectures = ["course-10", "course-20", "course-30"];
+  const hiddenColumnGets = () =>
+    axiosMock.history.get.filter((r) => r.url === "/api/admin/hiddencolumns");
+  const seedPuts = () =>
+    axiosMock.history.put.filter(
+      (r) => r.url === "/api/admin/hiddencolumns/all",
+    );
+  const togglePuts = () =>
+    axiosMock.history.put.filter((r) => r.url === "/api/admin/hiddencolumns");
+  const applicationGets = () =>
+    axiosMock.history.get.filter(
+      (r) => r.url === "/api/admin/applications/all",
+    );
+  const headerIds = () =>
+    [...screen.getByTestId(T).querySelectorAll("thead th")].map((th) =>
+      th.getAttribute("data-testid").replace(`${T}-header-`, ""),
+    );
+  const openColumns = async () => {
+    await userEvent.click(
+      screen.getByTestId("AdminAssignmentsPage-columns-toggle"),
+    );
+  };
+
+  beforeEach(() => {
+    mockToast.mockClear();
+    axiosMock.reset();
+    axiosMock.resetHistory();
+    axiosMock
+      .onGet("/api/currentUser")
+      .reply(200, apiCurrentUserFixtures.adminUser);
+    axiosMock
+      .onGet("/api/systemInfo")
+      .reply(200, systemInfoFixtures.showingNeither);
+    axiosMock
+      .onGet("/api/admin/recruitments/all")
+      .reply(200, [
+        { ...recruitmentsFixtures.threeRecruitments[0], id: 7 },
+        recruitmentsFixtures.threeRecruitments[1],
+      ]);
+    axiosMock.onGet("/api/admin/assignments").reply(200, taPage);
+    axiosMock
+      .onPut("/api/admin/assignments/tentative")
+      .reply(200, assignmentsFixtures.taPageAfterMove);
+    axiosMock.onGet("/api/admin/assignments/cancelled").reply(200, []);
+    axiosMock.onGet("/api/admin/frozencolumn").reply(200, { columnId: null });
+    // The defaults are on file: every detail column hidden.
+    axiosMock
+      .onGet("/api/admin/hiddencolumns")
+      .reply(200, [DEFAULTS_MARKER, ...details]);
+    axiosMock.onPut("/api/admin/hiddencolumns").reply(200, []);
+    axiosMock.onPut("/api/admin/hiddencolumns/all").reply(200, []);
+    axiosMock
+      .onGet("/api/admin/applications/all")
+      .reply(200, assignmentApplicationsFixtures.taApplications);
+  });
+
+  test("asks for the recruitment's applications once, and not again after a move", async () => {
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+    await waitFor(() => expect(applicationGets()).toHaveLength(1));
+    expect(applicationGets()[0].params).toEqual({ recruitmentId: "7" });
+
+    await userEvent.selectOptions(
+      screen.getByTestId(`${T}-cell-row-0-tentative-select`),
+      "30",
+    );
+    await waitFor(() =>
+      expect(
+        axiosMock.history.put.filter(
+          (r) => r.url === "/api/admin/assignments/tentative",
+        ),
+      ).toHaveLength(1),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByTestId(`${T}-cell-row-0-tentative-select`),
+      ).toHaveValue("30"),
+    );
+    expect(applicationGets()).toHaveLength(1);
+  });
+
+  test("with the defaults on file the detail columns are hidden, so the table is as it was; the menu lists them unticked after Graduation Date", async () => {
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+    await waitFor(() => expect(hiddenColumnGets()).toHaveLength(1));
+    expect(headerIds()).toEqual([
+      ...taPage.identityHeaders,
+      "tentativeAssignment",
+      ...lectures,
+    ]);
+    expect(
+      screen.getByTestId("AdminAssignmentsPage-columns-toggle"),
+    ).toHaveTextContent(`Columns (${details.length} hidden)`);
+    expect(seedPuts()).toHaveLength(0);
+
+    await openColumns();
+    const boxes = [
+      ...screen
+        .getByTestId("AdminAssignmentsPage-columns")
+        .querySelectorAll("input[type=checkbox]"),
+    ].map((box) =>
+      box
+        .getAttribute("data-testid")
+        .replace("AdminAssignmentsPage-columns-", ""),
+    );
+    expect(boxes).toEqual([...taPage.identityHeaders, ...details, ...lectures]);
+    expect(details[0]).toBe("middleName");
+    expect(details).toContain("residencyStatus");
+    expect(details).not.toContain("permNumber");
+    expect(
+      screen.getByTestId("AdminAssignmentsPage-columns-email"),
+    ).toBeChecked();
+    expect(
+      screen.getByTestId("AdminAssignmentsPage-columns-residencyStatus"),
+    ).not.toBeChecked();
+    // Named as the table would head them: the page's own names where it has one.
+    expect(screen.getByLabelText("Residency Status")).toBe(
+      screen.getByTestId("AdminAssignmentsPage-columns-residencyStatus"),
+    );
+    expect(screen.getByLabelText("GPA (Major)")).toBe(
+      screen.getByTestId("AdminAssignmentsPage-columns-gpaMajor"),
+    );
+    expect(screen.getByLabelText("Prior Coursework")).toBe(
+      screen.getByTestId("AdminAssignmentsPage-columns-priorCoursework"),
+    );
+  });
+
+  test("the first time the page is opened for a recruitment, the detail columns are written hidden with the marker, keeping what was hidden already", async () => {
+    axiosMock.onGet("/api/admin/hiddencolumns").reply(200, ["major"]);
+    renderPage();
+
+    await waitFor(() => expect(seedPuts()).toHaveLength(1));
+    expect(seedPuts()[0].params).toEqual({
+      tableKey: "recruitmentAssignments",
+      recruitmentId: "7",
+      columnIds: ["major", ...details, DEFAULTS_MARKER].join(","),
+    });
+    // The TA recruitment's list, not the ULA one's.
+    expect(seedPuts()[0].params.columnIds).toContain("residencyStatus");
+    expect(seedPuts()[0].params.columnIds).not.toContain("permNumber");
+    // The seeding re-reads the list, and does not run a second time.
+    await waitFor(() => expect(hiddenColumnGets().length).toBeGreaterThan(1));
+    expect(seedPuts()).toHaveLength(1);
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  test("the defaults wait for the page, since a TA and a ULA recruitment have different columns", async () => {
+    axiosMock.onGet("/api/admin/hiddencolumns").reply(200, []);
+    // The page never arrives.
+    axiosMock
+      .onGet("/api/admin/assignments")
+      .reply(() => new Promise(() => {}));
+    renderPage();
+
+    await waitFor(() => expect(hiddenColumnGets()).toHaveLength(1));
+    await waitFor(() => expect(applicationGets()).toHaveLength(1));
+    expect(seedPuts()).toHaveLength(0);
+  });
+
+  test("ticking a detail column in the menu shows it: the backend is told, the column appears with each applicant's answer, and its hide link hides it again", async () => {
+    renderPage();
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+    await openColumns();
+    axiosMock
+      .onGet("/api/admin/hiddencolumns")
+      .reply(200, [
+        DEFAULTS_MARKER,
+        ...details.filter((id) => id !== "residencyStatus"),
+      ]);
+    await userEvent.click(
+      screen.getByTestId("AdminAssignmentsPage-columns-residencyStatus"),
+    );
+    await waitFor(() => expect(togglePuts()).toHaveLength(1));
+    expect(togglePuts()[0].params).toEqual({
+      tableKey: "recruitmentAssignments",
+      recruitmentId: "7",
+      columnId: "residencyStatus",
+      hidden: false,
+    });
+
+    await screen.findByTestId(`${T}-header-residencyStatus`);
+    expect(headerIds()).toEqual([
+      ...taPage.identityHeaders,
+      "residencyStatus",
+      "tentativeAssignment",
+      ...lectures,
+    ]);
+    expect(screen.getByTestId(`${T}-header-residencyStatus`)).toHaveTextContent(
+      "Residency Status",
+    );
+    expect(
+      screen.getByTestId(`${T}-cell-row-0-col-residencyStatus`),
+    ).toHaveTextContent("F1 Student Visa");
+    expect(
+      screen.getByTestId(`${T}-cell-row-1-col-residencyStatus`),
+    ).toHaveTextContent("US Citizen");
+    expect(
+      screen.getByTestId(`${T}-cell-row-3-col-residencyStatus`).textContent,
+    ).toBe("");
+    expect(
+      screen.getByTestId("AdminAssignmentsPage-columns-toggle"),
+    ).toHaveTextContent(`Columns (${details.length - 1} hidden)`);
+
+    await userEvent.click(
+      screen.getByTestId(`${T}-header-residencyStatus-hide`),
+    );
+    await waitFor(() => expect(togglePuts()).toHaveLength(2));
+    expect(togglePuts()[1].params).toMatchObject({
+      columnId: "residencyStatus",
+      hidden: true,
+    });
+    expect(seedPuts()).toHaveLength(0);
+  });
+
+  test("a ULA recruitment offers its own detail columns, read from its applications", async () => {
+    const ulaPage = assignmentsFixtures.ulaPage;
+    axiosMock.onGet("/api/admin/assignments").reply(200, ulaPage);
+    axiosMock
+      .onGet("/api/admin/applications/all")
+      .reply(200, assignmentApplicationsFixtures.ulaApplications);
+    // The defaults are on file and every one of them has been shown since.
+    axiosMock.onGet("/api/admin/hiddencolumns").reply(200, [DEFAULTS_MARKER]);
+    renderPage(2);
+
+    await screen.findByTestId(`${T}-cell-row-0-col-email`);
+    await screen.findByTestId(`${T}-header-permNumber`);
+    expect(applicationGets()[0].params).toEqual({ recruitmentId: "2" });
+    expect(headerIds()).toEqual([
+      ...ulaPage.identityHeaders,
+      ...defaultHiddenAssignmentColumns(ulaPage),
+      "tentativeAssignment",
+      "course-40",
+    ]);
+    expect(screen.queryByTestId(`${T}-header-residencyStatus`)).toBeNull();
+    expect(screen.getAllByTestId(`${T}-header-gpaMajor`)).toHaveLength(1);
+    expect(
+      screen.getByTestId(`${T}-cell-row-0-col-middleName`),
+    ).toHaveTextContent("Wybe");
+    expect(
+      screen.getByTestId(`${T}-cell-row-0-col-permNumber`),
+    ).toHaveTextContent("A1B2C3D");
+    expect(
+      screen.getByTestId(
+        `${T}-cell-row-0-col-availabilityCommentsSecondChoice`,
+      ),
+    ).toHaveTextContent("Not on Mondays.");
+    expect(
+      screen.getByTestId(`${T}-cell-row-0-col-videoLink-link`),
+    ).toHaveAttribute("href", "https://example.org/edsger-intro");
+    expect(
+      screen.getByTestId("AdminAssignmentsPage-columns-toggle").textContent,
+    ).toBe("Columns");
+    expect(seedPuts()).toHaveLength(0);
   });
 });

@@ -11,9 +11,11 @@ export const WIDE_COLUMN_MAX_WIDTH = Number.MAX_SAFE_INTEGER;
 /**
  * The ids of the application answers that are long text, in both the TA and the ULA form: Other
  * Courses of Interest, Topic Proficiencies, Interests (ULA only), Previous Experience, Anything
- * Else, Post-Application Comments and Admin Comments.
+ * Else, Post-Application Comments and Admin Comments; and Prior Coursework, a list of courses with
+ * their grades that only the admin Assignments page shows as a column (issue #574).
  */
 export const WIDE_COLUMN_IDS: readonly string[] = [
+  "priorCoursework",
   "courseInterests",
   "topicProficiencies",
   "interests",
