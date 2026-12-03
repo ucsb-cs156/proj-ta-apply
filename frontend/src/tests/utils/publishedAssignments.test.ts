@@ -5,6 +5,7 @@ import {
   LAYOUT_LABELS,
   assignmentsCsvFileName,
   assignmentsCsvUrl,
+  publishedAssignmentEmails,
   publishModalText,
   unmetPrerequisite,
 } from "main/utils/publishedAssignments";
@@ -14,6 +15,7 @@ describe("publishedAssignments utilities", () => {
     expect(LAYOUT_LABELS).toEqual({
       course: "One Row per course",
       student: "One Row per TA/ULA",
+      "first-time-ula": "One Row per first time ULA",
     });
   });
 
@@ -30,6 +32,68 @@ describe("publishedAssignments utilities", () => {
     expect(assignmentsCsvFileName("12", "student")).toBe(
       "assignments-12-student.csv",
     );
+    expect(assignmentsCsvUrl(12, "first-time-ula")).toBe(
+      "/api/assignments/csv?recruitmentId=12&layout=first-time-ula",
+    );
+    expect(assignmentsCsvFileName(12, "first-time-ula")).toBe(
+      "assignments-12-first-time-ula.csv",
+    );
+  });
+
+  test("gets the shown instructor and student emails from either table layout once", () => {
+    expect(
+      publishedAssignmentEmails(
+        {
+          type: "ULA",
+          headers: ["Instructor email", "ULA", "ULA"],
+          rows: [
+            ["instructor@ucsb.edu", "Ada Lovelace (ada@ucsb.edu)", ""],
+            ["Not mapped", "Grace Hopper (grace@ucsb.edu)", ""],
+            ["instructor@ucsb.edu", "", ""],
+          ],
+        },
+        "instructor",
+      ),
+    ).toEqual(["instructor@ucsb.edu"]);
+    expect(
+      publishedAssignmentEmails(
+        {
+          type: "ULA",
+          headers: ["First name", "Email", "Previous ULA Quarters"],
+          rows: [
+            ["Ada", "ada@ucsb.edu", "2"],
+            ["Grace", "grace@ucsb.edu", "0"],
+          ],
+        },
+        "student",
+      ),
+    ).toEqual(["ada@ucsb.edu", "grace@ucsb.edu"]);
+    expect(
+      publishedAssignmentEmails(
+        {
+          type: "ULA",
+          headers: ["Email", "Course instructor email"],
+          rows: [
+            ["ada@ucsb.edu", "instructor@ucsb.edu"],
+            ["grace@ucsb.edu", "instructor@ucsb.edu"],
+          ],
+        },
+        "student",
+      ),
+    ).toEqual(["ada@ucsb.edu", "grace@ucsb.edu"]);
+    expect(
+      publishedAssignmentEmails(
+        {
+          type: "ULA",
+          headers: ["Email", "Course instructor email"],
+          rows: [
+            ["ada@ucsb.edu", "instructor@ucsb.edu"],
+            ["grace@ucsb.edu", "instructor@ucsb.edu"],
+          ],
+        },
+        "instructor",
+      ),
+    ).toEqual(["instructor@ucsb.edu"]);
   });
 
   test("the modal text names the recruitment's type", () => {

@@ -81,6 +81,11 @@ describe("PublishedAssignmentsPage tests", () => {
         params: { recruitmentId: "2", layout: "student" },
       })
       .reply(200, publishedAssignmentsFixtures.ulaByStudent);
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "2", layout: "first-time-ula" },
+      })
+      .reply(200, publishedAssignmentsFixtures.ulaFirstTime);
   });
 
   test("opens on one row per course, with the headers and rows the backend sent", async () => {
@@ -99,6 +104,9 @@ describe("PublishedAssignmentsPage tests", () => {
     const student = screen.getByLabelText("One Row per TA/ULA");
     expect(course).toBeChecked();
     expect(student).not.toBeChecked();
+    expect(
+      screen.queryByLabelText("One Row per first time ULA"),
+    ).not.toBeInTheDocument();
     expect(course).toHaveAttribute("type", "radio");
     expect(course).toHaveAttribute("name", "layout");
     expect(course).toBe(
@@ -177,7 +185,7 @@ describe("PublishedAssignmentsPage tests", () => {
     await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 8"));
   });
 
-  test("a ULA recruitment has the first-time column and may have nobody assigned", async () => {
+  test("a ULA recruitment has the previous-quarter count and first-time-only view", async () => {
     renderPage(2);
     expect(
       await screen.findByTestId("PublishedAssignmentsPage-type"),
@@ -188,14 +196,72 @@ describe("PublishedAssignmentsPage tests", () => {
         .getByTestId("PublishedAssignmentsPage-table")
         .querySelectorAll("th"),
     ).toHaveLength(3);
+    expect(
+      screen.getByLabelText("One Row per first time ULA"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId("PublishedAssignmentsPage-csv-first-time-ula"),
+    ).toHaveAttribute(
+      "href",
+      "/api/assignments/csv?recruitmentId=2&layout=first-time-ula",
+    );
 
     await userEvent.click(screen.getByLabelText("One Row per TA/ULA"));
 
-    await waitFor(() => expect(cellText(0, 6)).toBe("yes"));
-    expect(cellText(1, 6)).toBe("no");
+    await waitFor(() => expect(cellText(0, 6)).toBe("0"));
+    expect(cellText(1, 6)).toBe("2");
     expect(
       screen.getByTestId("PublishedAssignmentsPage-table-header-c6"),
-    ).toHaveTextContent("First time ULA");
+    ).toHaveTextContent("Previous ULA Quarters");
+
+    await userEvent.click(screen.getByLabelText("One Row per first time ULA"));
+    await waitFor(() =>
+      expect(gets().at(-1)).toEqual({
+        recruitmentId: "2",
+        layout: "first-time-ula",
+      }),
+    );
+    await waitFor(() => expect(cellText(0, 0)).toBe("Bob"));
+    expect(
+      screen
+        .getByTestId("PublishedAssignmentsPage-table")
+        .querySelectorAll("th"),
+    ).toHaveLength(6);
+    expect(
+      screen.queryByText("First time ULA", { selector: "th" }),
+    ).not.toBeInTheDocument();
+    expect(cellText(0, 2)).toBe("bob@ucsb.edu");
+  });
+
+  test("copy buttons copy the unique emails shown in the current table", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    renderPage(1);
+    await screen.findByTestId("PublishedAssignmentsPage-type");
+
+    await userEvent.click(
+      screen.getByTestId("PublishedAssignmentsPage-copy-instructor-emails"),
+    );
+    expect(writeText).toHaveBeenLastCalledWith("pconrad@ucsb.edu");
+    await userEvent.click(
+      screen.getByTestId("PublishedAssignmentsPage-copy-student-emails"),
+    );
+    expect(writeText).toHaveBeenLastCalledWith(
+      "grace@ucsb.edu\nada@ucsb.edu\nalan@ucsb.edu",
+    );
+
+    await userEvent.click(screen.getByLabelText("One Row per TA/ULA"));
+    await waitFor(() => expect(cellText(0, 0)).toBe("Grace"));
+    await userEvent.click(
+      screen.getByTestId("PublishedAssignmentsPage-copy-student-emails"),
+    );
+    expect(writeText).toHaveBeenLastCalledWith(
+      "grace@ucsb.edu\nada@ucsb.edu\nalan@ucsb.edu",
+    );
+    await userEvent.click(
+      screen.getByTestId("PublishedAssignmentsPage-copy-instructor-emails"),
+    );
+    expect(writeText).toHaveBeenLastCalledWith("pconrad@ucsb.edu");
   });
 
   test("the download links point at the CSV endpoint for each layout", async () => {

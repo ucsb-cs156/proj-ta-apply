@@ -196,10 +196,13 @@ export default function HelpInstructorsPage(): React.JSX.Element {
           <strong>One Row per course</strong> to see each course with its
           instructor and the TAs (or ULAs) assigned to it, or{" "}
           <strong>One Row per TA/ULA</strong> to see each person with their
-          course. Either view can be saved as a CSV file with the{" "}
-          <strong>Download CSV</strong> buttons. Admins may still adjust
-          assignments after publishing, so check back if something looks wrong,
-          or contact an admin.
+          course. ULA recruitments also have a{" "}
+          <strong>One Row per first time ULA</strong> view; the other ULA view
+          shows each person&apos;s previous ULA quarter count. You can copy
+          instructor or student emails from the current view or save it as a CSV
+          with the <strong>Download CSV</strong> buttons. Admins may still
+          adjust assignments after publishing, so check back if something looks
+          wrong, or contact an admin.
         </p>
 
         <h2

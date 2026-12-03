@@ -37,7 +37,8 @@ public class AssignmentsController extends ApiController {
       summary = "A recruitment's published assignments",
       description =
           "layout=course gives one row per course with the people assigned to it; layout=student"
-              + " one row per TA or ULA with their course. Admins get the table whether or not the"
+              + " gives one row per TA or ULA with their course; layout=first-time-ula gives one"
+              + " row per first-time ULA on a ULA recruitment. Admins get the table whether or not the"
               + " assignments are published (published says which); for anyone else, 400 while"
               + " the recruitment's assignments are not published. 400 for another layout; 404 for"
               + " a recruitment that does not exist.")
@@ -45,7 +46,8 @@ public class AssignmentsController extends ApiController {
   @GetMapping("")
   public PublishedAssignmentsService.Table table(
       @Parameter(name = "recruitmentId") @RequestParam Long recruitmentId,
-      @Parameter(name = "layout", description = "course or student") @RequestParam String layout) {
+      @Parameter(name = "layout", description = "course, student, or first-time-ula") @RequestParam
+          String layout) {
     return publishedAssignmentsService.table(recruitmentOf(recruitmentId), layout, isAdmin());
   }
 
@@ -58,7 +60,8 @@ public class AssignmentsController extends ApiController {
   @GetMapping(value = "/csv", produces = "text/csv")
   public ResponseEntity<String> csv(
       @Parameter(name = "recruitmentId") @RequestParam Long recruitmentId,
-      @Parameter(name = "layout", description = "course or student") @RequestParam String layout) {
+      @Parameter(name = "layout", description = "course, student, or first-time-ula") @RequestParam
+          String layout) {
     String body = publishedAssignmentsService.csv(recruitmentOf(recruitmentId), layout, isAdmin());
     return ResponseEntity.ok()
         .header(
