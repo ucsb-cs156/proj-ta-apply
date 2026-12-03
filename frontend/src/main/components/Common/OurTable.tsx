@@ -527,26 +527,31 @@ export default function OurTable<T extends object>({
               // Stryker disable next-line StringLiteral : React key property not exposed in dom
               key={`${testid}-footer-group-${i}`}
             >
-              {footerGroup.headers.map((header) => (
-                <th
-                  data-testid={`${testid}-footer-${header.column.id}`}
-                  // Stryker disable next-line StringLiteral : React key property not exposed in dom
-                  key={`${testid}-footer-${header.column.id}`}
-                  colSpan={header.colSpan}
-                  className={classOf(header.column.columnDef.meta)}
-                  style={{
-                    ...styleOf(header.column.columnDef.meta),
-                    ...stickyStyle(header.column, PINNED_CELL_Z_INDEX),
-                  }}
-                >
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.footer,
-                        header.getContext(),
-                      )}
-                </th>
-              ))}
+              {footerGroup.headers.map((header) => {
+                const content = header.isPlaceholder
+                  ? null
+                  : flexRender(
+                      header.column.columnDef.footer,
+                      header.getContext(),
+                    );
+                // A footer cell with nothing in it is not a heading (axe empty-table-header).
+                const FooterCell = content === null ? "td" : "th";
+                return (
+                  <FooterCell
+                    data-testid={`${testid}-footer-${header.column.id}`}
+                    // Stryker disable next-line StringLiteral : React key property not exposed in dom
+                    key={`${testid}-footer-${header.column.id}`}
+                    colSpan={header.colSpan}
+                    className={classOf(header.column.columnDef.meta)}
+                    style={{
+                      ...styleOf(header.column.columnDef.meta),
+                      ...stickyStyle(header.column, PINNED_CELL_Z_INDEX),
+                    }}
+                  >
+                    {content}
+                  </FooterCell>
+                );
+              })}
             </tr>
           ))}
         </tfoot>

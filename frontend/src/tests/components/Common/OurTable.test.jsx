@@ -222,6 +222,9 @@ describe("OurTable tests", () => {
         screen.getByTestId("t-footer-n").querySelector("em"),
       ).toHaveTextContent("5");
       expect(screen.getByTestId("t-footer-none")).toBeEmptyDOMElement();
+      // A cell with nothing in it is a data cell, not an empty heading (axe empty-table-header).
+      expect(screen.getByTestId("t-footer-n").tagName).toBe("TH");
+      expect(screen.getByTestId("t-footer-none").tagName).toBe("TD");
       // The body is still there and sortable.
       expect(screen.getByTestId("t-cell-row-1-col-n")).toHaveTextContent("3");
     });

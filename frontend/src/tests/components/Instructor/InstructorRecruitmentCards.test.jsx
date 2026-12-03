@@ -758,12 +758,15 @@ describe("InstructorRecruitmentCards tests", () => {
       within(targets).getByTestId(`${W26}-course-2-TA-targets-table`),
     ).toBe(table);
     expect(headings(table)).toEqual([
-      "",
       "HiringTarget",
       "RankingTarget",
       "CandidatesRanked",
       "RankingsStillNeeded",
     ]);
+    // Over the action there is a data cell, not an empty heading (axe empty-table-header).
+    const corner = table.querySelector("thead tr").firstElementChild;
+    expect(corner.tagName).toBe("TD");
+    expect(corner).toBeEmptyDOMElement();
     const action = screen.getByTestId(`${W26}-course-2-TA-action`);
     expect(action.tagName).toBe("TD");
     expect(action).toBe(table.querySelector("tbody td"));

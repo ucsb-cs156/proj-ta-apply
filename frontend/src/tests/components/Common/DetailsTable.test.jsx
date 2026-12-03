@@ -82,4 +82,22 @@ describe("DetailsTable tests", () => {
       screen.getByTestId("DetailsTable-heading-Title"),
     ).toBeInTheDocument();
   });
+
+  test("a column with no label has a data cell above its value, not an empty heading", () => {
+    render(
+      <DetailsTable
+        columns={[
+          { label: "", value: "go", text: "", testId: "D-action" },
+          { label: "Section", value: "0100100", text: "0100100" },
+        ]}
+        testIdPrefix="D"
+      />,
+    );
+    const corner = screen.getByTestId("D-heading-");
+    expect(corner.tagName).toBe("TD");
+    expect(corner).toBeEmptyDOMElement();
+    expect(screen.getByTestId("D-heading-Section").tagName).toBe("TH");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+    expect(screen.getByTestId("D-action")).toHaveTextContent("go");
+  });
 });

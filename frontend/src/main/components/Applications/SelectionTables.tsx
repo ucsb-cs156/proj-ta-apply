@@ -181,11 +181,9 @@ export function CourseInterestTable({
       <thead>
         <tr>
           {warnings && (
-            <th
-              aria-label="Warnings"
-              className={LABEL_CELL_CLASS}
-              data-testid={warningHeaderTestId}
-            />
+            <th className={LABEL_CELL_CLASS} data-testid={warningHeaderTestId}>
+              <span className="visually-hidden">Warnings</span>
+            </th>
           )}
           <th className={LABEL_CELL_CLASS}>Course</th>
           {COURSE_INTEREST_OPTIONS.map((option) => (

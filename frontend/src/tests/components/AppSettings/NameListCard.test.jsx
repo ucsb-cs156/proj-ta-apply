@@ -80,6 +80,9 @@ describe("NameListCard tests", () => {
     );
     // Rows are addressable, and the name column takes the slack so the buttons hug the right.
     expect(screen.getByTestId("Card-table")).toBeInTheDocument();
+    // The column of buttons has a heading for screen readers only.
+    expect(screen.getByText("Actions")).toHaveClass("visually-hidden");
+    expect(screen.getByText("Actions").closest("th")).not.toBeNull();
     expect(screen.getByTestId("Card-table-row-0")).toBeInTheDocument();
     const nameCell = screen.getByTestId("Card-table-cell-row-0-col-name");
     expect(nameCell).toHaveStyle({ width: "100%" });

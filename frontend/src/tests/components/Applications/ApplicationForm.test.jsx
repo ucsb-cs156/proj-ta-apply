@@ -1018,7 +1018,7 @@ describe("ApplicationForm tests", () => {
       (th) => th.textContent,
     );
     expect(headers).toEqual([
-      "",
+      "Warnings",
       "Course",
       "Enthusiastic",
       "Would Consider",
@@ -1026,7 +1026,8 @@ describe("ApplicationForm tests", () => {
     ]);
     expect(
       screen.getByTestId("ApplicationForm-courseInterests-warning-header"),
-    ).toHaveAttribute("aria-label", "Warnings");
+    ).toContainElement(screen.getByText("Warnings"));
+    expect(screen.getByText("Warnings")).toHaveClass("visually-hidden");
     const row = screen.getByTestId("ApplicationForm-courseInterest-CMPSC-8");
     expect(row.children).toHaveLength(5);
     expect(row.children[0]).toHaveClass("text-center", "text-danger");

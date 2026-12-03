@@ -87,7 +87,7 @@ export default function PastRecruitmentsTable({
       meta: { style: { width: "100%" } },
     },
     {
-      header: "",
+      header: <span className="visually-hidden">View</span>,
       id: "view",
       enableSorting: false,
       meta: {

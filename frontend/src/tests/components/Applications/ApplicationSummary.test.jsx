@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 
 import ApplicationSummary from "main/components/Applications/ApplicationSummary";
@@ -461,7 +461,7 @@ describe("ApplicationSummary tests", () => {
     );
     expect(rows[0].querySelector("td")).toHaveClass("selection-table-course");
     // No warnings column: the untaken-course warnings are for the applicant's form.
-    expect(other.querySelector('th[aria-label="Warnings"]')).toBeNull();
+    expect(within(other).queryByText("Warnings")).toBeNull();
     expect(rows[0].querySelectorAll("td")).toHaveLength(4);
   });
 

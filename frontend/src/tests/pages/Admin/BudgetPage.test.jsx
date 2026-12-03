@@ -154,9 +154,13 @@ describe("BudgetPage tests", () => {
     );
     const costsAndFunds = screen.getByTestId("BudgetPage-costs-funds");
     const headers = within(costsAndFunds).getAllByRole("columnheader");
-    expect(headers.map((th) => th.textContent)).toEqual(["Costs", "", "Funds"]);
+    expect(headers.map((th) => th.textContent)).toEqual(["Costs", "Funds"]);
     expect(headers[0]).toHaveAttribute("colspan", "3");
-    expect(headers[2]).toHaveAttribute("colspan", "2");
+    expect(headers[1]).toHaveAttribute("colspan", "2");
+    // The spacer between them is a data cell, not an empty heading (axe empty-table-header).
+    const spacer = costsAndFunds.querySelector("thead td");
+    expect(spacer).toHaveClass("px-4");
+    expect(spacer).toBeEmptyDOMElement();
     const rows = [...costsAndFunds.querySelectorAll("tbody tr")];
     expect(rows.map((tr) => tr.getAttribute("data-testid"))).toEqual([
       "BudgetPage-costs-funds-ta",

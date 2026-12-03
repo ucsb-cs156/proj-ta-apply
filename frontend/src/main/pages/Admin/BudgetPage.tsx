@@ -324,7 +324,7 @@ function BudgetForQuarter({
             <thead>
               <tr>
                 <th colSpan={3}>Costs</th>
-                <th className="px-4"></th>
+                <td className="px-4"></td>
                 <th colSpan={2}>Funds</th>
               </tr>
             </thead>

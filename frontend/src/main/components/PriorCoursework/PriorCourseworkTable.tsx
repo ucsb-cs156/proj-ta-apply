@@ -56,7 +56,7 @@ export default function PriorCourseworkTable({
 
   if (!readOnly) {
     columns.push({
-      header: "",
+      header: <span className="visually-hidden">Actions</span>,
       id: "actions",
       enableSorting: false,
       meta: shrink,

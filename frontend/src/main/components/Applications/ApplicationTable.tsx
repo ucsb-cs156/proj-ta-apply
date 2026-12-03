@@ -173,7 +173,7 @@ export default function ApplicationTable({
       ),
     },
     {
-      header: "",
+      header: <span className="visually-hidden">Action</span>,
       id: "action",
       meta: shrinkToContent,
       cell: ({ cell }: { cell: Cell<Application, unknown> }) => {

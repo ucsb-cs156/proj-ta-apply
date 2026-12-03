@@ -39,26 +39,35 @@ export default function DetailsTable({
     >
       <thead>
         <tr>
-          {columns.map((column) => (
-            <th
-              key={column.label}
-              className="text-center"
-              style={
-                isLongHeading(column.label, column.text)
-                  ? { fontSize: "80%" }
-                  : undefined
-              }
-              data-testid={`${testIdPrefix}-heading-${column.label}`}
-            >
-              {column.label.split(" ").map((word, index) => (
-                // Stryker disable next-line all : React key property not exposed in dom
-                <span key={word + index}>
-                  {index > 0 && <br />}
-                  {word}
-                </span>
-              ))}
-            </th>
-          ))}
+          {columns.map((column) =>
+            column.label === "" ? (
+              // A column with no heading, such as one holding an action: not a heading cell (axe
+              // empty-table-header).
+              <td
+                key={column.label}
+                data-testid={`${testIdPrefix}-heading-${column.label}`}
+              />
+            ) : (
+              <th
+                key={column.label}
+                className="text-center"
+                style={
+                  isLongHeading(column.label, column.text)
+                    ? { fontSize: "80%" }
+                    : undefined
+                }
+                data-testid={`${testIdPrefix}-heading-${column.label}`}
+              >
+                {column.label.split(" ").map((word, index) => (
+                  // Stryker disable next-line all : React key property not exposed in dom
+                  <span key={word + index}>
+                    {index > 0 && <br />}
+                    {word}
+                  </span>
+                ))}
+              </th>
+            ),
+          )}
         </tr>
       </thead>
       <tbody>
