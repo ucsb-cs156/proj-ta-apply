@@ -238,8 +238,10 @@ describe("FeedbackNotesEditorCard (issue #429)", () => {
       ["20214", "F21"],
     ]);
     const preview = screen.getByTestId("Card-preview");
+    // The "##" heading of the notes is shown as an h4: Markdown headings in the preview sit two
+    // levels under the card's h2 (issue #544).
     await waitFor(() =>
-      expect(preview.querySelector("h2")).toHaveTextContent(
+      expect(preview.querySelector("h4")).toHaveTextContent(
         "Tradeoffs for Winter 2026",
       ),
     );
@@ -287,7 +289,7 @@ describe("FeedbackNotesEditorCard (issue #429)", () => {
         "So the ratio is not yet set",
       ]),
     );
-    expect(preview.querySelector("h2")).toHaveTextContent(
+    expect(preview.querySelector("h4")).toHaveTextContent(
       "Tradeoffs for Fall 2021",
     );
     await waitFor(() =>
@@ -312,7 +314,7 @@ describe("FeedbackNotesEditorCard (issue #429)", () => {
     );
     expect(screen.queryByTestId("Card-preview-quarter")).toBeNull();
     const preview = screen.getByTestId("Card-preview");
-    expect(preview.querySelector("h2")).toHaveTextContent(
+    expect(preview.querySelector("h4")).toHaveTextContent(
       "Tradeoffs for ${quarter}",
     );
     expect(preview.querySelector("li")).toHaveTextContent(

@@ -111,7 +111,7 @@ describe("NoticeEditorCard tests", () => {
     );
     // The preview renders the Markdown.
     expect(
-      screen.getByTestId("Card-preview").querySelector("h1"),
+      screen.getByTestId("Card-preview").querySelector("h3"),
     ).toHaveTextContent("TA Terms");
     expect(screen.queryByTestId("Card-preview-empty")).toBeNull();
     // Nothing changed yet, so nothing to save.
@@ -265,7 +265,7 @@ describe("NoticeEditorCard tests", () => {
     await userEvent.clear(editor);
     await userEvent.type(editor, "# Hello");
     expect(
-      screen.getByTestId("Card-preview").querySelector("h1"),
+      screen.getByTestId("Card-preview").querySelector("h3"),
     ).toHaveTextContent("Hello");
     expect(screen.getByTestId("Card-save-button")).toBeEnabled();
   });

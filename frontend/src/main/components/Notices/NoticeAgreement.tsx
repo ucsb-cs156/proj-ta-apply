@@ -10,6 +10,7 @@ import {
   type NoticeVersion,
 } from "main/utils/notices";
 import { fillNoticeFields, type NoticeFillIn } from "main/utils/noticeFields";
+import { HEADINGS_BELOW_H2 } from "main/utils/markdownHeadings";
 
 type NoticeAgreementProps = {
   /** The version to show; null or undefined renders nothing at all. */
@@ -51,7 +52,10 @@ export default function NoticeAgreement({
       </Card.Header>
       <Card.Body>
         <div data-testid={`${testIdPrefix}-content`}>
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={HEADINGS_BELOW_H2}
+          >
             {fillNoticeFields(notice.content, fillIn)}
           </ReactMarkdown>
         </div>

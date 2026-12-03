@@ -29,6 +29,19 @@ describe("ApplicationSummary tests", () => {
     ).toHaveTextContent("S27");
   });
 
+  test("Prior Coursework is an h2, so it follows the page's h1 without skipping a level (issue #544)", () => {
+    render(
+      <ApplicationSummary
+        application={applicationsFixtures.oneTaApplication}
+        type="TA"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Prior Coursework", level: 2 }),
+    ).toBeInTheDocument();
+  });
+
   test("says First quarter in place of the GPAs of a first quarter applicant (issue #292)", () => {
     render(
       <ApplicationSummary
@@ -64,7 +77,7 @@ describe("ApplicationSummary tests", () => {
     expect(
       screen
         .getByTestId("ApplicationSummary-notice-content")
-        .querySelector("h1"),
+        .querySelector("h3"),
     ).toHaveTextContent("TA Terms");
     const box = screen.getByTestId("ApplicationSummary-notice-agree");
     expect(box).toBeChecked();

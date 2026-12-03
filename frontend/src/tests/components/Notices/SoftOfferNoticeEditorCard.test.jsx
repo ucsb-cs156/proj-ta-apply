@@ -146,7 +146,7 @@ describe("SoftOfferNoticeEditorCard tests (issue #484)", () => {
       "Version 2, saved 3/2/2026, 10:30:00 AM",
     );
     expect(
-      screen.getByTestId("Card-preview").querySelector("h1"),
+      screen.getByTestId("Card-preview").querySelector("h3"),
     ).toHaveTextContent("Congratulations");
     const rows = screen
       .getByTestId("Card-history")
