@@ -1,0 +1,6 @@
+---
+report_result: passed
+report_written: true
+report_score: 86.5
+---
+{"result": "passed", "report_written": true, "score": 86.5, "commit": "df1e2c9365e781ee3b168087338a7b1b8110da0e", "run": "https://github.com/ucsb-cs156/proj-ta-apply/actions/runs/47228678642"}
