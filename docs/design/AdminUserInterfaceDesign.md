@@ -102,6 +102,22 @@ note **"Tentative; part of the hiring process has been reopened"** under its dat
 closed there is no note; the box also never says "Final", because a later reopening is always
 possible.
 
+**The notice to instructors (issue #579).** From the release of the hiring decisions until the
+students have been told, the read-only assignments page (`/recruitments/:id/assignments`, step 9's
+"View Assignments") opens with an admin-written Markdown notice in a warning box above the
+Tentative note and the table. The text comes from the **Notices for releasing TA Assignments to
+Instructors** card of TA App Settings or the **... ULA Assignments ...** card of ULA App Settings:
+an append-only history of versions per recruitment type, like the notices, terms and conditions,
+in the table `instructor_release_notice_versions` (changeset 081), which also seeds version 1 of
+each type with the wording of the issue (tentative placements; do not contact students until
+Maritza, or the ULA program directors, say they have been notified). The text carries no
+`${field}`s. The backend decides whether the notice applies and sends it with the table
+(`instructorNotice` of `GET /api/assignments`, null otherwise): never before publishing; for a ULA
+recruitment, not once soft offers are released, which is how its students are told; a TA
+recruitment's students are told outside the app, so its notice stays for as long as the
+assignments are published. A "students notified" step that would take the TA notice down is a
+possible follow-up.
+
 The hiring target is never null (it is a divisor in the budget and ratio figures), so the diagram
 always shows `Hiring Target: n`. It starts at 1, or, since issue #384, at the target of the same
 type's recruitment in the most recent earlier quarter when there is one (see "The budget of a new

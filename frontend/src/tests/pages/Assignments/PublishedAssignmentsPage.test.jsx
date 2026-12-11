@@ -440,4 +440,93 @@ describe("PublishedAssignmentsPage tests", () => {
       screen.getByTestId("PublishedAssignmentsPage").textContent,
     ).not.toMatch(/final/i);
   });
+
+  // Issue #579: the admin-written notice while the students have not yet been told.
+  test("a table with an instructor notice shows it as Markdown at the top, above the other notes", async () => {
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "course" },
+      })
+      .reply(200, {
+        ...publishedAssignmentsFixtures.taByCourseWithNotice,
+        tentative: true,
+      });
+    renderPage();
+
+    const notice = await screen.findByTestId(
+      "PublishedAssignmentsPage-instructor-notice",
+    );
+    expect(notice).toHaveClass("alert", "alert-warning", "mb-3");
+    expect(notice).toHaveTextContent(
+      "Notice: These are tentative placements. Instructors MUST NOT contact any students until AFTER the students have been officially notified. Please wait for notice from Maritza that this has taken place before contacting students",
+    );
+    // Rendered as Markdown: the asterisks became emphasis.
+    expect(notice.querySelector("em")).toHaveTextContent(
+      "tentative placements",
+    );
+    expect(notice.textContent).not.toContain("*");
+    // Under the heading, above the Tentative note and the type line.
+    expect(
+      screen
+        .getByRole("heading", { level: 1, name: "Assignments" })
+        .compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      notice.compareDocumentPosition(
+        screen.getByTestId("PublishedAssignmentsPage-tentative"),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 8"));
+  });
+
+  test("the notice is GitHub-flavoured Markdown: strikethrough is rendered", async () => {
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "course" },
+      })
+      .reply(200, {
+        ...publishedAssignmentsFixtures.taByCourse,
+        instructorNotice: "Wait for ~~Maritza~~ the office.",
+      });
+    renderPage();
+
+    const notice = await screen.findByTestId(
+      "PublishedAssignmentsPage-instructor-notice",
+    );
+    expect(notice.querySelector("del")).toHaveTextContent("Maritza");
+  });
+
+  test("a table without an instructor notice, null or absent or blank, shows none", async () => {
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "course" },
+      })
+      .reply(200, {
+        ...publishedAssignmentsFixtures.taByCourse,
+        instructorNotice: null,
+      });
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "student" },
+      })
+      .reply(200, {
+        ...publishedAssignmentsFixtures.taByStudent,
+        instructorNotice: "   ",
+      });
+    renderPage();
+    await screen.findByTestId("PublishedAssignmentsPage-type");
+
+    expect(
+      screen.queryByTestId("PublishedAssignmentsPage-instructor-notice"),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByTestId("PublishedAssignmentsPage-layout-student"),
+    );
+    await waitFor(() => expect(gets()).toHaveLength(2));
+    await waitFor(() => expect(cellText(0, 0)).toBe("Grace"));
+    expect(
+      screen.queryByTestId("PublishedAssignmentsPage-instructor-notice"),
+    ).not.toBeInTheDocument();
+  });
 });

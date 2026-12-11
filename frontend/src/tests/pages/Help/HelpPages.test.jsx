@@ -2181,7 +2181,7 @@ describe("Help pages (issue #140)", () => {
       /The card's Make Assignments button opens it, as does step 8 of the diagram\.$/,
     );
     expect(buttons[8]).toMatch(
-      /^View Assignments\. The read-only assignments page that admins and faculty share, with its two CSV downloads \(see publishing above\)\. The card's View Assignments button and step 9 of the diagram open it\. Until Publish Assignments has been clicked at the top of the Assignments page, admins see the assignments so far under a red Not published yet note, and faculty are told only that the assignments are not published yet\.$/,
+      /^View Assignments\. The read-only assignments page that admins and faculty share, with its two CSV downloads \(see publishing above\)\. The card's View Assignments button and step 9 of the diagram open it\. Until Publish Assignments has been clicked at the top of the Assignments page, admins see the assignments so far under a red Not published yet note, and faculty are told only that the assignments are not published yet\. Once published, the page opens with the Notices for releasing TA\/ULA Assignments to Instructors text from the settings page of its type, until the students have been told \(for a ULA recruitment, until soft offers are released\)\.$/,
     );
     // Issue #485: Release Soft Offers sits between View Assignments and Change History.
     expect(buttons[9]).toMatch(
@@ -2217,6 +2217,24 @@ describe("Help pages (issue #140)", () => {
       screen.getByTestId("HelpAdminsPage-soft-offer-notices"),
     ).toHaveTextContent(
       "Its Soft Offer Notices card holds the text a ULA applicant who has been assigned to a course reads when soft offers have been released (an optional, ULA-only step after hiring decisions are released), above the question whether to proceed to a formal offer or to decline. It is edited like the notices, with the same fields and preview, and every save is a new version, so a response can always show the exact text its applicant read. Until a version is saved, a soft offer shows the course details and the question alone.",
+    );
+    // Issue #579: the Notices for releasing TA/ULA Assignments to Instructors cards.
+    const releaseNotices = screen.getByTestId(
+      "HelpAdminsPage-instructor-release-notices",
+    );
+    expect(releaseNotices).toHaveAttribute("id", "instructor-release-notices");
+    expect(releaseNotices).toHaveTextContent(
+      "The Notices for releasing TA Assignments to Instructors card holds the text shown at the top of a TA recruitment's read-only View Assignments page once its hiring decisions have been released to instructors but before the students have been told: by default, a warning that the placements are tentative and that instructors must not contact students until Maritza says they have been notified. It is edited like the notices, in Markdown with a live preview, and every save is a new version; it has no fields to fill in, so a ${quarter} is shown as written. The students of a TA recruitment are told outside this app, so the notice stays for as long as the assignments are published; ULA App Settings has the same card for ULA recruitments, whose notice comes down when soft offers are released.",
+    );
+    const ulaReleaseNotices = screen.getByTestId(
+      "HelpAdminsPage-ula-instructor-release-notices",
+    );
+    expect(ulaReleaseNotices).toHaveTextContent(
+      "Its Notices for releasing ULA Assignments to Instructors card is the ULA counterpart of the TA card of the same name: the text at the top of a ULA recruitment's View Assignments page from the release of its hiring decisions until its soft offers are released, by default a warning not to contact students until the ULA program directors say they have been notified.",
+    );
+    expect(ulaReleaseNotices.querySelector("a")).toHaveAttribute(
+      "href",
+      "#instructor-release-notices",
     );
     expect(
       document.getElementById("legacy-ta-application").nextElementSibling

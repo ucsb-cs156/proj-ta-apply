@@ -33,6 +33,15 @@ const publishedAssignmentsFixtures = {
     return { ...this.taByCourse, published: false };
   },
 
+  /** The same table while the students have not yet been told (issue #579). */
+  get taByCourseWithNotice() {
+    return {
+      ...this.taByCourse,
+      instructorNotice:
+        "Notice: These are *tentative placements*.   Instructors MUST NOT contact any students until AFTER the students have been officially notified.   Please wait for notice from Maritza that this has taken place before contacting students",
+    };
+  },
+
   /** TA recruitment 1, one row per TA. */
   taByStudent: {
     recruitmentId: 1,

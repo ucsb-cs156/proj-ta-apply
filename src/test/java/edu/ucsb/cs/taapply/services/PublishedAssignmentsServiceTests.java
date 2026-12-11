@@ -2,6 +2,7 @@ package edu.ucsb.cs.taapply.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,14 +12,18 @@ import static org.mockito.Mockito.when;
 
 import edu.ucsb.cs.taapply.entity.Application;
 import edu.ucsb.cs.taapply.entity.Instructor;
+import edu.ucsb.cs.taapply.entity.InstructorReleaseNoticeVersion;
 import edu.ucsb.cs.taapply.entity.Recruitment;
 import edu.ucsb.cs.taapply.entity.RecruitmentCourse;
 import edu.ucsb.cs.taapply.enums.ApplicationStatus;
 import edu.ucsb.cs.taapply.enums.RecruitmentType;
+import edu.ucsb.cs.taapply.repository.InstructorReleaseNoticeVersionRepository;
 import edu.ucsb.cs.taapply.repository.InstructorRepository;
 import edu.ucsb.cs.taapply.repository.RecruitmentCourseRepository;
 import edu.ucsb.cs.taapply.services.PublishedAssignmentsService.Table;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +39,7 @@ public class PublishedAssignmentsServiceTests {
   @MockitoBean AssignmentsService assignmentsService;
   @MockitoBean RecruitmentCourseRepository recruitmentCourseRepository;
   @MockitoBean InstructorRepository instructorRepository;
+  @MockitoBean InstructorReleaseNoticeVersionRepository instructorReleaseNoticeVersionRepository;
 
   private static Recruitment recruitment(RecruitmentType type, Boolean published) {
     return Recruitment.builder()
@@ -407,5 +413,66 @@ public class PublishedAssignmentsServiceTests {
     r.setApplicationStatus(ApplicationStatus.CLOSED);
     r.setReviewStatus("Open");
     assertTrue(service.table(r, "course", false).tentative());
+  }
+
+  // ---- the instructor release notice (issue #579) ----
+
+  private static InstructorReleaseNoticeVersion notice(RecruitmentType type, String content) {
+    return InstructorReleaseNoticeVersion.builder()
+        .id(1L)
+        .type(type)
+        .content(content)
+        .createdAt(LocalDateTime.of(2026, 1, 2, 3, 4, 5))
+        .build();
+  }
+
+  @Test
+  public void a_published_table_carries_the_current_notice_of_its_type() {
+    when(instructorReleaseNoticeVersionRepository.findFirstByTypeOrderByIdDesc(RecruitmentType.TA))
+        .thenReturn(Optional.of(notice(RecruitmentType.TA, "Wait for Maritza")));
+    when(instructorReleaseNoticeVersionRepository.findFirstByTypeOrderByIdDesc(RecruitmentType.ULA))
+        .thenReturn(Optional.of(notice(RecruitmentType.ULA, "Wait for Phill/Ziad")));
+
+    assertEquals(
+        "Wait for Maritza",
+        service.table(recruitment(RecruitmentType.TA, true), "course", false).instructorNotice());
+    assertEquals(
+        "Wait for Maritza",
+        service.table(recruitment(RecruitmentType.TA, true), "student", true).instructorNotice());
+    assertEquals(
+        "Wait for Phill/Ziad",
+        service.table(recruitment(RecruitmentType.ULA, true), "course", false).instructorNotice());
+  }
+
+  @Test
+  public void an_unpublished_table_has_no_notice_and_does_not_ask_for_one() {
+    assertNull(
+        service.table(recruitment(RecruitmentType.TA, false), "course", true).instructorNotice());
+    assertNull(
+        service.table(recruitment(RecruitmentType.ULA, null), "course", true).instructorNotice());
+    verify(instructorReleaseNoticeVersionRepository, never()).findFirstByTypeOrderByIdDesc(any());
+  }
+
+  /** For a ULA recruitment the students are told by the soft offers; after that, no notice. */
+  @Test
+  public void a_ula_table_loses_the_notice_once_soft_offers_are_released_but_a_ta_table_keeps_it() {
+    when(instructorReleaseNoticeVersionRepository.findFirstByTypeOrderByIdDesc(any()))
+        .thenReturn(Optional.of(notice(RecruitmentType.ULA, "Wait")));
+    Recruitment ula = recruitment(RecruitmentType.ULA, true);
+    ula.setSoftOffersReleasedAt(LocalDateTime.of(2026, 11, 20, 9, 30));
+    Recruitment ta = recruitment(RecruitmentType.TA, true);
+    ta.setSoftOffersReleasedAt(LocalDateTime.of(2026, 11, 20, 9, 30));
+
+    assertNull(service.table(ula, "course", false).instructorNotice());
+    assertEquals("Wait", service.table(ta, "course", false).instructorNotice());
+  }
+
+  @Test
+  public void with_every_version_removed_a_published_table_has_no_notice() {
+    when(instructorReleaseNoticeVersionRepository.findFirstByTypeOrderByIdDesc(RecruitmentType.TA))
+        .thenReturn(Optional.empty());
+
+    assertNull(
+        service.table(recruitment(RecruitmentType.TA, true), "course", false).instructorNotice());
   }
 }

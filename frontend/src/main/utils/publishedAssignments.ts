@@ -15,6 +15,11 @@ export type PublishedAssignmentsTable = {
   tentative?: boolean;
   /** False only on the table an admin sees before publishing (issue #471). */
   published?: boolean;
+  /**
+   * The Markdown shown at the top of the page while the assignments are published but the students
+   * have not yet been told (issue #579); null or absent otherwise.
+   */
+  instructorNotice?: string | null;
 };
 
 /** What the page says above an admin's table while the assignments are not published. */
