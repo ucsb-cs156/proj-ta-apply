@@ -28,6 +28,7 @@ export default function AppNavbar({
         <AppNavbarLocalhost url={currentUrl} />
       )}
       <Navbar
+        aria-label="Main"
         expand="md"
         sticky="top"
         data-testid="AppNavbar"

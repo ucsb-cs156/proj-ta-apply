@@ -4,6 +4,8 @@ export default function AppNavbarLocalhost({ url }) {
   return (
     <>
       <Navbar
+        as="div"
+        role={null}
         expand="sm"
         bg="warning"
         sticky="top"
