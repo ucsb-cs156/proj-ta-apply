@@ -228,8 +228,9 @@ public abstract class ApplicationsWebTestCase extends WebTestCase {
     page.getByTestId("ApplyPage-coursework-modal-save").click();
     assertThat(page.getByTestId("ApplyPage-coursework-count")).containsText("3 of at least 3");
 
-    // The notice is shown, rendered from Markdown, and the submit is refused until agreed.
-    assertThat(page.getByTestId("ApplyPage-notice-content").locator("h1")).containsText("TA Terms");
+    // The notice is shown, rendered from Markdown (its "#" heading as an h3, under the card's h2:
+    // issue #544), and the submit is refused until agreed.
+    assertThat(page.getByTestId("ApplyPage-notice-content").locator("h3")).containsText("TA Terms");
     // Issue #150: the fields read as the recruitment's quarter and deadline, not as written.
     assertThat(page.getByTestId("ApplyPage-notice-content")).containsText("Apply for Fall 2021 by");
     // Issue #153: a quarter calendar field, from the row the admin's Quarters page keeps on file.

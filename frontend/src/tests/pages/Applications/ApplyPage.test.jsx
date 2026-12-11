@@ -213,7 +213,7 @@ describe("ApplyPage tests", () => {
 
     const box = await screen.findByTestId("ApplyPage-notice-agree");
     expect(
-      screen.getByTestId("ApplyPage-notice-content").querySelector("h1"),
+      screen.getByTestId("ApplyPage-notice-content").querySelector("h3"),
     ).toHaveTextContent("ULA Terms");
     expect(
       axiosMock.history.get.filter((r) => r.url === "/api/notices/current")[0]

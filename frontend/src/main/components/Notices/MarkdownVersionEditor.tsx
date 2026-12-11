@@ -10,6 +10,7 @@ import {
   markUnknownFields,
   UNKNOWN_FIELD_TITLE,
 } from "main/utils/noticeFields";
+import { HEADINGS_BELOW_H2 } from "main/utils/markdownHeadings";
 import { describeVersion, type SavedVersion } from "main/utils/notices";
 
 // EasyMDE's own preview / side-by-side / fullscreen buttons are left out: the card has its own
@@ -145,7 +146,7 @@ export default function MarkdownVersionEditor<V extends SavedVersion>({
             ) : (
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
-                components={{ a: PreviewLink }}
+                components={{ ...HEADINGS_BELOW_H2, a: PreviewLink }}
               >
                 {markUnknownFields(fill(text), knownFields)}
               </ReactMarkdown>
