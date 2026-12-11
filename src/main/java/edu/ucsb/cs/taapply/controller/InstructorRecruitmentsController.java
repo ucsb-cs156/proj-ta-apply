@@ -103,6 +103,10 @@ public class InstructorRecruitmentsController extends ApiController {
    * <p>{@code allocationsReleased} says outright whether the admin has released this recruitment's
    * allocations to faculty ({@link #allocationsVisible}), so the home page (issue #364) can decide
    * which columns of a course's enrollment table to show without inferring it from the figures.
+   *
+   * <p>{@code assignmentsPublished} says whether the admin has released this recruitment's hiring
+   * decisions to faculty (issue #581), so the home page can offer the View TA/ULA Assignments
+   * button; a recruitment that has never been published, whose stored value may be null, is false.
    */
   public static record InstructorRecruitment(
       Long id,
@@ -118,7 +122,8 @@ public class InstructorRecruitmentsController extends ApiController {
       LocalDate facultyRankingDeadline,
       List<RecruitmentCourse> courses,
       Map<Long, CourseTargets> targets,
-      boolean allocationsReleased) {
+      boolean allocationsReleased,
+      boolean assignmentsPublished) {
     /** The recruitment with its targets withheld (or not yet computed). */
     public static InstructorRecruitment of(Recruitment r, List<RecruitmentCourse> courses) {
       return of(r, courses, null);
@@ -145,7 +150,8 @@ public class InstructorRecruitmentsController extends ApiController {
           r.getFacultyRankingDeadline(),
           shown,
           targets,
-          released);
+          released,
+          Boolean.TRUE.equals(r.getAssignmentsPublished()));
     }
 
     /** The row with the planning figures an instructor may not see yet blanked. */

@@ -875,26 +875,60 @@ describe("InstructorRecruitmentCards tests", () => {
     ).toHaveTextContent("0");
   });
 
-  // Issue #180: published assignments.
-  test("without published assignments there is no badge and no Assignments button", () => {
+  // Issue #180: published assignments. Issue #581: the button is in the quarter card's top row.
+  test("without published assignments there is no badge and no View Assignments button", () => {
     renderCards();
 
     expect(
       screen.queryByTestId(`${W26}-course-2-TA-assignmentsPublished`),
     ).toBeNull();
-    expect(
-      screen.queryByTestId(`${W26}-course-2-TA-assignments-button`),
-    ).toBeNull();
     expect(screen.queryByText("Assignments Published")).toBeNull();
+    expect(screen.queryByTestId(`${W26}-view-TA-assignments`)).toBeNull();
+    expect(screen.queryByTestId(`${W26}-view-ULA-assignments`)).toBeNull();
+    expect(screen.queryByTestId(`${S26}-view-TA-assignments`)).toBeNull();
+    expect(screen.queryByText(/View (TA|ULA) Assignments/)).toBeNull();
+    // The top row is then the quarter alone.
+    const header = screen.getByTestId(`${W26}-quarter`).parentElement;
+    expect(header).toHaveClass("card-header");
+    expect(header.children).toHaveLength(1);
   });
 
-  test("published assignments add a badge and an Assignments button to that recruitment's cards", () => {
+  test("released TA hiring decisions put View TA Assignments in the top row of that quarter's card", () => {
     renderCards([
       s26Ta,
       { ...w26Ta, assignmentsPublished: true },
       { ...w26Ula, assignmentsPublished: false },
     ]);
 
+    const button = screen.getByTestId(`${W26}-view-TA-assignments`);
+    expect(button).toHaveTextContent(/^View TA Assignments$/);
+    expect(button.tagName).toBe("A");
+    expect(button).toHaveAttribute(
+      "href",
+      `/recruitments/${w26Ta.id}/assignments`,
+    );
+    expect(button).toHaveClass("btn", "btn-success");
+    // In the top row of the W26 card, after the quarter, which takes the room to its left.
+    const header = button.parentElement;
+    expect(header).toBe(
+      screen.getByTestId(`${W26}-card`).querySelector(".card-header"),
+    );
+    expect(header).toHaveClass(
+      "d-flex",
+      "align-items-center",
+      "flex-wrap",
+      "gap-2",
+    );
+    const quarter = screen.getByTestId(`${W26}-quarter`);
+    expect(quarter).toHaveClass("me-auto");
+    expect(button.previousElementSibling).toBe(quarter);
+    expect(header.children).toHaveLength(2);
+    // Only that recruitment's: not the ULA one of the quarter, and not another quarter's TA one.
+    expect(screen.queryByTestId(`${W26}-view-ULA-assignments`)).toBeNull();
+    expect(screen.queryByTestId(`${S26}-view-TA-assignments`)).toBeNull();
+    expect(screen.getAllByText(/View (TA|ULA) Assignments/)).toHaveLength(1);
+
+    // The TA cards of the quarter's courses carry the badge, and no button of their own.
     const badge = screen.getByTestId(`${W26}-course-2-TA-assignmentsPublished`);
     expect(badge).toHaveTextContent("Assignments Published");
     expect(badge).toHaveClass("badge", "bg-info");
@@ -902,25 +936,68 @@ describe("InstructorRecruitmentCards tests", () => {
       screen.getByTestId(`${W26}-course-2-TA-reviewStatus`),
     );
     expect(badge.closest(".card-header")).not.toBeNull();
-
-    const button = screen.getByTestId(`${W26}-course-2-TA-assignments-button`);
-    expect(button).toHaveTextContent("Assignments");
-    expect(button).toHaveAttribute("href", "/recruitments/1/assignments");
-    expect(button).toHaveClass("btn", "btn-dark", "mb-2");
-    expect(button.closest(".card-footer")).not.toBeNull();
-    expect(button.nextElementSibling).toBe(
-      screen.getByTestId(`${W26}-course-2-TA-view-rankings`),
-    );
-    // Every course in that recruitment says so; the ULA cards do not.
     expect(
-      screen.getByTestId(`${W26}-course-3-TA-assignments-button`),
+      screen.getByTestId(`${W26}-course-3-TA-assignmentsPublished`),
     ).toBeInTheDocument();
     expect(
       screen.queryByTestId(`${W26}-course-2-ULA-assignmentsPublished`),
     ).toBeNull();
     expect(
-      screen.queryByTestId(`${W26}-course-2-ULA-assignments-button`),
+      screen.queryByTestId(`${W26}-course-2-TA-assignments-button`),
     ).toBeNull();
+    const footer = screen
+      .getByTestId(`${W26}-course-2-TA-card`)
+      .querySelector(".card-footer");
+    expect(within(footer).queryByText("Assignments")).toBeNull();
+  });
+
+  test("released ULA hiring decisions put View ULA Assignments there, after the TA button if both are released", () => {
+    renderCards([
+      s26Ta,
+      { ...w26Ta, assignmentsPublished: false },
+      { ...w26Ula, assignmentsPublished: true },
+    ]);
+
+    const ula = screen.getByTestId(`${W26}-view-ULA-assignments`);
+    expect(ula).toHaveTextContent(/^View ULA Assignments$/);
+    expect(ula).toHaveAttribute(
+      "href",
+      `/recruitments/${w26Ula.id}/assignments`,
+    );
+    expect(ula).toHaveClass("btn", "btn-success");
+    expect(ula.previousElementSibling).toBe(
+      screen.getByTestId(`${W26}-quarter`),
+    );
+    expect(screen.queryByTestId(`${W26}-view-TA-assignments`)).toBeNull();
+
+    cleanup();
+    renderCards([
+      { ...s26Ta, assignmentsPublished: true },
+      // The ULA recruitment first, as the backend may send them: the TA button still comes first.
+      { ...w26Ula, assignmentsPublished: true },
+      { ...w26Ta, assignmentsPublished: true },
+    ]);
+
+    const header = screen.getByTestId(`${W26}-quarter`).parentElement;
+    expect([...header.children].map((child) => child.textContent)).toEqual([
+      "W26",
+      "View TA Assignments",
+      "View ULA Assignments",
+    ]);
+    expect(screen.getByTestId(`${W26}-view-TA-assignments`)).toHaveAttribute(
+      "href",
+      `/recruitments/${w26Ta.id}/assignments`,
+    );
+    expect(screen.getByTestId(`${W26}-view-ULA-assignments`)).toHaveAttribute(
+      "href",
+      `/recruitments/${w26Ula.id}/assignments`,
+    );
+    // Each quarter's card has its own.
+    expect(screen.getByTestId(`${S26}-view-TA-assignments`)).toHaveAttribute(
+      "href",
+      `/recruitments/${s26Ta.id}/assignments`,
+    );
+    expect(screen.queryByTestId(`${S26}-view-ULA-assignments`)).toBeNull();
   });
 
   // ---- odds and ends ----

@@ -2,6 +2,7 @@ import {
   ALLOCATION_NA,
   ALLOCATION_TBD,
   allocationCell,
+  assignmentsLinks,
   enrollmentColumns,
   estimateCell,
   groupByQuarter,
@@ -21,6 +22,61 @@ describe("instructorQuarters tests", () => {
     );
     expect(ALLOCATION_TBD).toBe("TBD");
     expect(ALLOCATION_NA).toBe("N/A");
+  });
+
+  describe("assignmentsLinks (issue #581)", () => {
+    const quarter = (ta, ula) => ({ quarter: "20261", ta, ula, courses: [] });
+
+    test("no link until a recruitment's hiring decisions are released", () => {
+      expect(assignmentsLinks(quarter(w26Ta, w26Ula))).toEqual([]);
+      expect(assignmentsLinks(quarter(undefined, undefined))).toEqual([]);
+      expect(
+        assignmentsLinks(
+          quarter(
+            { ...w26Ta, assignmentsPublished: false },
+            { ...w26Ula, assignmentsPublished: null },
+          ),
+        ),
+      ).toEqual([]);
+      // Only true counts: nothing else the backend might send is taken for a release.
+      expect(
+        assignmentsLinks(quarter({ ...w26Ta, assignmentsPublished: "true" })),
+      ).toEqual([]);
+    });
+
+    test("a released recruitment gets a link named for its type, to its assignments page", () => {
+      expect(
+        assignmentsLinks(quarter({ ...w26Ta, assignmentsPublished: true })),
+      ).toEqual([
+        {
+          type: "TA",
+          label: "View TA Assignments",
+          to: `/recruitments/${w26Ta.id}/assignments`,
+        },
+      ]);
+      expect(
+        assignmentsLinks(
+          quarter(w26Ta, { ...w26Ula, assignmentsPublished: true }),
+        ),
+      ).toEqual([
+        {
+          type: "ULA",
+          label: "View ULA Assignments",
+          to: `/recruitments/${w26Ula.id}/assignments`,
+        },
+      ]);
+    });
+
+    test("with both released, TA comes before ULA", () => {
+      expect(
+        assignmentsLinks(
+          quarter(
+            { ...w26Ta, assignmentsPublished: true },
+            { ...w26Ula, assignmentsPublished: true },
+          ),
+        ).map((link) => link.label),
+      ).toEqual(["View TA Assignments", "View ULA Assignments"]);
+    });
   });
 
   describe("estimateCell (issue #410)", () => {

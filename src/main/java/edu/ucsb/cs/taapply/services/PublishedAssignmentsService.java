@@ -25,9 +25,10 @@ import org.springframework.stereotype.Service;
  * The published assignments of a recruitment (issue #180), as the read-only page and its CSV
  * downloads show them: one row per course with the people assigned to it, one row per TA or ULA
  * with their course, or one row per first-time ULA. Both come as a header row and text rows, so the
- * page and the CSV are the same table. Only real, uncancelled applications with a tentative
- * assignment take part. Until the admin publishes, only admins get the table (issue #471); everyone
- * else is told it is not published yet.
+ * page and the CSV are the same table. The rows of the first two are in course order (course id,
+ * section, enrollment code; issue #581), the people of a course by name; the first-time ULAs are by
+ * name. Only real, uncancelled applications with a tentative assignment take part. Until the admin
+ * publishes, only admins get the table (issue #471); everyone else is told it is not published yet.
  */
 @Service
 public class PublishedAssignmentsService {
@@ -50,11 +51,13 @@ public class PublishedAssignmentsService {
    * A table: the headers, then one list of cells per row, every cell text. {@code published} is
    * false only on the table an admin sees before publishing (issue #471). {@code instructorNotice}
    * is the Markdown the page shows at its top while the assignments are published but the students
-   * have not yet been told (issue #579; see {@link #instructorNotice}), null otherwise.
+   * have not yet been told (issue #579; see {@link #instructorNotice}), null otherwise. {@code
+   * quarter} is the recruitment's, as yyyyq, which with the type heads the page (issue #581).
    */
   public record Table(
       Long recruitmentId,
       RecruitmentType type,
+      String quarter,
       String layout,
       List<String> headers,
       List<List<String>> rows,
@@ -160,7 +163,18 @@ public class PublishedAssignmentsService {
       if (ula && !firstTimeUlaLayout) {
         headers.add("Previous ULA Quarters");
       }
-      for (Application person : assigned) {
+      // Issue #581: one row per TA or ULA is in course order, as one row per course is. The sort
+      // is stable, so the people of a course stay in name order. The first-time ULAs stay by name.
+      List<Application> people =
+          firstTimeUlaLayout
+              ? assigned
+              : assigned.stream()
+                  .sorted(
+                      Comparator.comparing(
+                          (Application a) -> byId.get(a.getTentativeAssignmentId()),
+                          AssignmentsService.BY_COURSE_SECTION_ENROLL))
+                  .toList();
+      for (Application person : people) {
         RecruitmentCourse course = byId.get(person.getTentativeAssignmentId());
         List<String> row = new ArrayList<>();
         row.add(ApplicationCsvService.text(person.getFirstName()));
@@ -178,6 +192,7 @@ public class PublishedAssignmentsService {
     return new Table(
         recruitment.getId(),
         recruitment.getType(),
+        recruitment.getQuarter(),
         layout,
         headers,
         rows,

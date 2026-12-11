@@ -185,6 +185,8 @@ public class PublishedAssignmentsServiceTests {
 
     assertEquals(7L, table.recruitmentId());
     assertEquals(RecruitmentType.TA, table.type());
+    // Issue #581: the quarter, which with the type heads the page.
+    assertEquals("20264", table.quarter());
     assertEquals("course", table.layout());
     // Two people at most in one section, so two TA columns.
     assertEquals(List.of("Course", "Instructor", "Instructor email", "TA", "TA"), table.headers());
@@ -251,10 +253,10 @@ public class PublishedAssignmentsServiceTests {
             "Course instructor email",
             "Previous ULA Quarters"),
         table.headers());
+    // Issue #581: in course order (8, 16, 24), as one row per course is, and by last name within
+    // a course; by name alone Bob Brown of CMPSC 24 would come before everyone in CMPSC 8.
     assertEquals(
         List.of(
-            List.of("", "", "", "CMPSC 16", "SMITH J", "Not mapped", "3"),
-            List.of("Bob", "Brown", "bob@ucsb.edu", "CMPSC 24", "DOE X", "Not mapped", "1"),
             List.of("Zed", "brown", "zed@ucsb.edu", "CMPSC 8", "CONRAD P", "pconrad@ucsb.edu", "0"),
             List.of(
                 "Grace",
@@ -264,7 +266,9 @@ public class PublishedAssignmentsServiceTests {
                 "CONRAD P",
                 "pconrad@ucsb.edu",
                 "0"),
-            List.of("Ada", "Lovelace", "ada@ucsb.edu", "CMPSC 16", "SMITH J", "Not mapped", "2")),
+            List.of("", "", "", "CMPSC 16", "SMITH J", "Not mapped", "3"),
+            List.of("Ada", "Lovelace", "ada@ucsb.edu", "CMPSC 16", "SMITH J", "Not mapped", "2"),
+            List.of("Bob", "Brown", "bob@ucsb.edu", "CMPSC 24", "DOE X", "Not mapped", "1")),
         table.rows());
   }
 
@@ -308,9 +312,71 @@ public class PublishedAssignmentsServiceTests {
             "Course instructor email"),
         table.headers());
     assertEquals(5, table.rows().size());
+    // Issue #581: in course order, so the first of CMPSC 8's two comes first.
     assertEquals(
         List.of("Zed", "brown", "zed@ucsb.edu", "CMPSC 8", "CONRAD P", "pconrad@ucsb.edu"),
-        table.rows().get(2));
+        table.rows().get(0));
+    assertEquals(
+        List.of("CMPSC 8", "CMPSC 8", "CMPSC 16", "CMPSC 16", "CMPSC 24"),
+        table.rows().stream().map(row -> row.get(3)).toList());
+  }
+
+  /**
+   * Issue #581: sections of one course are in section order, then enrollment code, as one row per
+   * course has them, and a null section reads as blank and comes first.
+   */
+  @Test
+  public void student_layout_orders_the_sections_of_a_course_as_the_course_layout_does() {
+    RecruitmentCourse second = course(2L, "CMPSC    16", "0200", "B", false);
+    RecruitmentCourse firstLater = course(3L, "CMPSC    16", "0100", "A2", false);
+    RecruitmentCourse first = course(1L, "CMPSC    16", "0100", "A1", false);
+    RecruitmentCourse none = course(4L, "CMPSC    16", null, "N", false);
+    when(recruitmentCourseRepository.findByRecruitmentId(7L))
+        .thenReturn(List.of(second, firstLater, first, none));
+    when(assignmentsService.realApplications(7L))
+        .thenReturn(
+            List.of(
+                person(1L, "Al", "Able", "al@ucsb.edu", 2L, null),
+                person(2L, "Bo", "Baker", "bo@ucsb.edu", 3L, null),
+                person(3L, "Cy", "Cole", "cy@ucsb.edu", 1L, null),
+                person(4L, "Di", "Dunn", "di@ucsb.edu", 4L, null)));
+
+    Table table = service.table(recruitment(RecruitmentType.TA, true), "student", false);
+
+    // By name they would be Able, Baker, Cole, Dunn; by section they are N, A1, A2, B.
+    assertEquals(
+        List.of("N", "A1", "A2", "B"), table.rows().stream().map(row -> row.get(4)).toList());
+    assertEquals(
+        List.of("Dunn", "Cole", "Baker", "Able"),
+        table.rows().stream().map(row -> row.get(1)).toList());
+  }
+
+  /** Issue #581 left the first-time ULAs in name order, whatever their courses. */
+  @Test
+  public void first_time_ula_layout_stays_in_name_order() {
+    when(assignmentsService.realApplications(7L))
+        .thenReturn(
+            List.of(
+                person(1L, "Zed", "Brown", "zed@ucsb.edu", 10L, 0),
+                person(2L, "Amy", "Adams", "amy@ucsb.edu", 30L, null),
+                person(3L, "Cal", "Clark", "cal@ucsb.edu", 20L, 0)));
+
+    Table byName =
+        service.table(
+            recruitment(RecruitmentType.ULA, true),
+            PublishedAssignmentsService.LAYOUT_FIRST_TIME_ULA,
+            false);
+    assertEquals(
+        List.of("Adams", "Brown", "Clark"), byName.rows().stream().map(row -> row.get(1)).toList());
+    assertEquals(
+        List.of("CMPSC 130A", "CMPSC 8", "CMPSC 16"),
+        byName.rows().stream().map(row -> row.get(3)).toList());
+
+    // The same people, one row per ULA: by course.
+    Table byCourse = service.table(recruitment(RecruitmentType.ULA, true), "student", false);
+    assertEquals(
+        List.of("CMPSC 8", "CMPSC 16", "CMPSC 130A"),
+        byCourse.rows().stream().map(row -> row.get(3)).toList());
   }
 
   // ---- csv ----

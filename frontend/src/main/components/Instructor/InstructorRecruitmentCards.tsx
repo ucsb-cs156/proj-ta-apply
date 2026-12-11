@@ -4,6 +4,7 @@ import { yyyyqToQyy } from "main/utils/quarterUtilities";
 import DetailsTable from "main/components/Common/DetailsTable";
 import { targetsColumns } from "main/utils/courseTargets";
 import {
+  assignmentsLinks,
   enrollmentColumns,
   groupByQuarter,
   NOT_OPEN_NOTE,
@@ -71,10 +72,11 @@ function RankingAction({
 /**
  * The TA or ULA card of a course (issue #364): everything the old per-recruitment card had, except
  * the Courses button. The type, the application and faculty-review status, the Assignments
- * Published badge and button, the faculty review dates (since issue #410 only those: the date
- * reviews opened and the ranking deadline, not the application dates), and, once the allocations
- * are released, the targets table with the ranking action in an unlabelled first column; while
- * they are withheld, the action alone.
+ * Published badge (the button to the assignments is in the top row of the quarter's card since
+ * issue #581), the faculty review dates (since issue #410 only those: the date reviews opened and
+ * the ranking deadline, not the application dates), and, once the allocations are released, the
+ * targets table with the ranking action in an unlabelled first column; while they are withheld,
+ * the action alone.
  */
 function RecruitmentCard({
   entry,
@@ -127,15 +129,6 @@ function RecruitmentCard({
         </dl>
       </Card.Body>
       <Card.Footer>
-        {recruitment.assignmentsPublished === true && (
-          <Link
-            className="btn btn-dark mb-2"
-            to={`/recruitments/${recruitment.id}/assignments`}
-            data-testid={id("assignments-button")}
-          >
-            Assignments
-          </Link>
-        )}
         {targets ? (
           <div data-testid={id("targets")}>
             <DetailsTable
@@ -220,9 +213,11 @@ function CourseBody({
 }
 
 /**
- * One card per quarter (issue #364), newest first, headed by the quarter alone, with an accordion
- * item per course the instructor teaches in that quarter's TA or ULA recruitment, course id then
- * section; a course in both appears once.
+ * One card per quarter (issue #364), newest first, with an accordion item per course the
+ * instructor teaches in that quarter's TA or ULA recruitment, course id then section; a course in
+ * both appears once. The card's top row is the quarter and, once the admin has released the hiring
+ * decisions of the quarter's TA or ULA recruitment to faculty, a View TA Assignments or View ULA
+ * Assignments button to that recruitment's read-only assignments page (issue #581).
  *
  * Whether to ask for feedback (issue #430) is one global setting, read once here for every course;
  * until it has loaded, no course shows its feedback section, so none flashes up and then vanishes.
@@ -253,10 +248,20 @@ export default function InstructorRecruitmentCards({
             style={{ maxWidth: "48rem" }}
             data-testid={id("card")}
           >
-            <Card.Header>
-              <strong className="fs-5" data-testid={id("quarter")}>
+            <Card.Header className="d-flex align-items-center flex-wrap gap-2">
+              <strong className="fs-5 me-auto" data-testid={id("quarter")}>
                 {yyyyqToQyy(quarter.quarter)}
               </strong>
+              {assignmentsLinks(quarter).map((link) => (
+                <Link
+                  key={link.type}
+                  className="btn btn-success"
+                  to={link.to}
+                  data-testid={id(`view-${link.type}-assignments`)}
+                >
+                  {link.label}
+                </Link>
+              ))}
             </Card.Header>
             <Card.Body>
               <Accordion alwaysOpen data-testid={id("courses")}>

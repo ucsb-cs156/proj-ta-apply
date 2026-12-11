@@ -3,11 +3,15 @@
  * a header row and text rows, in one of three layouts.
  */
 
+import { yyyyqToQyy } from "main/utils/quarterUtilities";
+
 export type AssignmentsLayout = "course" | "student" | "first-time-ula";
 
 export type PublishedAssignmentsTable = {
   recruitmentId: number;
   type: "TA" | "ULA";
+  /** The recruitment's quarter as yyyyq, such as "20271" (issue #581). */
+  quarter?: string;
   layout: AssignmentsLayout;
   headers: string[];
   rows: string[][];
@@ -21,6 +25,35 @@ export type PublishedAssignmentsTable = {
    */
   instructorNotice?: string | null;
 };
+
+/** The page's heading while the recruitment is not known: before the table loads, or if refused. */
+export const ASSIGNMENTS_HEADING = "Assignments";
+
+/**
+ * The page's heading (issue #581): "Tentative TA Assignments for W27", from the recruitment's type
+ * and its quarter as QXX. Without a table, or a table without its quarter, the plain heading.
+ */
+export const assignmentsHeading = (
+  table: Pick<PublishedAssignmentsTable, "type" | "quarter"> | null | undefined,
+): string =>
+  table?.quarter
+    ? `Tentative ${table.type} Assignments for ${yyyyqToQyy(table.quarter)}`
+    : ASSIGNMENTS_HEADING;
+
+/**
+ * The headings of the column that names the course (issue #581): "Course" with one row per course,
+ * "Course assignment" with one row per TA/ULA or per first-time ULA.
+ */
+export const COURSE_COLUMN_HEADERS: readonly string[] = [
+  "Course",
+  "Course assignment",
+];
+
+/**
+ * The class of that column's heading and cells (issue #581), defined in index.css: 100px wide,
+ * rather than a share of the page's width several times the size of a course number.
+ */
+export const COURSE_COLUMN_CLASS = "assignments-course-column";
 
 /** What the page says above an admin's table while the assignments are not published. */
 export const UNPUBLISHED_NOTE =

@@ -1,12 +1,14 @@
 /**
  * What GET /api/assignments returns once a recruitment's assignments are published (issue #180),
- * or to an admin before then, with published false (issue #471).
+ * or to an admin before then, with published false (issue #471). Both recruitments are W27's
+ * (quarter 20271), which heads the page (issue #581).
  */
 const publishedAssignmentsFixtures = {
   /** TA recruitment 1, one row per course: two TAs at most in a course. */
   taByCourse: {
     recruitmentId: 1,
     type: "TA",
+    quarter: "20271",
     layout: "course",
     published: true,
     headers: ["Course", "Instructor", "Instructor email", "TA", "TA"],
@@ -46,6 +48,7 @@ const publishedAssignmentsFixtures = {
   taByStudent: {
     recruitmentId: 1,
     type: "TA",
+    quarter: "20271",
     layout: "student",
     published: true,
     headers: [
@@ -81,6 +84,7 @@ const publishedAssignmentsFixtures = {
   ulaByStudent: {
     recruitmentId: 2,
     type: "ULA",
+    quarter: "20271",
     layout: "student",
     published: true,
     headers: [
@@ -118,6 +122,7 @@ const publishedAssignmentsFixtures = {
   ulaFirstTime: {
     recruitmentId: 2,
     type: "ULA",
+    quarter: "20271",
     layout: "first-time-ula",
     published: true,
     headers: [
@@ -144,6 +149,7 @@ const publishedAssignmentsFixtures = {
   ulaByCourseEmpty: {
     recruitmentId: 2,
     type: "ULA",
+    quarter: "20271",
     layout: "course",
     published: true,
     headers: ["Course", "Instructor", "Instructor email"],

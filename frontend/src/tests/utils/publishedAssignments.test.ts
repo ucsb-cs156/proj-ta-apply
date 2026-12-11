@@ -1,10 +1,14 @@
 import { describe, expect, test } from "vitest";
 import {
+  ASSIGNMENTS_HEADING,
   CLOSE_APPLICATIONS_FIRST,
   CLOSE_RANKING_FIRST,
+  COURSE_COLUMN_CLASS,
+  COURSE_COLUMN_HEADERS,
   LAYOUT_LABELS,
   assignmentsCsvFileName,
   assignmentsCsvUrl,
+  assignmentsHeading,
   publishedAssignmentEmails,
   publishModalText,
   unmetPrerequisite,
@@ -17,6 +21,32 @@ describe("publishedAssignments utilities", () => {
       student: "One Row per TA/ULA",
       "first-time-ula": "One Row per first time ULA",
     });
+  });
+
+  // Issue #581.
+  test("the heading names the type and the quarter as QXX", () => {
+    expect(assignmentsHeading({ type: "TA", quarter: "20271" })).toBe(
+      "Tentative TA Assignments for W27",
+    );
+    expect(assignmentsHeading({ type: "ULA", quarter: "20264" })).toBe(
+      "Tentative ULA Assignments for F26",
+    );
+    expect(assignmentsHeading({ type: "ULA", quarter: "20262" })).toBe(
+      "Tentative ULA Assignments for S26",
+    );
+  });
+
+  test("without a table, or a quarter, the heading is the plain one", () => {
+    expect(ASSIGNMENTS_HEADING).toBe("Assignments");
+    expect(assignmentsHeading(null)).toBe("Assignments");
+    expect(assignmentsHeading(undefined)).toBe("Assignments");
+    expect(assignmentsHeading({ type: "TA" })).toBe("Assignments");
+    expect(assignmentsHeading({ type: "TA", quarter: "" })).toBe("Assignments");
+  });
+
+  test("the course column is the one headed Course or Course assignment, and has its class", () => {
+    expect(COURSE_COLUMN_HEADERS).toEqual(["Course", "Course assignment"]);
+    expect(COURSE_COLUMN_CLASS).toBe("assignments-course-column");
   });
 
   test("the CSV url and file name carry the recruitment and layout", () => {

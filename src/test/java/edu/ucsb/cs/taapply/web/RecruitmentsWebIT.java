@@ -785,8 +785,10 @@ public class RecruitmentsWebIT extends WebTestCase {
     waitFor(page.getByTestId("PublishedAssignmentsPage-unpublished"));
     assertThat(page.getByTestId("PublishedAssignmentsPage-unpublished"))
         .containsText("Not published yet: only admins can see this table");
-    assertThat(page.getByTestId("PublishedAssignmentsPage-type"))
-        .containsText("TA recruitment: who has been assigned to each course.");
+    // Issue #581: the heading names the type and the quarter, and the line under it is gone.
+    assertThat(page.getByTestId("PublishedAssignmentsPage-heading"))
+        .hasText(java.util.regex.Pattern.compile("^Tentative TA Assignments for [WSMF]\\d\\d$"));
+    assertThat(page.getByTestId("PublishedAssignmentsPage-type")).hasCount(0);
     assertThat(page.getByTestId("PublishedAssignmentsPage-table")).isVisible();
     org.junit.jupiter.api.Assertions.assertEquals(
         0, page.getByTestId("PublishedAssignmentsPage-error").count());
