@@ -311,16 +311,7 @@ public class InstructorRecruitmentsController extends ApiController {
   public List<InstructorRecruitment> forInstructor(
       @Parameter(name = "email") @RequestParam String email) {
 
-    String catalogName =
-        instructorRepository.findByEmail(email).map(Instructor::getCatalogName).orElse(null);
-    if (catalogName == null) {
-      return List.of();
-    }
-
-    Map<Long, List<RecruitmentCourse>> byRecruitment =
-        recruitmentCourseRepository.findByInstructor(catalogName).stream()
-            .filter(row -> !row.isRemoved())
-            .collect(Collectors.groupingBy(RecruitmentCourse::getRecruitmentId));
+    Map<Long, List<RecruitmentCourse>> byRecruitment = coursesByRecruitment(email);
     if (byRecruitment.isEmpty()) {
       return List.of();
     }
@@ -345,6 +336,41 @@ public class InstructorRecruitmentsController extends ApiController {
               return InstructorRecruitment.of(r, courses, targets);
             })
         .toList();
+  }
+
+  @Operation(
+      summary = "How many of this instructor's recruitments the admin has hidden",
+      description =
+          "The recruitments that include a course this instructor teaches and are left out of the"
+              + " list above because they are hidden. Only the number: the home page uses it to"
+              + " tell an instructor with nothing listed because of hiding from one whose courses"
+              + " are in no recruitment at all (issue #582).")
+  @PreAuthorize("hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
+  @GetMapping("/hiddenCount")
+  public long hiddenCount(@Parameter(name = "email") @RequestParam String email) {
+    Map<Long, List<RecruitmentCourse>> byRecruitment = coursesByRecruitment(email);
+    if (byRecruitment.isEmpty()) {
+      return 0;
+    }
+    return StreamSupport.stream(
+            recruitmentRepository.findAllById(byRecruitment.keySet()).spliterator(), false)
+        .filter(RecruitmentVisibility::isHidden)
+        .count();
+  }
+
+  /**
+   * The courses this instructor teaches, removed ones aside, under the id of their recruitment.
+   * Empty for an email that is not an instructor's or has no catalog name yet.
+   */
+  private Map<Long, List<RecruitmentCourse>> coursesByRecruitment(String email) {
+    String catalogName =
+        instructorRepository.findByEmail(email).map(Instructor::getCatalogName).orElse(null);
+    if (catalogName == null) {
+      return Map.of();
+    }
+    return recruitmentCourseRepository.findByInstructor(catalogName).stream()
+        .filter(row -> !row.isRemoved())
+        .collect(Collectors.groupingBy(RecruitmentCourse::getRecruitmentId));
   }
 
   /**

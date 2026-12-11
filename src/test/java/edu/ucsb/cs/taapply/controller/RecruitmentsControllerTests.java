@@ -970,6 +970,47 @@ public class RecruitmentsControllerTests extends ControllerTestCase {
     verify(recruitmentAuditService).saveAndRecordChanges(before, r);
   }
 
+  /** Issue #582: a hidden recruitment is the admin's alone, its deadline included. */
+  @WithMockUser(roles = {"USER", "HIRING_STAFF"})
+  @Test
+  public void hiring_staff_cannot_change_the_deadline_of_a_hidden_recruitment() throws Exception {
+    Recruitment r = releasedUla();
+    r.setSoftOffersReleasedAt(LocalDateTime.of(2026, 11, 20, 9, 30));
+    r.setSoftOfferDeadline(LocalDateTime.of(2026, 11, 25, 17, 0));
+    r.setHidden(true);
+    when(recruitmentRepository.findById(1L)).thenReturn(Optional.of(r));
+
+    MvcResult response =
+        mockMvc
+            .perform(put(SOFT_OFFERS_URL).with(csrf()))
+            .andExpect(status().isForbidden())
+            .andReturn();
+
+    assertEquals(
+        "This recruitment is not currently available.", responseToJson(response).get("message"));
+    assertEquals(LocalDateTime.of(2026, 11, 25, 17, 0), r.getSoftOfferDeadline());
+    verify(recruitmentAuditService, never()).snapshot(any());
+    verify(recruitmentAuditService, never()).saveAndRecordChanges(any(), any());
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void an_admin_changes_the_deadline_of_a_hidden_recruitment() throws Exception {
+    Recruitment r = releasedUla();
+    r.setSoftOffersReleasedAt(LocalDateTime.of(2026, 11, 20, 9, 30));
+    r.setSoftOfferDeadline(LocalDateTime.of(2026, 11, 25, 17, 0));
+    r.setHidden(true);
+    when(recruitmentRepository.findById(1L)).thenReturn(Optional.of(r));
+    RecruitmentAuditService.Snapshot before =
+        new RecruitmentAuditService.Snapshot(1L, Map.of("softOfferDeadline", "2026-11-25T17:00"));
+    when(recruitmentAuditService.snapshot(r)).thenReturn(before);
+
+    mockMvc.perform(put(SOFT_OFFERS_URL).with(csrf())).andExpect(status().isOk());
+
+    assertEquals(LocalDateTime.of(2999, 12, 1, 17, 0), r.getSoftOfferDeadline());
+    verify(recruitmentAuditService).saveAndRecordChanges(before, r);
+  }
+
   /** Once released, the same call only moves the deadline; the release moment is kept. */
   @WithMockUser(roles = {"ADMIN"})
   @Test

@@ -7,6 +7,18 @@ import type { CourseTargets } from "main/utils/courseTargets";
 export const NOT_OPEN_NOTE =
   "Candidate rankings will be available when faculty reviews open.";
 
+/** GET with the instructor's email: how many of their recruitments the admin has hidden. */
+export const INSTRUCTOR_HIDDEN_COUNT_URL =
+  "/api/instructor/recruitments/hiddenCount";
+
+/**
+ * What the Instructor section of the home page says when every recruitment with a course of the
+ * instructor's is hidden (issue #582). A hidden quarter is simply not shown; this is only for when
+ * nothing is left, and it must not suggest that their courses were not matched to them.
+ */
+export const INSTRUCTOR_RECRUITMENTS_UNAVAILABLE =
+  "The recruitments for the courses you teach are not currently available.";
+
 /**
  * A recruitment as /api/instructor/recruitments returns it: with the instructor's courses in it,
  * and, once the admin has released hiring targets (issue #224), each course's figures keyed by

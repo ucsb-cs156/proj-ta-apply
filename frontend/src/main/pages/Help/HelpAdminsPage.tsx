@@ -454,7 +454,9 @@ export default function HelpAdminsPage(): React.JSX.Element {
           for each ULA recruitment whose soft offers have been released, and
           that card&apos;s one button, <em>Soft Offer Results</em>, opens the
           same results page as the admin&apos;s, Change Deadline and Download
-          CSV included. They have no Admin menu and no other admin page.
+          CSV included. A recruitment hidden with the eye on its card is not in
+          their section, and its results page is refused to them, until it is
+          shown again. They have no Admin menu and no other admin page.
         </p>
 
         <h2 className="my-3 h4" id="funding-sources">
@@ -898,17 +900,22 @@ export default function HelpAdminsPage(): React.JSX.Element {
           are two buttons: an eye that hides the recruitment from students and
           instructors or shows it again (while hidden, it is left off their home
           pages, Upcoming Recruitments included, its pages are refused to them
-          and it takes no new applications; admins see it here in the Admin
-          section as before, with a <strong>Hidden</strong> badge on its card,
-          but not in the Instructor and Student sections of their own home page,
-          which show what an instructor or student sees; and the change is in
-          its Change History), and the trash icon that deletes the recruitment.
-          Open, the card shows the recruitment&apos;s dates, and under the dates
-          the live <Link to="/help/recruitment-steps">Recruitment Steps</Link>{" "}
-          diagram (collapsed to a one-line summary on older recruitments,
-          expanded on the latest TA and ULA recruitments). Its boxes carry the
-          lifecycle actions, and the card has Courses, Draft Applications,
-          Applications, Make Assignments and View Assignments buttons:{" "}
+          and it takes no new applications; an instructor&apos;s quarter with no
+          other recruitment in it has no card, and an instructor left with no
+          card at all reads that the recruitments for the courses they teach are
+          not currently available; hiring staff do not get it either, in their
+          Hiring Staff section or on Soft Offer Results; admins see it here in
+          the Admin section as before, with a <strong>Hidden</strong> badge on
+          its card, but not in the Instructor, Hiring Staff and Student sections
+          of their own home page, which show what an instructor, hiring staff
+          member or student sees; and the change is in its Change History), and
+          the trash icon that deletes the recruitment. Open, the card shows the
+          recruitment&apos;s dates, and under the dates the live{" "}
+          <Link to="/help/recruitment-steps">Recruitment Steps</Link> diagram
+          (collapsed to a one-line summary on older recruitments, expanded on
+          the latest TA and ULA recruitments). Its boxes carry the lifecycle
+          actions, and the card has Courses, Draft Applications, Applications,
+          Make Assignments and View Assignments buttons:{" "}
           <strong>Make Assignments</strong> opens the page where candidates are
           assigned to slots, and <strong>View Assignments</strong> the read-only
           assignments page that admins and faculty share (until they are

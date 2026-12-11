@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import edu.ucsb.cs.taapply.WebTestCase;
 import edu.ucsb.cs.taapply.entity.HiringStaff;
@@ -167,5 +168,55 @@ public class HiringStaffWebIT extends WebTestCase {
     Recruitment after = recruitmentRepository.findById(released.getId()).orElseThrow();
     assertEquals(LocalDateTime.of(2999, 12, 15, 12, 0), after.getSoftOfferDeadline());
     assertEquals(LocalDateTime.of(2026, 10, 20, 9, 30), after.getSoftOffersReleasedAt());
+  }
+
+  /**
+   * Issue #582: a ULA recruitment the admin has hidden is not in the Hiring Staff section, and its
+   * Soft Offer Results page is refused to hiring staff; shown again, both are back.
+   */
+  @Test
+  public void a_hidden_recruitment_is_off_the_hiring_staffs_pages_until_it_is_shown_again()
+      throws Exception {
+    Recruitment released =
+        recruitmentRepository.save(
+            published(RecruitmentType.ULA)
+                .softOffersReleasedAt(LocalDateTime.of(2026, 10, 20, 9, 30))
+                .softOfferDeadline(LocalDateTime.of(2999, 12, 1, 17, 0))
+                .hidden(true)
+                .build());
+    setupHiringStaffUser();
+    openPage(page, "/");
+
+    String section = "HomePageLoggedIn-hiring-staff-recruitments";
+    String card = section + "-card-" + released.getId() + "-";
+    assertThat(page.getByTestId(section + "-none"))
+        .hasText("No ULA recruitment has released soft offers yet.");
+    assertThat(page.getByTestId(card + "card")).hasCount(0);
+    assertThat(page.getByTestId("HomePageLoggedIn-hiring-staff")).not().containsText("F26");
+
+    // Its results page, reached by a link kept from before, is refused. The page asks a few
+    // times before it gives up and shows the refusal, which takes about seven seconds.
+    String results = "/admin/recruitments/" + released.getId() + "/softOffers";
+    openPage(page, results);
+    assertThat(page.getByTestId("SoftOfferResultsPage-error"))
+        .hasText(
+            "This recruitment is not currently available.",
+            new LocatorAssertions.HasTextOptions().setTimeout(20000));
+    assertThat(page.getByTestId("SoftOfferResultsPage-title")).hasText("Soft Offer Results");
+    assertThat(page.getByTestId("SoftOfferResultsPage-counts")).hasCount(0);
+    assertThat(page.getByTestId("SoftOfferResultsPage-csv")).hasCount(0);
+
+    // The admin shows the recruitment again.
+    released.setHidden(false);
+    recruitmentRepository.save(released);
+    openPage(page, "/");
+    assertThat(page.getByTestId(card + "name")).hasText("F26 ULA");
+    assertThat(page.getByTestId(section + "-none")).hasCount(0);
+    page.getByTestId(card + "soft-offer-results-button").click();
+    assertThat(page.getByTestId("SoftOfferResultsPage-title"))
+        .hasText("Soft Offer Results: F26 ULA");
+    assertThat(page.getByTestId("SoftOfferResultsPage-counts"))
+        .hasText("0 assigned ULAs: 0 proceed, 0 declined, 0 no response yet.");
+    assertThat(page.getByTestId("SoftOfferResultsPage-error")).hasCount(0);
   }
 }

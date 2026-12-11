@@ -7,6 +7,10 @@ import StudentDashboard from "main/components/Student/StudentDashboard";
 import InstructorRecruitmentCards, {
   type InstructorRecruitment,
 } from "main/components/Instructor/InstructorRecruitmentCards";
+import {
+  INSTRUCTOR_HIDDEN_COUNT_URL,
+  INSTRUCTOR_RECRUITMENTS_UNAVAILABLE,
+} from "main/utils/instructorQuarters";
 import { useRefreshingBackend } from "main/utils/useRefreshingBackend";
 import type { DraftApplication } from "main/utils/draftApplications";
 import { SOFT_OFFERS_MINE_URL, type SoftOffer } from "main/utils/softOffers";
@@ -35,21 +39,43 @@ export default function HomePageLoggedIn(): React.JSX.Element {
   // The instructor's recruitments are looked up by email (issue #127); only an instructor asks.
   // Stryker disable next-line all : a logged-out user is never an instructor, so the fallback is dead
   const email = currentUser.loggedIn ? currentUser.root.user.email : "";
-  const { data: instructorRecruitments } = useRefreshingBackend<
-    InstructorRecruitment[]
-  >(
-    ["/api/instructor/recruitments", email],
-    {
-      method: "GET",
-      url: "/api/instructor/recruitments",
-      params: { email },
-    },
-    // Stryker disable next-line all : don't test default value of empty list
-    [],
-    false,
-    // Stryker disable next-line all : the guard only avoids a request the backend would refuse
-    { enabled: isInstructor },
-  );
+  const { data: instructorRecruitments, isFetched: instructorListKnown } =
+    useRefreshingBackend<InstructorRecruitment[]>(
+      ["/api/instructor/recruitments", email],
+      {
+        method: "GET",
+        url: "/api/instructor/recruitments",
+        params: { email },
+      },
+      // Stryker disable next-line all : don't test default value of empty list
+      [],
+      false,
+      // Stryker disable next-line all : the guard only avoids a request the backend would refuse
+      { enabled: isInstructor },
+    );
+
+  // Issue #582: a recruitment the admin has hidden is not in the list, so a quarter with nothing
+  // else in it has no card. When the list has come back empty, the page asks whether that is
+  // because the instructor's recruitments are hidden. If so it must not say that no recruitment
+  // includes a course they teach: they know they teach one. Until both answers are in, it says
+  // nothing.
+  // Stryker disable next-line ArrayDeclaration : the query's initial data is an empty list, never undefined
+  const instructorList = instructorRecruitments ?? [];
+  const nothingToList = instructorListKnown && instructorList.length === 0;
+  const { data: hiddenCount, isFetched: hiddenCountKnown } =
+    useRefreshingBackend<number>(
+      // The list's key and then some, so whatever refreshes the list refreshes this too.
+      [
+        "/api/instructor/recruitments",
+        email,
+        // Stryker disable next-line StringLiteral : any third part tells this key from the list's
+        "hiddenCount",
+      ],
+      { method: "GET", url: INSTRUCTOR_HIDDEN_COUNT_URL, params: { email } },
+      0,
+      false,
+      { enabled: isInstructor && nothingToList },
+    );
 
   // Issue #505: the ULA recruitments with soft offers released, for the Hiring Staff section.
   const { data: hiringStaffRecruitments } = useRefreshingBackend<Recruitment[]>(
@@ -130,18 +156,25 @@ export default function HomePageLoggedIn(): React.JSX.Element {
           <section className="mb-4" data-testid="HomePageLoggedIn-instructor">
             <h2>Instructor</h2>
             <h3 className="h5 mt-3">Recruitments for Courses You Teach</h3>
-            {(instructorRecruitments ?? []).length === 0 ? (
-              <p data-testid="HomePageLoggedIn-instructor-none">
-                No recruitment includes a course you are listed as teaching.
-                Courses are matched by the catalog name an admin has assigned to
-                you.
-              </p>
-            ) : (
+            {instructorList.length > 0 && (
               <InstructorRecruitmentCards
-                recruitments={instructorRecruitments ?? []}
+                recruitments={instructorList}
                 testIdPrefix="HomePageLoggedIn-instructor-recruitments"
               />
             )}
+            {nothingToList &&
+              hiddenCountKnown &&
+              ((hiddenCount ?? 0) > 0 ? (
+                <p data-testid="HomePageLoggedIn-instructor-unavailable">
+                  {INSTRUCTOR_RECRUITMENTS_UNAVAILABLE}
+                </p>
+              ) : (
+                <p data-testid="HomePageLoggedIn-instructor-none">
+                  No recruitment includes a course you are listed as teaching.
+                  Courses are matched by the catalog name an admin has assigned
+                  to you.
+                </p>
+              ))}
           </section>
         )}
 

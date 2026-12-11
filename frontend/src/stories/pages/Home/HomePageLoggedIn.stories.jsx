@@ -51,6 +51,10 @@ const handlers = (user, backend = {}) => [
   http.get("/api/instructor/recruitments", () =>
     HttpResponse.json(backend.instructorRecruitments ?? []),
   ),
+  // Issue #582: how many of the instructor's recruitments are hidden; asked when none is listed.
+  http.get("/api/instructor/recruitments/hiddenCount", () =>
+    HttpResponse.json(backend.hiddenCount ?? 0),
+  ),
   // Issue #505: the hiring staff's recruitments.
   http.get("/api/hiringStaff/recruitments", () =>
     HttpResponse.json(backend.hiringStaffRecruitments ?? []),
@@ -119,6 +123,16 @@ Admin.parameters = {
 export const Instructor = Template.bind({});
 Instructor.parameters = {
   msw: { handlers: handlers(apiCurrentUserFixtures.instructorUser) },
+};
+
+/** Issue #582: every recruitment with a course of the instructor's is hidden by the admin. */
+export const InstructorAllHidden = Template.bind({});
+InstructorAllHidden.parameters = {
+  msw: {
+    handlers: handlers(apiCurrentUserFixtures.instructorUser, {
+      hiddenCount: 2,
+    }),
+  },
 };
 
 /** An instructor whose courses are in two recruitments: a card each, with nested accordions. */

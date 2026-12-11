@@ -66,8 +66,8 @@ public class HiringStaffRecruitmentsControllerTests extends ControllerTestCase {
   public void hiring_staff_get_the_released_ula_recruitments_newest_first() throws Exception {
     Recruitment newer = releasedUla(4L, "20271");
     Recruitment older = releasedUla(1L, "20254");
-    // The hidden one is included: hiding is from students and instructors (issue #496).
-    older.setHidden(true);
+    // A recruitment with no hidden value, as older data has, is shown.
+    older.setHidden(null);
     Recruitment unreleasedUla = recruitment(3L, "20264", RecruitmentType.ULA);
     unreleasedUla.setAssignmentsPublished(true);
     Recruitment ta = recruitment(2L, "20264", RecruitmentType.TA);
@@ -93,5 +93,56 @@ public class HiringStaffRecruitmentsControllerTests extends ControllerTestCase {
     when(recruitmentRepository.findAllByOrderByQuarterDescTypeAsc()).thenReturn(List.of());
     MvcResult response = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
     assertEquals("[]", response.getResponse().getContentAsString());
+  }
+
+  /**
+   * Issue #582: hiding is from hiring staff too. Shown again the recruitment is back, and hidden
+   * again it is gone again.
+   */
+  @WithMockUser(roles = {"USER", "HIRING_STAFF"})
+  @Test
+  public void a_hidden_recruitment_is_left_out_for_hiring_staff() throws Exception {
+    Recruitment shown = releasedUla(4L, "20271");
+    Recruitment hidden = releasedUla(1L, "20254");
+    hidden.setHidden(true);
+    when(recruitmentRepository.findAllByOrderByQuarterDescTypeAsc())
+        .thenReturn(List.of(shown, hidden));
+    String withoutIt = mapper.writeValueAsString(List.of(shown));
+
+    MvcResult whileHidden = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(withoutIt, whileHidden.getResponse().getContentAsString());
+
+    hidden.setHidden(false);
+    MvcResult shownAgain = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(
+        mapper.writeValueAsString(List.of(shown, hidden)),
+        shownAgain.getResponse().getContentAsString());
+
+    hidden.setHidden(true);
+    MvcResult hiddenAgain = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(withoutIt, hiddenAgain.getResponse().getContentAsString());
+  }
+
+  /**
+   * An admin still gets the hidden one, marked, because the Soft Offer Results page looks the
+   * recruitment up in this list; the home page's Hiring Staff section goes by the mark.
+   */
+  @WithMockUser(roles = {"ADMIN", "HIRING_STAFF"})
+  @Test
+  public void an_admin_gets_a_hidden_recruitment_marked_hidden() throws Exception {
+    Recruitment shown = releasedUla(4L, "20271");
+    Recruitment hidden = releasedUla(1L, "20254");
+    hidden.setHidden(true);
+    when(recruitmentRepository.findAllByOrderByQuarterDescTypeAsc())
+        .thenReturn(List.of(shown, hidden));
+
+    MvcResult response = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+
+    assertEquals(
+        mapper.writeValueAsString(List.of(shown, hidden)),
+        response.getResponse().getContentAsString());
+    // The mark is in what is sent, once: on the hidden one.
+    String json = response.getResponse().getContentAsString();
+    assertEquals(2, json.split("\"hidden\":true", -1).length);
   }
 }

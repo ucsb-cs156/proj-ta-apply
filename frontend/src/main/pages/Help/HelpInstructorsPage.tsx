@@ -42,7 +42,10 @@ export default function HelpInstructorsPage(): React.JSX.Element {
           you (for example &ldquo;CONRAD P&rdquo;), which an admin assigns to
           your account. If a recruitment you expect is missing, or the section
           says no recruitment includes a course you teach, ask an admin to check
-          the catalog name on your account.
+          the catalog name on your account. A recruitment an admin has hidden is
+          not listed: a quarter with no other recruitment in it has no card, and
+          if that leaves no card at all the section says the recruitments for
+          the courses you teach are not currently available.
         </p>
         <p data-testid="HelpInstructorsPage-card-dates">
           Each TA or ULA card shows whether applications are open, whether

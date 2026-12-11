@@ -405,6 +405,10 @@ describe("Help pages (issue #140)", () => {
       screen.getByText(/Instructor/, { selector: "strong" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/CONRAD P/)).toBeInTheDocument();
+    // Issue #582: a hidden recruitment is not listed, and the section says so only by omission.
+    expect(screen.getByText(/CONRAD P/)).toHaveTextContent(
+      "ask an admin to check the catalog name on your account. A recruitment an admin has hidden is not listed: a quarter with no other recruitment in it has no card, and if that leaves no card at all the section says the recruitments for the courses you teach are not currently available.",
+    );
     // Issue #311: the tie warning sits under the tied rows, not under the table.
     expect(
       screen.getByText(
@@ -2612,7 +2616,7 @@ describe("admin Help: the home page's quarter cards (issues #357, #379)", () => 
       "Clicking anywhere else on that row closes or opens the quarter's card (the caret at its left shows which it is); clicking a button on the row goes to its page and leaves the card as it was. The newest quarter starts open and the older quarters closed, and this browser remembers each card as you left it. The Quarters control above the cards puts the newest or the oldest quarter first.",
     );
     expect(card).toHaveTextContent(
-      "Inside a quarter's card is a nested card for each of its recruitments, headed TA or ULA with its status badges and how many applications it has; clicking that row closes or opens just that card. At its right are two buttons: an eye that hides the recruitment from students and instructors or shows it again (while hidden, it is left off their home pages, Upcoming Recruitments included, its pages are refused to them and it takes no new applications; admins see it here in the Admin section as before, with a Hidden badge on its card, but not in the Instructor and Student sections of their own home page, which show what an instructor or student sees; and the change is in its Change History), and the trash icon that deletes the recruitment. Open, the card shows the recruitment's dates, and under the dates the live Recruitment Steps diagram (collapsed to a one-line summary on older recruitments, expanded on the latest TA and ULA recruitments).",
+      "Inside a quarter's card is a nested card for each of its recruitments, headed TA or ULA with its status badges and how many applications it has; clicking that row closes or opens just that card. At its right are two buttons: an eye that hides the recruitment from students and instructors or shows it again (while hidden, it is left off their home pages, Upcoming Recruitments included, its pages are refused to them and it takes no new applications; an instructor's quarter with no other recruitment in it has no card, and an instructor left with no card at all reads that the recruitments for the courses they teach are not currently available; hiring staff do not get it either, in their Hiring Staff section or on Soft Offer Results; admins see it here in the Admin section as before, with a Hidden badge on its card, but not in the Instructor, Hiring Staff and Student sections of their own home page, which show what an instructor, hiring staff member or student sees; and the change is in its Change History), and the trash icon that deletes the recruitment. Open, the card shows the recruitment's dates, and under the dates the live Recruitment Steps diagram (collapsed to a one-line summary on older recruitments, expanded on the latest TA and ULA recruitments).",
     );
     expect(
       within(card).getByRole("link", { name: "Recruitment Steps" }),
@@ -2653,7 +2657,7 @@ describe("Hiring Staff on the admins help page (issue #504)", () => {
     ).toHaveAttribute("id", "hiring-staff");
     const section = screen.getByTestId("HelpAdminsPage-hiring-staff");
     expect(section).toHaveTextContent(
-      "Hiring Staff lists who holds the Hiring Staff role: the hiring and financial office staff who process the ULA soft offers. Add one with New Hiring Staff; each row has a Delete button, and the first and last name fill in when that person first signs in. The role is independent of Admin and Instructor, and an outside (non-UCSB) address on the list can sign in. Hiring staff see a Hiring Staff section on their home page with a card for each ULA recruitment whose soft offers have been released, and that card's one button, Soft Offer Results, opens the same results page as the admin's, Change Deadline and Download CSV included. They have no Admin menu and no other admin page.",
+      "Hiring Staff lists who holds the Hiring Staff role: the hiring and financial office staff who process the ULA soft offers. Add one with New Hiring Staff; each row has a Delete button, and the first and last name fill in when that person first signs in. The role is independent of Admin and Instructor, and an outside (non-UCSB) address on the list can sign in. Hiring staff see a Hiring Staff section on their home page with a card for each ULA recruitment whose soft offers have been released, and that card's one button, Soft Offer Results, opens the same results page as the admin's, Change Deadline and Download CSV included. A recruitment hidden with the eye on its card is not in their section, and its results page is refused to them, until it is shown again. They have no Admin menu and no other admin page.",
     );
     expect(
       within(section).getByRole("link", { name: "Hiring Staff" }),

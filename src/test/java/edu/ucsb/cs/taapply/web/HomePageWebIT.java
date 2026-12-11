@@ -214,6 +214,7 @@ public class HomePageWebIT extends WebTestCase {
     String eye = "HomePageLoggedIn-admin-card-0-hidden-button";
     Locator badge = page.getByTestId("HomePageLoggedIn-admin-card-0-hidden");
     Locator instructorNone = page.getByTestId("HomePageLoggedIn-instructor-none");
+    Locator instructorUnavailable = page.getByTestId("HomePageLoggedIn-instructor-unavailable");
     Locator instructorQuarter =
         page.getByTestId("HomePageLoggedIn-instructor-recruitments-quarter-20261-quarter");
     Locator studentNone = page.getByTestId("HomePageLoggedIn-dashboard-none-open");
@@ -224,8 +225,10 @@ public class HomePageWebIT extends WebTestCase {
     assertThat(page.locator("h2")).hasText(new String[] {"Admin", "Instructor", "Student"});
     assertThat(page.getByTestId("HomePageLoggedIn-admin-card-0-type")).hasText("TA");
     assertThat(badge).hasText("Hidden");
-    assertThat(instructorNone)
-        .containsText("No recruitment includes a course you are listed as teaching.");
+    // The Instructor section does not claim that no recruitment includes a course of theirs.
+    assertThat(instructorUnavailable)
+        .hasText("The recruitments for the courses you teach are not currently available.");
+    assertThat(instructorNone).hasCount(0);
     assertThat(instructorQuarter).hasCount(0);
     assertThat(studentNone).containsText("Applications are not currently being accepted.");
     assertThat(studentCard).hasCount(0);
@@ -238,6 +241,7 @@ public class HomePageWebIT extends WebTestCase {
     assertThat(badge).hasCount(0);
     assertThat(instructorQuarter).hasText("W26");
     assertThat(instructorNone).hasCount(0);
+    assertThat(instructorUnavailable).hasCount(0);
     assertThat(studentCard).isVisible();
     assertThat(studentNone).hasCount(0);
     org.junit.jupiter.api.Assertions.assertEquals(
@@ -247,7 +251,8 @@ public class HomePageWebIT extends WebTestCase {
     page.getByTestId(eye).click();
     assertThat(page.getByText("Recruitment hidden from students and instructors.")).isVisible();
     assertThat(badge).hasText("Hidden");
-    assertThat(instructorNone).isVisible();
+    assertThat(instructorUnavailable).isVisible();
+    assertThat(instructorNone).hasCount(0);
     assertThat(instructorQuarter).hasCount(0);
     assertThat(studentNone).isVisible();
     assertThat(studentCard).hasCount(0);
@@ -257,9 +262,91 @@ public class HomePageWebIT extends WebTestCase {
     // And it stays that way on a fresh load of the page.
     reloadPage(page);
     assertThat(badge).hasText("Hidden");
-    assertThat(instructorNone).isVisible();
+    assertThat(instructorUnavailable).isVisible();
+    assertThat(instructorNone).hasCount(0);
     assertThat(studentNone).isVisible();
     assertThat(studentCard).hasCount(0);
+  }
+
+  /**
+   * Issue #582: a quarter whose recruitments are all hidden has no card on the instructor's home
+   * page, and the other quarters keep theirs. Showing one of the quarter's recruitments brings the
+   * card back with that recruitment alone; with every recruitment hidden there is no card, and the
+   * section says they are not currently available, not that no recruitment includes a course of the
+   * instructor's.
+   */
+  @Test
+  public void an_instructor_has_no_card_for_a_quarter_whose_recruitments_are_all_hidden()
+      throws Exception {
+    Recruitment w26Ta = recruitmentRepository.save(taught("20261", RecruitmentType.TA, true));
+    Recruitment w26Ula = recruitmentRepository.save(taught("20261", RecruitmentType.ULA, true));
+    Recruitment s26Ta = recruitmentRepository.save(taught("20262", RecruitmentType.TA, false));
+    for (Recruitment recruitment : java.util.List.of(w26Ta, w26Ula, s26Ta)) {
+      recruitmentCourseRepository.save(
+          RecruitmentCourse.builder()
+              .recruitmentId(recruitment.getId())
+              .courseId("CMPSC   156")
+              .enrollCode("0749" + recruitment.getId())
+              .section("0100")
+              .title("ADV APP PROGRAM")
+              .instructor("CONRAD P")
+              .build());
+    }
+    catalogNameRepository.save(CatalogName.builder().name("CONRAD P").build());
+    setupInstructorUser();
+    instructors.save(
+        Instructor.builder().email("instructor@ucsb.edu").catalogName("CONRAD P").build());
+    reloadPage(page);
+
+    String cards = "HomePageLoggedIn-instructor-recruitments-quarter-";
+    Locator section = page.getByTestId("HomePageLoggedIn-instructor");
+    Locator w26 = page.getByTestId(cards + "20261-card");
+    Locator s26 = page.getByTestId(cards + "20262-card");
+    Locator none = page.getByTestId("HomePageLoggedIn-instructor-none");
+    Locator unavailable = page.getByTestId("HomePageLoggedIn-instructor-unavailable");
+
+    // W26 is hidden altogether: S26 has the only card, and nothing is said about W26.
+    assertThat(page.getByTestId(cards + "20262-quarter")).hasText("S26");
+    assertThat(w26).hasCount(0);
+    assertThat(section).not().containsText("W26");
+    assertThat(none).hasCount(0);
+    assertThat(unavailable).hasCount(0);
+
+    // The admin shows the W26 ULA recruitment: W26 has a card again, without the hidden TA one.
+    w26Ula.setHidden(false);
+    recruitmentRepository.save(w26Ula);
+    reloadPage(page);
+    assertThat(page.getByTestId(cards + "20261-quarter")).hasText("W26");
+    assertThat(s26).isVisible();
+    assertThat(w26.locator("a[href^='/recruitments/" + w26Ula.getId() + "/']")).not().hasCount(0);
+    assertThat(w26.locator("a[href^='/recruitments/" + w26Ta.getId() + "/']")).hasCount(0);
+
+    // Every one hidden: no card at all, and the section does not say that nothing was matched.
+    for (Recruitment recruitment : java.util.List.of(w26Ula, s26Ta)) {
+      recruitment.setHidden(true);
+      recruitmentRepository.save(recruitment);
+    }
+    reloadPage(page);
+    assertThat(unavailable)
+        .hasText("The recruitments for the courses you teach are not currently available.");
+    assertThat(none).hasCount(0);
+    assertThat(w26).hasCount(0);
+    assertThat(s26).hasCount(0);
+    assertThat(section).not().containsText("No recruitment includes a course");
+  }
+
+  /** A recruitment with open applications and open faculty reviews, hidden or not. */
+  private static Recruitment taught(String quarter, RecruitmentType type, boolean hidden) {
+    return Recruitment.builder()
+        .quarter(quarter)
+        .type(type)
+        .applicationStatus(ApplicationStatus.OPEN)
+        .reviewStatus("Open")
+        .tentativeOpeningDate(LocalDate.of(2026, 1, 5))
+        .primaryConsiderationDate(LocalDate.of(2026, 1, 20))
+        .actualOpeningDate(LocalDate.of(2026, 1, 6))
+        .hidden(hidden)
+        .build();
   }
 
   /**

@@ -6,6 +6,7 @@ import edu.ucsb.cs.taapply.enums.AllocationVisibility;
 import edu.ucsb.cs.taapply.enums.ApplicationStatus;
 import edu.ucsb.cs.taapply.enums.RecruitmentType;
 import edu.ucsb.cs.taapply.errors.EntityNotFoundException;
+import edu.ucsb.cs.taapply.errors.ForbiddenException;
 import edu.ucsb.cs.taapply.jobs.PopulateRecruitmentCoursesJobFactory;
 import edu.ucsb.cs.taapply.models.Quarter;
 import edu.ucsb.cs.taapply.repository.ApplicationRepository;
@@ -17,6 +18,7 @@ import edu.ucsb.cs.taapply.services.AssignmentsService;
 import edu.ucsb.cs.taapply.services.DeveloperModeService;
 import edu.ucsb.cs.taapply.services.HiringDecisions;
 import edu.ucsb.cs.taapply.services.RecruitmentAuditService;
+import edu.ucsb.cs.taapply.services.RecruitmentVisibility;
 import edu.ucsb.cs.taapply.services.SoftOffers;
 import edu.ucsb.cs.taapply.time.AppTime;
 import edu.ucsb.cs156.jobs.services.JobService;
@@ -323,7 +325,8 @@ public class RecruitmentsController extends ApiController {
               + " Refused with a 400 unless the recruitment is a ULA one with hiring decisions"
               + " released, and unless the deadline (Pacific wall-clock time, yyyy-MM-ddTHH:mm) is"
               + " in the future. Both fields are recorded in the audit trail. Hiring staff may"
-              + " call it too (issue #505), for Change Deadline on the Soft Offer Results page.")
+              + " call it too (issue #505), for Change Deadline on the Soft Offer Results page,"
+              + " but are refused with a 403 while the admin has hidden the recruitment.")
   @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_HIRING_STAFF')")
   @Transactional
   @PutMapping("/softOffers")
@@ -339,6 +342,10 @@ public class RecruitmentsController extends ApiController {
             .findById(id)
             .orElseThrow(() -> new EntityNotFoundException(Recruitment.class, id));
 
+    // A hidden recruitment is the admin's alone: hiring staff cannot change its deadline (#582).
+    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin())) {
+      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);
+    }
     String unmet = SoftOffers.unmetPrerequisite(recruitment);
     if (unmet != null) {
       throw new IllegalArgumentException(unmet);
