@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { Button, Form } from "react-bootstrap";
+import { Alert, Button, Form } from "react-bootstrap";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import OurTable from "main/components/Common/OurTable";
 import type { LegacyColumn } from "main/components/Common/OurTableUtils";
@@ -62,6 +64,19 @@ export default function PublishedAssignmentsPage(): React.JSX.Element {
     <BasicLayout>
       <div className="pt-2" data-testid="PublishedAssignmentsPage">
         <h1>Assignments</h1>
+        {/* Issue #579: the admin-written notice, while the students have not yet been told. */}
+        {typeof data?.instructorNotice === "string" &&
+          data.instructorNotice.trim() !== "" && (
+            <Alert
+              variant="warning"
+              className="mb-3"
+              data-testid="PublishedAssignmentsPage-instructor-notice"
+            >
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {data.instructorNotice}
+              </ReactMarkdown>
+            </Alert>
+          )}
         {data?.published === false && (
           <p
             className="fw-bold text-danger"

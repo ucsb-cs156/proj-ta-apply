@@ -51,7 +51,8 @@ public class AssignmentsControllerTests extends ControllerTestCase {
           List.of(
               List.of("CMPSC 8", "CONRAD P", "pconrad@ucsb.edu", "Ada Lovelace (ada@ucsb.edu)")),
           false,
-          true);
+          true,
+          "Notice: These are *tentative placements*.");
 
   /** Issue #471: what an admin sees before publishing. */
   private static final Table UNPUBLISHED_TABLE =
@@ -63,7 +64,8 @@ public class AssignmentsControllerTests extends ControllerTestCase {
           List.of(
               List.of("CMPSC 8", "CONRAD P", "pconrad@ucsb.edu", "Ada Lovelace (ada@ucsb.edu)")),
           false,
-          false);
+          false,
+          null);
 
   private static final String CSV =
       "\"Course\",\"Instructor\",\"Instructor email\",\"TA\"\n"

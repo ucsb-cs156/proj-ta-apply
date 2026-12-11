@@ -3,9 +3,11 @@ package edu.ucsb.cs.taapply.services;
 import com.opencsv.CSVWriter;
 import edu.ucsb.cs.taapply.entity.Application;
 import edu.ucsb.cs.taapply.entity.Instructor;
+import edu.ucsb.cs.taapply.entity.InstructorReleaseNoticeVersion;
 import edu.ucsb.cs.taapply.entity.Recruitment;
 import edu.ucsb.cs.taapply.entity.RecruitmentCourse;
 import edu.ucsb.cs.taapply.enums.RecruitmentType;
+import edu.ucsb.cs.taapply.repository.InstructorReleaseNoticeVersionRepository;
 import edu.ucsb.cs.taapply.repository.InstructorRepository;
 import edu.ucsb.cs.taapply.repository.RecruitmentCourseRepository;
 import java.io.StringWriter;
@@ -32,6 +34,7 @@ public class PublishedAssignmentsService {
   @Autowired AssignmentsService assignmentsService;
   @Autowired RecruitmentCourseRepository recruitmentCourseRepository;
   @Autowired InstructorRepository instructorRepository;
+  @Autowired InstructorReleaseNoticeVersionRepository instructorReleaseNoticeVersionRepository;
 
   public static final String LAYOUT_COURSE = "course";
   public static final String LAYOUT_STUDENT = "student";
@@ -45,7 +48,9 @@ public class PublishedAssignmentsService {
 
   /**
    * A table: the headers, then one list of cells per row, every cell text. {@code published} is
-   * false only on the table an admin sees before publishing (issue #471).
+   * false only on the table an admin sees before publishing (issue #471). {@code instructorNotice}
+   * is the Markdown the page shows at its top while the assignments are published but the students
+   * have not yet been told (issue #579; see {@link #instructorNotice}), null otherwise.
    */
   public record Table(
       Long recruitmentId,
@@ -54,7 +59,8 @@ public class PublishedAssignmentsService {
       List<String> headers,
       List<List<String>> rows,
       boolean tentative,
-      boolean published) {}
+      boolean published,
+      String instructorNotice) {}
 
   /** Last name, then first name, case-insensitively, a null reading as "". */
   static final Comparator<Application> BY_NAME =
@@ -176,7 +182,29 @@ public class PublishedAssignmentsService {
         headers,
         rows,
         HiringDecisions.isTentative(recruitment),
-        published);
+        published,
+        instructorNotice(recruitment));
+  }
+
+  /**
+   * The current "Notices for releasing TA/ULA Assignments to Instructors" text (issue #579) while
+   * it applies to the recruitment, else null. It applies from the release of the hiring decisions
+   * to instructors (publishing) until the students are told: for a ULA recruitment, the release of
+   * soft offers; a TA recruitment's students are told outside the app, so its notice stays for as
+   * long as the assignments are published. Null too if every version has been removed by hand.
+   */
+  String instructorNotice(Recruitment recruitment) {
+    if (!Boolean.TRUE.equals(recruitment.getAssignmentsPublished())) {
+      return null;
+    }
+    if (recruitment.getType() == RecruitmentType.ULA
+        && recruitment.getSoftOffersReleasedAt() != null) {
+      return null;
+    }
+    return instructorReleaseNoticeVersionRepository
+        .findFirstByTypeOrderByIdDesc(recruitment.getType())
+        .map(InstructorReleaseNoticeVersion::getContent)
+        .orElse(null);
   }
 
   /** The table as CSV: the header row, then the rows, every cell quoted; see {@link #table}. */

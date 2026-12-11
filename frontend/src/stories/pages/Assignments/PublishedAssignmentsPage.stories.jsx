@@ -113,3 +113,18 @@ Tentative.parameters = {
     ],
   },
 };
+
+/** Issue #579: released to instructors, students not yet told: the admin-written notice on top. */
+export const WithInstructorNotice = Template.bind({});
+WithInstructorNotice.parameters = {
+  reactRouter: { initialEntries: ["/recruitments/1/assignments"] },
+  msw: {
+    handlers: [
+      ...common(apiCurrentUserFixtures.instructorUser),
+      byLayout(
+        publishedAssignmentsFixtures.taByCourseWithNotice,
+        publishedAssignmentsFixtures.taByStudent,
+      ),
+    ],
+  },
+};

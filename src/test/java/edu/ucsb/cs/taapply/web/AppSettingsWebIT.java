@@ -6,8 +6,14 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.FilePayload;
 import edu.ucsb.cs.taapply.WebTestCase;
+import edu.ucsb.cs.taapply.entity.Recruitment;
+import edu.ucsb.cs.taapply.enums.ApplicationStatus;
+import edu.ucsb.cs.taapply.enums.RecruitmentType;
 import edu.ucsb.cs.taapply.testconfig.IntegrationConfig;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -171,6 +177,76 @@ public class AppSettingsWebIT extends WebTestCase {
     // The notices card above it is untouched.
     assertThat(page.getByTestId("UlaAppSettingsPage-notices-current"))
         .containsText("No version saved yet");
+  }
+
+  /** A closed recruitment of the given type for F26 with its hiring decisions released. */
+  private Recruitment.RecruitmentBuilder published(RecruitmentType type) {
+    return Recruitment.builder()
+        .quarter("20264")
+        .type(type)
+        .applicationStatus(ApplicationStatus.CLOSED)
+        .reviewStatus("Closed")
+        .tentativeOpeningDate(LocalDate.of(2026, 9, 1))
+        .primaryConsiderationDate(LocalDate.of(2026, 9, 20))
+        .assignmentsPublished(true)
+        .assignmentsPublishedAt(LocalDateTime.of(2026, 10, 1, 9, 0));
+  }
+
+  /**
+   * Issue #579: the Notices for releasing TA Assignments to Instructors card starts at the seeded
+   * default (version 1), a saved version replaces it at the top of a published TA recruitment's
+   * read-only assignments page, and a ULA recruitment whose soft offers are released shows none.
+   */
+  @Test
+  public void
+      the_instructor_release_notice_is_edited_in_settings_and_shown_on_the_assignments_page()
+          throws Exception {
+    Recruitment ta = recruitmentRepository.save(published(RecruitmentType.TA).build());
+    Recruitment ulaReleased =
+        recruitmentRepository.save(
+            published(RecruitmentType.ULA)
+                .softOffersReleasedAt(LocalDateTime.of(2026, 10, 20, 9, 30))
+                .softOfferDeadline(LocalDateTime.of(2999, 12, 1, 17, 0))
+                .build());
+    setupAdminUser();
+
+    // The seeded default, rendered as Markdown: *tentative placements* is emphasised.
+    goTo("/recruitments/" + ta.getId() + "/assignments");
+    assertThat(page.getByTestId("PublishedAssignmentsPage-instructor-notice"))
+        .containsText("Please wait for notice from Maritza");
+    assertThat(page.getByTestId("PublishedAssignmentsPage-instructor-notice").locator("em"))
+        .hasText("tentative placements");
+    assertThat(page.getByTestId("PublishedAssignmentsPage-unpublished")).not().isVisible();
+
+    // The settings card shows the same text as version 1, and takes a new version.
+    goTo("/admin/settings/ta");
+    String card = "TaAppSettingsPage-instructorReleaseNotices";
+    assertThat(page.getByTestId(card))
+        .containsText("Notices for releasing TA Assignments to Instructors");
+    assertThat(page.getByTestId(card + "-current")).containsText("Current: Version 1");
+    assertThat(page.getByTestId(card + "-preview").locator("em")).hasText("tentative placements");
+    assertThat(page.getByTestId(card + "-save-button")).isDisabled();
+    page.getByTestId(card + "-editor").locator(".CodeMirror").click();
+    page.keyboard().press("ControlOrMeta+a");
+    page.keyboard().type("## Hold on");
+    assertThat(page.getByTestId(card + "-preview").locator("h2")).hasText("Hold on");
+    page.getByTestId(card + "-save-button").click();
+    assertThat(
+            page.getByText(
+                Pattern.compile("Saved version \\d+ of the TA instructor release notices")))
+        .isVisible();
+    assertThat(page.getByTestId(card + "-history-row-1")).containsText("1");
+    // The notices card above it is untouched.
+    assertThat(page.getByTestId("TaAppSettingsPage-notices-current"))
+        .containsText("No version saved yet");
+
+    // The page now shows the new version; the released ULA recruitment shows none.
+    goTo("/recruitments/" + ta.getId() + "/assignments");
+    assertThat(page.getByTestId("PublishedAssignmentsPage-instructor-notice").locator("h2"))
+        .hasText("Hold on");
+    goTo("/recruitments/" + ulaReleased.getId() + "/assignments");
+    assertThat(page.getByTestId("PublishedAssignmentsPage-type")).containsText("ULA recruitment");
+    assertThat(page.getByTestId("PublishedAssignmentsPage-instructor-notice")).not().isVisible();
   }
 
   @Test

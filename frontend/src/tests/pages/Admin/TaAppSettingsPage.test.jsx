@@ -39,6 +39,7 @@ describe("TaAppSettingsPage tests", () => {
       .onGet("/api/admin/settings/ta-topics/all")
       .reply(200, appSettingsFixtures.twoTopics);
     axiosMock.onGet("/api/admin/notices/all").reply(200, []);
+    axiosMock.onGet("/api/admin/instructorReleaseNotices/all").reply(200, []);
     axiosMock.onGet("/api/admin/quarters/all").reply(200, []);
     axiosMock.onGet("/api/admin/recruitments/all").reply(200, []);
     axiosMock
@@ -70,6 +71,40 @@ describe("TaAppSettingsPage tests", () => {
       await screen.findByRole("textbox", {
         name: "Notices, Terms and Conditions",
       }),
+    );
+    expect(
+      screen.getByTestId("TaAppSettingsPage-instructorReleaseNotices"),
+    ).toContainElement(
+      await screen.findByRole("textbox", {
+        name: "Notices for releasing TA Assignments to Instructors",
+      }),
+    );
+  });
+
+  /** Issue #579: the instructor release notices card, for the TA type, below the notices card. */
+  test("has a Notices for releasing TA Assignments to Instructors card after the notices card", async () => {
+    renderPage();
+
+    const card = screen.getByTestId(
+      "TaAppSettingsPage-instructorReleaseNotices",
+    );
+    expect(card).toHaveClass("card");
+    expect(
+      screen.getByRole("heading", {
+        name: "Notices for releasing TA Assignments to Instructors",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId("TaAppSettingsPage-notices")
+        .compareDocumentPosition(card),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.filter(
+          (r) => r.url === "/api/admin/instructorReleaseNotices/all",
+        )[0].params,
+      ).toEqual({ type: "TA" }),
     );
   });
 

@@ -4,6 +4,7 @@ import UlaAppSettingsPage from "main/pages/Admin/UlaAppSettingsPage";
 import appSettingsFixtures from "fixtures/appSettingsFixtures";
 import noticesFixtures from "fixtures/noticesFixtures";
 import softOfferNoticeFixtures from "fixtures/softOfferNoticeFixtures";
+import instructorReleaseNoticeFixtures from "fixtures/instructorReleaseNoticeFixtures";
 import quartersFixtures from "fixtures/quartersFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
@@ -26,6 +27,13 @@ const common = [
   ),
   http.post("/api/admin/softOfferNotices", () =>
     HttpResponse.json({ ...softOfferNoticeFixtures.v2, id: 3 }),
+  ),
+  // Issue #579: the Notices for releasing ULA Assignments to Instructors card.
+  http.get("/api/admin/instructorReleaseNotices/all", () =>
+    HttpResponse.json(instructorReleaseNoticeFixtures.ulaHistory),
+  ),
+  http.post("/api/admin/instructorReleaseNotices", () =>
+    HttpResponse.json({ ...instructorReleaseNoticeFixtures.ulaV1, id: 4 }),
   ),
   http.get("/api/admin/recruitments/all", () =>
     HttpResponse.json(recruitmentsFixtures.threeRecruitments),

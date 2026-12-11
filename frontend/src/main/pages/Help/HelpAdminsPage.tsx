@@ -1066,6 +1066,12 @@ export default function HelpAdminsPage(): React.JSX.Element {
             clicked at the top of the Assignments page, admins see the
             assignments so far under a red <em>Not published yet</em> note, and
             faculty are told only that the assignments are not published yet.
+            Once published, the page opens with the{" "}
+            <a href="#instructor-release-notices">
+              Notices for releasing TA/ULA Assignments to Instructors
+            </a>{" "}
+            text from the settings page of its type, until the students have
+            been told (for a ULA recruitment, until soft offers are released).
           </li>
           <li id="soft-offers" data-testid="HelpAdminsPage-soft-offers">
             <strong>Release Soft Offers.</strong> On a ULA recruitment&apos;s
@@ -1219,6 +1225,25 @@ export default function HelpAdminsPage(): React.JSX.Element {
           listed, with examples, on{" "}
           <Link to="/help/notice-fields">Help &rarr; Notices Fields</Link>.
         </p>
+        <p
+          id="instructor-release-notices"
+          data-testid="HelpAdminsPage-instructor-release-notices"
+        >
+          The{" "}
+          <strong>Notices for releasing TA Assignments to Instructors</strong>{" "}
+          card holds the text shown at the top of a TA recruitment&apos;s
+          read-only <strong>View Assignments</strong> page once its hiring
+          decisions have been released to instructors but before the students
+          have been told: by default, a warning that the placements are
+          tentative and that instructors must not contact students until Maritza
+          says they have been notified. It is edited like the notices, in
+          Markdown with a live preview, and every save is a new version; it has
+          no fields to fill in, so a <code>$&#123;quarter&#125;</code> is shown
+          as written. The students of a TA recruitment are told outside this
+          app, so the notice stays for as long as the assignments are published;
+          ULA App Settings has the same card for ULA recruitments, whose notice
+          comes down when soft offers are released.
+        </p>
         <p>
           The <strong>Import Legacy TA Applications</strong> card loads a CSV
           exported from the old PHP application into a recruitment, for the
@@ -1245,6 +1270,16 @@ export default function HelpAdminsPage(): React.JSX.Element {
           preview, and every save is a new version, so a response can always
           show the exact text its applicant read. Until a version is saved, a
           soft offer shows the course details and the question alone.
+        </p>
+        <p data-testid="HelpAdminsPage-ula-instructor-release-notices">
+          Its{" "}
+          <strong>Notices for releasing ULA Assignments to Instructors</strong>{" "}
+          card is the ULA counterpart of the{" "}
+          <a href="#instructor-release-notices">TA card of the same name</a>:
+          the text at the top of a ULA recruitment&apos;s View Assignments page
+          from the release of its hiring decisions until its soft offers are
+          released, by default a warning not to contact students until the ULA
+          program directors say they have been notified.
         </p>
 
         <h2 className="my-3 h4" id="instructor-feedback-settings">

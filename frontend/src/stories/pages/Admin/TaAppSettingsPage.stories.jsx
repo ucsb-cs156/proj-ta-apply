@@ -3,6 +3,7 @@ import { HttpResponse, http } from "msw";
 import TaAppSettingsPage from "main/pages/Admin/TaAppSettingsPage";
 import appSettingsFixtures from "fixtures/appSettingsFixtures";
 import noticesFixtures from "fixtures/noticesFixtures";
+import instructorReleaseNoticeFixtures from "fixtures/instructorReleaseNoticeFixtures";
 import quartersFixtures from "fixtures/quartersFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
@@ -23,6 +24,13 @@ const common = [
   ),
   http.post("/api/admin/notices", () =>
     HttpResponse.json({ ...noticesFixtures.taV2, id: 9 }),
+  ),
+  // Issue #579: the Notices for releasing TA Assignments to Instructors card.
+  http.get("/api/admin/instructorReleaseNotices/all", () =>
+    HttpResponse.json(instructorReleaseNoticeFixtures.taHistory),
+  ),
+  http.post("/api/admin/instructorReleaseNotices", () =>
+    HttpResponse.json({ ...instructorReleaseNoticeFixtures.taV2, id: 4 }),
   ),
   http.post("/api/admin/settings/ta-majors/post", () =>
     HttpResponse.json({ name: "Mathematics" }),
