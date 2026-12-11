@@ -44,7 +44,7 @@ taapply,edu.ucsb.cs.taapply.services,RecruitmentCoursesRefreshService.Offered,0,
 taapply,edu.ucsb.cs.taapply.services,RecruitmentCoursesRefreshService,0,222,0,20,0,47,0,14,0,4
 taapply,edu.ucsb.cs.taapply.services,AutoAssignmentsService.NotMade,0,9,0,0,0,1,0,1,0,1
 taapply,edu.ucsb.cs.taapply.services,AssignmentsService.IdentityColumn,0,9,0,0,0,1,0,1,0,1
-taapply,edu.ucsb.cs.taapply.services,PublishedAssignmentsService,0,562,0,70,0,121,0,53,0,18
+taapply,edu.ucsb.cs.taapply.services,PublishedAssignmentsService,0,583,0,72,0,129,0,55,0,19
 taapply,edu.ucsb.cs.taapply.services,DraftApplicationService,0,388,0,12,0,103,0,20,0,14
 taapply,edu.ucsb.cs.taapply.services,ApplicationCsvService,0,553,0,16,0,53,0,24,0,16
 taapply,edu.ucsb.cs.taapply.services,ApplicationAuditService.Snapshot,0,9,0,0,0,1,0,1,0,1
@@ -69,7 +69,7 @@ taapply,edu.ucsb.cs.taapply.services,LegacyUlaApplicationCsvService.Columns,0,17
 taapply,edu.ucsb.cs.taapply.services,UCSBCurriculumService,0,355,0,24,0,72,0,23,0,11
 taapply,edu.ucsb.cs.taapply.services,AssignmentsService,0,625,0,50,0,127,0,50,0,25
 taapply,edu.ucsb.cs.taapply.services,LegacyUlaApplicationCsvService,0,1225,0,136,0,246,0,97,0,29
-taapply,edu.ucsb.cs.taapply.services,PublishedAssignmentsService.Table,0,27,0,0,0,1,0,1,0,1
+taapply,edu.ucsb.cs.taapply.services,PublishedAssignmentsService.Table,0,30,0,0,0,1,0,1,0,1
 taapply,edu.ucsb.cs.taapply.services,LegacyApplicationCsvService.ImportResult,0,18,0,0,0,1,0,1,0,1
 taapply,edu.ucsb.cs.taapply.services,RecruitmentStepsService.Steps,0,15,0,0,0,1,0,1,0,1
 taapply,edu.ucsb.cs.taapply.services,AssignmentsService.CourseSummary,0,27,0,0,0,1,0,1,0,1
@@ -131,7 +131,7 @@ taapply,edu.ucsb.cs.taapply.controller,CoursesController,0,76,0,0,0,17,0,7,0,7
 taapply,edu.ucsb.cs.taapply.controller,AssignmentsController,0,81,0,2,0,14,0,6,0,5
 taapply,edu.ucsb.cs.taapply.controller,UCSBAPIQuarterController,0,33,0,4,0,8,0,6,0,4
 taapply,edu.ucsb.cs.taapply.controller,InstructorsController,0,148,0,10,0,30,0,14,0,9
-taapply,edu.ucsb.cs.taapply.controller,InstructorRecruitmentsController.InstructorRecruitment,0,106,0,2,0,24,0,6,0,5
+taapply,edu.ucsb.cs.taapply.controller,InstructorRecruitmentsController.InstructorRecruitment,0,113,0,2,0,25,0,6,0,5
 taapply,edu.ucsb.cs.taapply.controller,RecruitmentAuditTrailController.HiringTargetChangeDTO,0,45,0,0,0,10,0,2,0,2
 taapply,edu.ucsb.cs.taapply.controller,InstructorReleaseNoticesController.NoticeContent,0,6,0,0,0,1,0,1,0,1
 taapply,edu.ucsb.cs.taapply.controller,FundingSourcesController,0,199,0,12,0,42,0,17,0,11
