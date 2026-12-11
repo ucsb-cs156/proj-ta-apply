@@ -308,6 +308,8 @@ Store the value of this field, assignmentsPublished, on the recruitment.  Boolea
 
 When assignments are published, show this as a badge on the Admin and Instructor views, and provide a button labelled "Assignments".
 
+*(Issue #581, 2026-12-11: on the instructor home page the button is "View TA Assignments" or "View ULA Assignments", in the top row of the quarter's card; the page is headed "Tentative {TA/ULA} Assignments for {QXX}"; and both layouts below open in course order. Details in AdminUserInterfaceDesign.md, "Hiring decisions and reopening". The admin card's button has been "View Assignments" since issue #317.)*
+
 It should bring up a read only page visible to both Admins and Instructors.   
 
 On this page, there should be a radio button to select two options: 

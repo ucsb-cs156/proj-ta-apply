@@ -497,11 +497,14 @@ describe("Help pages (issue #140)", () => {
     );
     // Issue #180: the published assignments page.
     const assignments = screen.getByTestId("HelpInstructorsPage-assignments");
+    // Issue #581: the button is in the top row of the quarter's card, and the page names the
+    // recruitment in its heading and opens in course order.
     expect(assignments).toHaveTextContent(
-      "the recruitment's TA or ULA card, in each of your courses, gains an Assignments Published badge and an Assignments button. The page it opens is read-only and covers every course in the recruitment, not just yours",
+      "When the admins have settled who is hired, the top row of that quarter's card gains a View TA Assignments button (View ULA Assignments for the quarter's ULA recruitment), and the recruitment's TA or ULA card, in each of your courses, an Assignments Published badge. The page the button opens is headed with the recruitment's type and quarter, for example Tentative TA Assignments for W27. It is read-only and covers every course in the recruitment, not just yours",
     );
+    expect(assignments).not.toHaveTextContent("an Assignments button");
     expect(assignments).toHaveTextContent(
-      "not just yours: choose One Row per course to see each course with its instructor and the TAs (or ULAs) assigned to it, or One Row per TA/ULA to see each person with their course. ULA recruitments also have a One Row per first time ULA view; the other ULA view shows each person's previous ULA quarter count. You can copy instructor or student emails from the current view or save it as a CSV with the Download CSV buttons.",
+      "not just yours: choose One Row per course to see each course with its instructor and the TAs (or ULAs) assigned to it, or One Row per TA/ULA to see each person with their course. Both open in course order; click a column heading to sort by that column instead. ULA recruitments also have a One Row per first time ULA view; the other ULA view shows each person's previous ULA quarter count. You can copy instructor or student emails from the current view or save it as a CSV with the Download CSV buttons.",
     );
   });
 
@@ -579,8 +582,12 @@ describe("Help pages (issue #140)", () => {
     );
     // Issue #317: the button is View Assignments, and it is there before publishing too.
     expect(publish).not.toHaveTextContent("Published Assignments button");
+    // Issue #581: the instructors' button, the page's heading and its order.
     expect(publish).toHaveTextContent(
-      "button (instructors see an Assignments button on their card), and publishing is written to the recruitment's change history.",
+      "button (instructors get a View TA Assignments or View ULA Assignments button in the top row of that quarter's card on their home page), and publishing is written to the recruitment's change history. The page is headed with the recruitment's type and quarter, for example Tentative TA Assignments for W27. It offers One Row per course",
+    );
+    expect(publish).toHaveTextContent(
+      "Both are in course order, the people of a course by last name, and so are their CSV downloads. ULA recruitments also offer One Row per first time ULA, in name order.",
     );
     expect(publish).not.toHaveTextContent("Courses page");
     expect(publish).toHaveTextContent(

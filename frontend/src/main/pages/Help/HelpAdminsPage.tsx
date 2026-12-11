@@ -273,17 +273,22 @@ export default function HelpAdminsPage(): React.JSX.Element {
           settled. Once published, the top of the Assignments page says so
           instead, with a link to the published page; the recruitment card shows
           an <strong>Assignments Published</strong> badge beside its{" "}
-          <strong>View Assignments</strong> button (instructors see an{" "}
-          <strong>Assignments</strong> button on their card), and publishing is
-          written to the recruitment&apos;s change history. The page offers{" "}
+          <strong>View Assignments</strong> button (instructors get a{" "}
+          <strong>View TA Assignments</strong> or{" "}
+          <strong>View ULA Assignments</strong> button in the top row of that
+          quarter&apos;s card on their home page), and publishing is written to
+          the recruitment&apos;s change history. The page is headed with the
+          recruitment&apos;s type and quarter, for example{" "}
+          <em>Tentative TA Assignments for W27</em>. It offers{" "}
           <em>One Row per course</em> (course number, instructor, instructor
           email, then one column per assigned TA or ULA as &ldquo;First Last
           (email)&rdquo;) or <em>One Row per TA/ULA</em> (name, email, course,
           instructor, instructor email and, for ULAs, their previous ULA quarter
-          count). ULA recruitments also offer{" "}
-          <em>One Row per first time ULA</em>. The page has buttons to copy the
-          instructor or student emails in the current view, as well as{" "}
-          <em>Download CSV (row per course)</em>,{" "}
+          count). Both are in course order, the people of a course by last name,
+          and so are their CSV downloads. ULA recruitments also offer{" "}
+          <em>One Row per first time ULA</em>, in name order. The page has
+          buttons to copy the instructor or student emails in the current view,
+          as well as <em>Download CSV (row per course)</em>,{" "}
           <em>Download CSV (row per student)</em> and, for ULA recruitments,{" "}
           <em>Download CSV (first time ULAs)</em>. Only real, uncancelled
           applicants with an assignment appear; an instructor whose catalog name
