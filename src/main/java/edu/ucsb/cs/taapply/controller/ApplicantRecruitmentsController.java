@@ -74,7 +74,8 @@ public class ApplicantRecruitmentsController extends ApiController {
 
   /**
    * Every recruitment this user may see, most recent quarter first, TA before ULA within a quarter:
-   * a recruitment the admin has hidden (issue #496) is left out for everyone but an admin.
+   * a recruitment the admin has hidden (issue #496) is left out for everyone but an admin, whose
+   * copy is marked hidden so that the home page's Student section can leave it out (issue #582).
    */
   private List<Recruitment> all() {
     boolean admin = isAdmin();

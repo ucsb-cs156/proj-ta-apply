@@ -177,6 +177,92 @@ public class HomePageWebIT extends WebTestCase {
   }
 
   /**
+   * Issue #582: a recruitment the admin has hidden is in nobody's Instructor or Student section,
+   * not even those of an admin who teaches in it; that admin sees it in the Admin section alone.
+   * Showing it with the eye on its card brings it back to both sections, and hiding it again takes
+   * it away again, each time without leaving the page.
+   */
+  @Test
+  public void a_hidden_recruitment_is_only_in_the_admin_section_of_an_admin_who_teaches_in_it()
+      throws Exception {
+    Recruitment ta =
+        recruitmentRepository.save(
+            Recruitment.builder()
+                .quarter("20261")
+                .type(RecruitmentType.TA)
+                .applicationStatus(ApplicationStatus.OPEN)
+                .reviewStatus("NotStarted")
+                .tentativeOpeningDate(LocalDate.of(2026, 1, 5))
+                .primaryConsiderationDate(LocalDate.of(2026, 1, 20))
+                .actualOpeningDate(LocalDate.of(2026, 1, 6))
+                .hidden(true)
+                .build());
+    recruitmentCourseRepository.save(
+        RecruitmentCourse.builder()
+            .recruitmentId(ta.getId())
+            .courseId("CMPSC   156")
+            .enrollCode("07492")
+            .section("0100")
+            .title("ADV APP PROGRAM")
+            .instructor("CONRAD P")
+            .build());
+    catalogNameRepository.save(CatalogName.builder().name("CONRAD P").build());
+    // The admin is an instructor too, and teaches the recruitment's course.
+    instructors.save(Instructor.builder().email("admin@ucsb.edu").catalogName("CONRAD P").build());
+    setupAdminUser();
+
+    String eye = "HomePageLoggedIn-admin-card-0-hidden-button";
+    Locator badge = page.getByTestId("HomePageLoggedIn-admin-card-0-hidden");
+    Locator instructorNone = page.getByTestId("HomePageLoggedIn-instructor-none");
+    Locator instructorQuarter =
+        page.getByTestId("HomePageLoggedIn-instructor-recruitments-quarter-20261-quarter");
+    Locator studentNone = page.getByTestId("HomePageLoggedIn-dashboard-none-open");
+    Locator studentCard =
+        page.getByTestId("HomePageLoggedIn-dashboard-current-card-" + ta.getId() + "-card");
+
+    // Hidden: all three sections are there, and the recruitment is in the Admin one alone.
+    assertThat(page.locator("h2")).hasText(new String[] {"Admin", "Instructor", "Student"});
+    assertThat(page.getByTestId("HomePageLoggedIn-admin-card-0-type")).hasText("TA");
+    assertThat(badge).hasText("Hidden");
+    assertThat(instructorNone)
+        .containsText("No recruitment includes a course you are listed as teaching.");
+    assertThat(instructorQuarter).hasCount(0);
+    assertThat(studentNone).containsText("Applications are not currently being accepted.");
+    assertThat(studentCard).hasCount(0);
+    assertThat(page.getByTestId("HomePageLoggedIn-instructor")).not().containsText("W26");
+    assertThat(page.getByTestId("HomePageLoggedIn-student")).not().containsText("W26");
+
+    // Shown: it is in the Instructor and Student sections as well.
+    page.getByTestId(eye).click();
+    assertThat(page.getByText("Recruitment shown to students and instructors.")).isVisible();
+    assertThat(badge).hasCount(0);
+    assertThat(instructorQuarter).hasText("W26");
+    assertThat(instructorNone).hasCount(0);
+    assertThat(studentCard).isVisible();
+    assertThat(studentNone).hasCount(0);
+    org.junit.jupiter.api.Assertions.assertEquals(
+        false, recruitmentRepository.findById(ta.getId()).orElseThrow().getHidden());
+
+    // Hidden again: gone from both, still in the Admin section.
+    page.getByTestId(eye).click();
+    assertThat(page.getByText("Recruitment hidden from students and instructors.")).isVisible();
+    assertThat(badge).hasText("Hidden");
+    assertThat(instructorNone).isVisible();
+    assertThat(instructorQuarter).hasCount(0);
+    assertThat(studentNone).isVisible();
+    assertThat(studentCard).hasCount(0);
+    org.junit.jupiter.api.Assertions.assertEquals(
+        true, recruitmentRepository.findById(ta.getId()).orElseThrow().getHidden());
+
+    // And it stays that way on a fresh load of the page.
+    reloadPage(page);
+    assertThat(badge).hasText("Hidden");
+    assertThat(instructorNone).isVisible();
+    assertThat(studentNone).isVisible();
+    assertThat(studentCard).hasCount(0);
+  }
+
+  /**
    * Issue #127: once an admin has assigned the catalog name, the instructor's courses show. Since
    * issue #364 the card is the quarter's, and the course holds a TA card with the recruitment's
    * status.

@@ -304,7 +304,8 @@ public class InstructorRecruitmentsController extends ApiController {
           "Each carries the instructor's courses in it, course id then section. The instructor is"
               + " matched by the catalog name an admin assigned to the email; an email that is not"
               + " an instructor, or has no catalog name yet, gets an empty list. Removed courses"
-              + " do not count.")
+              + " do not count. A recruitment the admin has hidden is left out, for an admin too:"
+              + " this list is the Instructor section of the home page.")
   @PreAuthorize("hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
   @GetMapping("")
   public List<InstructorRecruitment> forInstructor(
@@ -324,11 +325,12 @@ public class InstructorRecruitmentsController extends ApiController {
       return List.of();
     }
 
-    // A recruitment the admin has hidden (issue #496) is not on an instructor's home page.
-    boolean admin = isAdmin();
+    // A recruitment the admin has hidden (issue #496) is not in the Instructor section of anyone's
+    // home page, an admin's included (issue #582): an admin who also teaches sees it in the Admin
+    // section, and still reaches its pages from there.
     return StreamSupport.stream(
             recruitmentRepository.findAllById(byRecruitment.keySet()).spliterator(), false)
-        .filter(r -> RecruitmentVisibility.visibleTo(r, admin))
+        .filter(r -> !RecruitmentVisibility.isHidden(r))
         .sorted(NEWEST_FIRST)
         .map(
             r -> {

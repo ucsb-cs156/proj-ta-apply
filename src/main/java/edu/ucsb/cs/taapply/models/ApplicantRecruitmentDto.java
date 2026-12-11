@@ -10,8 +10,9 @@ import java.time.LocalDateTime;
 /**
  * The recruitment fields applicants need, without faculty-only review lifecycle details. The hidden
  * flag (issue #496) is false for everything a student or instructor gets, since a hidden
- * recruitment is filtered out for them; an admin's own student section uses it to mark the
- * recruitment Hidden (issue #503).
+ * recruitment is filtered out for them. An admin gets hidden recruitments too, because the pages
+ * that show one application need the recruitment behind it; the flag is how the home page leaves
+ * them out of the admin's own Student section (issue #582).
  */
 public record ApplicantRecruitmentDto(
     Long id,

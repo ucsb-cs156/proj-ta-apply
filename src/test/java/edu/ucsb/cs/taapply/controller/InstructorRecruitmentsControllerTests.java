@@ -1401,9 +1401,49 @@ public class InstructorRecruitmentsControllerTests extends ControllerTestCase {
     verify(budgetCourseService, never()).attach(any(), eq(List.of(inHidden)));
   }
 
+  /**
+   * Issue #582: the list is the Instructor section of the home page, so an admin who also teaches
+   * gets no hidden recruitment in it either; they see it in the Admin section. Showing the
+   * recruitment brings it back, and hiding it again takes it away again.
+   */
+  @WithMockUser(roles = {"ADMIN", "INSTRUCTOR"})
+  @Test
+  public void a_hidden_recruitment_is_not_among_the_recruitments_of_an_admin_who_teaches()
+      throws Exception {
+    currentUser(EMAIL, true);
+    instructorWithCatalogName("CONRAD P");
+    RecruitmentCourse inHidden = row(1L, 11L, "CMPSC   156", "0100", false);
+    RecruitmentCourse inShown = row(2L, 12L, "CMPSC   156", "0100", false);
+    when(recruitmentCourseRepository.findByInstructor("CONRAD P"))
+        .thenReturn(List.of(inHidden, inShown));
+    Recruitment ta = hidden(11L, "20261", RecruitmentType.TA);
+    Recruitment ula = recruitment(12L, "20261", RecruitmentType.ULA);
+    when(recruitmentRepository.findAllById(Set.of(11L, 12L))).thenReturn(List.of(ta, ula));
+    String withoutTa =
+        mapper.writeValueAsString(List.of(InstructorRecruitment.of(ula, List.of(inShown))));
+
+    MvcResult whileHidden = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(withoutTa, whileHidden.getResponse().getContentAsString());
+    verify(budgetCourseService, never()).attach(any(), eq(List.of(inHidden)));
+
+    ta.setHidden(false);
+    MvcResult shown = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(
+        mapper.writeValueAsString(
+            List.of(
+                InstructorRecruitment.of(ta, List.of(inHidden)),
+                InstructorRecruitment.of(ula, List.of(inShown)))),
+        shown.getResponse().getContentAsString());
+
+    ta.setHidden(true);
+    MvcResult hiddenAgain = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(withoutTa, hiddenAgain.getResponse().getContentAsString());
+  }
+
+  /** An admin with no instructor role, asking about an instructor, gets the same list. */
   @WithMockUser(roles = {"ADMIN"})
   @Test
-  public void an_admin_asking_about_an_instructor_sees_the_hidden_recruitment_too()
+  public void an_admin_asking_about_an_instructor_does_not_get_the_hidden_recruitment()
       throws Exception {
     currentUser(EMAIL, true);
     instructorWithCatalogName("CONRAD P");
@@ -1414,9 +1454,8 @@ public class InstructorRecruitmentsControllerTests extends ControllerTestCase {
 
     MvcResult response = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
 
-    assertEquals(
-        mapper.writeValueAsString(List.of(InstructorRecruitment.of(hiddenTa, List.of(inHidden)))),
-        response.getResponse().getContentAsString());
+    assertEquals("[]", response.getResponse().getContentAsString());
+    verify(budgetCourseService, never()).attach(any(), eq(List.of(inHidden)));
   }
 
   @WithMockUser(roles = {"INSTRUCTOR"})

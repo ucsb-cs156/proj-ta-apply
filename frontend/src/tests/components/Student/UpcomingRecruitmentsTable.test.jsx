@@ -92,7 +92,8 @@ describe("UpcomingRecruitmentsTable tests", () => {
     expect(shown()).toEqual(["any day now", "1 day", "30 days"]);
   });
 
-  test("a hidden recruitment carries a Hidden badge after its type (issue #503)", () => {
+  test("the Type column is the type and nothing else: no row is marked Hidden (issue #582)", () => {
+    // A hidden recruitment never reaches this table; were one fed in, it would not be marked.
     renderTable([
       upcomingTa,
       { ...upcomingTa, id: 9, type: "ULA", hidden: true },
@@ -101,14 +102,11 @@ describe("UpcomingRecruitmentsTable tests", () => {
     expect(screen.getByTestId("U-cell-row-0-col-type")).toHaveTextContent(
       /^TA$/,
     );
-    expect(screen.queryByTestId("U-hidden-3")).toBeNull();
     expect(screen.getByTestId("U-cell-row-1-col-type")).toHaveTextContent(
-      "ULA Hidden",
+      /^ULA$/,
     );
-    const badge = screen.getByTestId("U-hidden-9");
-    expect(badge).toHaveTextContent("Hidden");
-    expect(badge).toHaveClass("badge", "bg-dark");
-    expect(screen.getByTestId("U-cell-row-1-col-type")).toContainElement(badge);
+    expect(screen.queryByTestId("U-hidden-9")).toBeNull();
+    expect(screen.queryByText("Hidden")).toBeNull();
   });
 
   test("renders an empty table and tolerates a non-array prop", () => {

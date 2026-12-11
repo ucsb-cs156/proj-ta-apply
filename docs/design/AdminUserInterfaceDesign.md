@@ -478,6 +478,32 @@ The card becomes much wider to hold the diagram. From top to bottom:
    - **Assignments** and **Published Assignments** are reached through steps 8 and 9 (and, since
      issue #317, through the **Make Assignments** and **View Assignments** buttons as well).
 
+### Hiding a recruitment (issues #496, #503, #582)
+
+The eye beside the trash icon hides the recruitment from students and instructors, or shows it
+again (`PUT /api/admin/recruitments/hidden`, audited). While it is hidden:
+
+- **Students and instructors** do not get it at all: it is left out of the lists behind their home
+  pages, Upcoming Recruitments included, its pages are refused to them (the instructor pages with
+  "This recruitment is not currently available."), and it takes no new applications
+  (`RecruitmentVisibility`).
+- **Admins** see it in the Admin section, with a **Hidden** badge on its card, and can still open
+  every one of its pages from there.
+- **An admin's own Instructor and Student sections** do not show it (issue #582). Those sections
+  show what an instructor or student would see, so that an admin who also teaches, or who looks at
+  the Student section to check what applicants are offered, is not shown a recruitment nobody else
+  can see. Until #582 they did show it, the Student section with a Hidden badge on the Upcoming
+  Recruitments row (issue #503); that badge and the `showHidden` switch behind it are gone.
+
+How each section is kept clear: `GET /api/instructor/recruitments` feeds only the Instructor
+section, so it leaves hidden recruitments out for every caller. `GET /api/recruitments/applicable`
+also feeds the pages that show one application, which an admin opens for a hidden recruitment too,
+so it still gives an admin the hidden ones, marked `hidden: true`, and `classifyRecruitments`
+(`frontend/src/main/utils/studentRecruitments.ts`) drops them from the Student section. The eye's
+mutation invalidates `HOME_PAGE_QUERY_KEYS`, so both sections follow the toggle without a reload.
+The Hiring Staff section is not part of this: it lists a hidden ULA recruitment as before, since
+hiding is from students and instructors.
+
 ## Increments
 
 1. **Design the components in Storybook only**: the diagram component (static and live modes),

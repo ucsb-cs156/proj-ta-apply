@@ -46,18 +46,11 @@ export const NotYetApplied = Template.bind({});
 NotYetApplied.args = { recruitments: three, applications: [] };
 
 /**
- * An admin's own student section (issue #503): the hidden S26 TA recruitment stays under Upcoming
- * Recruitments with a Hidden badge. Without showHidden, as a student sees it, the row is gone.
+ * The hidden S26 TA recruitment is not under Upcoming Recruitments, for a student (issue #503) or
+ * in an admin's own Student section (issue #582): with nothing else upcoming, the heading goes too.
  */
-export const AdminSeesHiddenUpcoming = Template.bind({});
-AdminSeesHiddenUpcoming.args = {
-  recruitments: [{ ...three[0], hidden: true }, openUla, closedTa],
-  applications: [],
-  showHidden: true,
-};
-
-export const StudentWithHiddenUpcoming = Template.bind({});
-StudentWithHiddenUpcoming.args = {
+export const WithHiddenUpcoming = Template.bind({});
+WithHiddenUpcoming.args = {
   recruitments: [{ ...three[0], hidden: true }, openUla, closedTa],
   applications: [],
 };

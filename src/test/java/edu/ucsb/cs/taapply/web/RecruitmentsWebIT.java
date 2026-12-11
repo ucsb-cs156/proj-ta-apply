@@ -974,17 +974,20 @@ public class RecruitmentsWebIT extends WebTestCase {
     Recruitment ula = upcomingUla();
     String upcoming = "HomePageLoggedIn-dashboard-upcoming";
 
-    // The admin hides it from the card; their own Upcoming Recruitments row then says Hidden.
+    // The admin hides it from the card. It stays in the Admin section, marked Hidden, and leaves
+    // the admin's own Upcoming Recruitments as it leaves a student's (issue #582).
     setupAdminUser();
     goToRecruitments();
     String card = "HomePageLoggedIn-admin-card-0-";
     waitFor(page.getByTestId(card + "hidden-button"));
     assertThat(page.getByTestId(upcoming + "-cell-row-0-col-quarter")).hasText("W26");
-    assertThat(page.getByTestId(upcoming + "-hidden-" + ula.getId())).hasCount(0);
+    assertThat(page.getByTestId(upcoming + "-cell-row-0-col-type")).hasText("ULA");
     page.getByTestId(card + "hidden-button").click();
     assertThat(page.getByText("Recruitment hidden from students and instructors.")).isVisible();
-    assertThat(page.getByTestId(upcoming + "-hidden-" + ula.getId())).hasText("Hidden");
-    assertThat(page.getByTestId(upcoming + "-cell-row-0-col-type")).containsText("ULA");
+    assertThat(page.getByTestId(card + "hidden")).hasText("Hidden");
+    assertThat(page.getByTestId(upcoming)).hasCount(0);
+    assertThat(page.getByTestId("HomePageLoggedIn-student")).not().containsText("Upcoming");
+    assertThat(page.getByTestId("HomePageLoggedIn-student")).not().containsText("W26");
     assertEquals(true, recruitmentRepository.findById(ula.getId()).orElseThrow().getHidden());
 
     // The student has no Upcoming Recruitments section at all: it was the only upcoming one.
@@ -1005,6 +1008,5 @@ public class RecruitmentsWebIT extends WebTestCase {
     assertThat(page.getByTestId(upcoming + "-cell-row-0-col-type")).hasText("ULA");
     assertThat(page.getByTestId(upcoming + "-cell-row-0-col-tentativeOpeningDate"))
         .hasText("2027-01-05");
-    assertThat(page.getByTestId(upcoming + "-hidden-" + ula.getId())).hasCount(0);
   }
 }

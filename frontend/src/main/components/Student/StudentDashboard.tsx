@@ -29,11 +29,6 @@ type StudentDashboardProps = {
   drafts?: DraftApplication[];
   /** The student's open soft offers (issue #486). */
   softOffers?: SoftOffer[];
-  /**
-   * Whether hidden recruitments (issue #496) are shown, marked Hidden: true on an admin's own home
-   * page, false for students and instructors, who never see them (issue #503).
-   */
-  showHidden?: boolean;
   testIdPrefix?: string;
 };
 
@@ -44,7 +39,9 @@ type PendingCancel = {
 
 /**
  * The Student section of the home page (issue #107): upcoming recruitments, the current and
- * recent ones as cards with the actions that fit, and the past ones the student applied to.
+ * recent ones as cards with the actions that fit, and the past ones the student applied to. A
+ * recruitment the admin has hidden (issue #496) is in none of them, on an admin's own page too
+ * (issue #582).
  */
 export default function StudentDashboard({
   recruitments,
@@ -53,14 +50,12 @@ export default function StudentDashboard({
   drafts = [],
   // Stryker disable next-line all : don't test default value of empty list
   softOffers = [],
-  showHidden = false,
   testIdPrefix = "StudentDashboard",
 }: StudentDashboardProps): React.JSX.Element {
   const { upcoming, current, past } = classifyRecruitments(
     recruitments,
     applications,
     todayIso(),
-    showHidden,
   );
   const applicationList = Array.isArray(applications) ? applications : [];
 

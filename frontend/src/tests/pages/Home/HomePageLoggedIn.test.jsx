@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
@@ -324,7 +324,7 @@ describe("HomePageLoggedIn tests", () => {
     ).toHaveLength(0);
   });
 
-  // ---- hidden recruitments in the student section (issue #503) ----
+  // ---- hidden recruitments in the student section (issues #503 and #582) ----
 
   test("a hidden upcoming recruitment fed to a student's page is not listed", async () => {
     // The backend leaves it out already; this is the client-side guard.
@@ -343,20 +343,41 @@ describe("HomePageLoggedIn tests", () => {
     expect(screen.queryByText("Upcoming Recruitments")).toBeNull();
   });
 
-  test("an admin's own student section lists the hidden upcoming recruitment, marked Hidden", async () => {
+  test("an admin sees a hidden recruitment in the Admin section, and not in their own Student section", async () => {
+    // Issue #582: the backend gives an admin the hidden ones, marked; the section leaves them out.
     renderHome(apiCurrentUserFixtures.adminUser, {
-      adminRecruitments: [{ ...upcomingTa, hidden: true }],
-      recruitments: [{ ...upcomingTa, hidden: true }],
+      adminRecruitments: [
+        { ...upcomingTa, hidden: true },
+        { ...openUla, hidden: true },
+        closedTa,
+      ],
+      recruitments: [
+        { ...upcomingTa, hidden: true },
+        { ...openUla, hidden: true },
+        closedTa,
+      ],
     });
 
+    // Admin: all three cards, the two hidden ones marked.
+    const admin = await screen.findByTestId("HomePageLoggedIn-admin");
+    await screen.findByTestId("HomePageLoggedIn-admin-card-0-hidden");
+    expect(within(admin).getAllByText("Hidden")).toHaveLength(2);
+
+    // Student: only the one that is shown; no Upcoming Recruitments, no card for the open ULA.
+    const student = screen.getByTestId("HomePageLoggedIn-student");
     expect(
       await screen.findByTestId(
-        "HomePageLoggedIn-dashboard-upcoming-cell-row-0-col-quarter",
+        "HomePageLoggedIn-dashboard-current-card-1-card",
       ),
-    ).toHaveTextContent("S26");
+    ).toBeInTheDocument();
     expect(
-      screen.getByTestId("HomePageLoggedIn-dashboard-upcoming-hidden-3"),
-    ).toHaveTextContent("Hidden");
+      screen.queryByTestId("HomePageLoggedIn-dashboard-upcoming"),
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-dashboard-current-card-2-card"),
+    ).toBeNull();
+    expect(within(student).queryByText("Hidden")).toBeNull();
+    expect(within(student).queryByText("Upcoming Recruitments")).toBeNull();
   });
 
   // ---- the student section is fed from the backend ----

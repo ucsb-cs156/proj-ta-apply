@@ -898,16 +898,17 @@ export default function HelpAdminsPage(): React.JSX.Element {
           are two buttons: an eye that hides the recruitment from students and
           instructors or shows it again (while hidden, it is left off their home
           pages, Upcoming Recruitments included, its pages are refused to them
-          and it takes no new applications; admins see it as before, with a{" "}
-          <strong>Hidden</strong> badge on its card and on its row in their own
-          Upcoming Recruitments table, and the change is in its Change History),
-          and the trash icon that deletes the recruitment. Open, the card shows
-          the recruitment&apos;s dates, and under the dates the live{" "}
-          <Link to="/help/recruitment-steps">Recruitment Steps</Link> diagram
-          (collapsed to a one-line summary on older recruitments, expanded on
-          the latest TA and ULA recruitments). Its boxes carry the lifecycle
-          actions, and the card has Courses, Draft Applications, Applications,
-          Make Assignments and View Assignments buttons:{" "}
+          and it takes no new applications; admins see it here in the Admin
+          section as before, with a <strong>Hidden</strong> badge on its card,
+          but not in the Instructor and Student sections of their own home page,
+          which show what an instructor or student sees; and the change is in
+          its Change History), and the trash icon that deletes the recruitment.
+          Open, the card shows the recruitment&apos;s dates, and under the dates
+          the live <Link to="/help/recruitment-steps">Recruitment Steps</Link>{" "}
+          diagram (collapsed to a one-line summary on older recruitments,
+          expanded on the latest TA and ULA recruitments). Its boxes carry the
+          lifecycle actions, and the card has Courses, Draft Applications,
+          Applications, Make Assignments and View Assignments buttons:{" "}
           <strong>Make Assignments</strong> opens the page where candidates are
           assigned to slots, and <strong>View Assignments</strong> the read-only
           assignments page that admins and faculty share (until they are
