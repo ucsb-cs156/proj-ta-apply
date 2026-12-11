@@ -300,6 +300,9 @@ describe("RecruitmentCardLayout tests", () => {
     expect(screen.getByTestId("C-assignmentsPublished")).toHaveTextContent(
       "Assignments Published",
     );
+    expect(screen.getByTestId("C-assignmentsPublished")).toHaveClass(
+      "text-dark",
+    );
     expect(screen.getByTestId("C-applications")).toHaveTextContent(
       "1 application",
     );

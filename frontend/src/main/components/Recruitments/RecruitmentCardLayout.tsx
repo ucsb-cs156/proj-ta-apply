@@ -131,7 +131,11 @@ export default function RecruitmentCardLayout({
             Faculty Reviews: {recruitment.reviewStatus}
           </Badge>
           {recruitment.assignmentsPublished === true && (
-            <Badge bg="info" data-testid={id("assignmentsPublished")}>
+            <Badge
+              bg="info"
+              text="dark"
+              data-testid={id("assignmentsPublished")}
+            >
               Assignments Published
             </Badge>
           )}
