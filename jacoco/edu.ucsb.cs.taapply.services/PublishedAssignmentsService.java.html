@@ -3,9 +3,11 @@
 import com.opencsv.CSVWriter;
 import edu.ucsb.cs.taapply.entity.Application;
 import edu.ucsb.cs.taapply.entity.Instructor;
+import edu.ucsb.cs.taapply.entity.InstructorReleaseNoticeVersion;
 import edu.ucsb.cs.taapply.entity.Recruitment;
 import edu.ucsb.cs.taapply.entity.RecruitmentCourse;
 import edu.ucsb.cs.taapply.enums.RecruitmentType;
+import edu.ucsb.cs.taapply.repository.InstructorReleaseNoticeVersionRepository;
 import edu.ucsb.cs.taapply.repository.InstructorRepository;
 import edu.ucsb.cs.taapply.repository.RecruitmentCourseRepository;
 import java.io.StringWriter;
@@ -28,10 +30,11 @@ import org.springframework.stereotype.Service;
  * else is told it is not published yet.
  */
 @Service
-<span class="fc" id="L31">public class PublishedAssignmentsService {</span>
+<span class="fc" id="L33">public class PublishedAssignmentsService {</span>
   @Autowired AssignmentsService assignmentsService;
   @Autowired RecruitmentCourseRepository recruitmentCourseRepository;
   @Autowired InstructorRepository instructorRepository;
+  @Autowired InstructorReleaseNoticeVersionRepository instructorReleaseNoticeVersionRepository;
 
   public static final String LAYOUT_COURSE = &quot;course&quot;;
   public static final String LAYOUT_STUDENT = &quot;student&quot;;
@@ -45,24 +48,27 @@ import org.springframework.stereotype.Service;
 
   /**
    * A table: the headers, then one list of cells per row, every cell text. {@code published} is
-   * false only on the table an admin sees before publishing (issue #471).
+   * false only on the table an admin sees before publishing (issue #471). {@code instructorNotice}
+   * is the Markdown the page shows at its top while the assignments are published but the students
+   * have not yet been told (issue #579; see {@link #instructorNotice}), null otherwise.
    */
-<span class="fc" id="L50">  public record Table(</span>
+<span class="fc" id="L55">  public record Table(</span>
       Long recruitmentId,
       RecruitmentType type,
       String layout,
       List&lt;String&gt; headers,
       List&lt;List&lt;String&gt;&gt; rows,
       boolean tentative,
-      boolean published) {}
+      boolean published,
+      String instructorNotice) {}
 
   /** Last name, then first name, case-insensitively, a null reading as &quot;&quot;. */
-<span class="fc" id="L60">  static final Comparator&lt;Application&gt; BY_NAME =</span>
-<span class="fc" id="L61">      Comparator.comparing(</span>
-<span class="fc" id="L62">              (Application a) -&gt; ApplicationCsvService.text(a.getLastName()),</span>
+<span class="fc" id="L66">  static final Comparator&lt;Application&gt; BY_NAME =</span>
+<span class="fc" id="L67">      Comparator.comparing(</span>
+<span class="fc" id="L68">              (Application a) -&gt; ApplicationCsvService.text(a.getLastName()),</span>
               String.CASE_INSENSITIVE_ORDER)
-<span class="fc" id="L64">          .thenComparing(</span>
-<span class="fc" id="L65">              a -&gt; ApplicationCsvService.text(a.getFirstName()), String.CASE_INSENSITIVE_ORDER);</span>
+<span class="fc" id="L70">          .thenComparing(</span>
+<span class="fc" id="L71">              a -&gt; ApplicationCsvService.text(a.getFirstName()), String.CASE_INSENSITIVE_ORDER);</span>
 
   /**
    * The table for one layout.
@@ -73,139 +79,161 @@ import org.springframework.stereotype.Service;
    *     assignments are not published and the caller is not an admin
    */
   public Table table(Recruitment recruitment, String layout, boolean admin) {
-<span class="fc" id="L76">    boolean firstTimeUlaLayout = LAYOUT_FIRST_TIME_ULA.equals(layout);</span>
-<span class="fc bfc" id="L77" title="All 6 branches covered.">    if (!LAYOUT_COURSE.equals(layout) &amp;&amp; !LAYOUT_STUDENT.equals(layout) &amp;&amp; !firstTimeUlaLayout) {</span>
-<span class="fc" id="L78">      throw new IllegalArgumentException(&quot;layout must be course, student, or first-time-ula&quot;);</span>
+<span class="fc" id="L82">    boolean firstTimeUlaLayout = LAYOUT_FIRST_TIME_ULA.equals(layout);</span>
+<span class="fc bfc" id="L83" title="All 6 branches covered.">    if (!LAYOUT_COURSE.equals(layout) &amp;&amp; !LAYOUT_STUDENT.equals(layout) &amp;&amp; !firstTimeUlaLayout) {</span>
+<span class="fc" id="L84">      throw new IllegalArgumentException(&quot;layout must be course, student, or first-time-ula&quot;);</span>
     }
-<span class="fc bfc" id="L80" title="All 4 branches covered.">    if (firstTimeUlaLayout &amp;&amp; recruitment.getType() != RecruitmentType.ULA) {</span>
-<span class="fc" id="L81">      throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L86" title="All 4 branches covered.">    if (firstTimeUlaLayout &amp;&amp; recruitment.getType() != RecruitmentType.ULA) {</span>
+<span class="fc" id="L87">      throw new IllegalArgumentException(</span>
           &quot;layout first-time-ula is only available for ULA recruitments&quot;);
     }
-<span class="fc" id="L84">    boolean published = Boolean.TRUE.equals(recruitment.getAssignmentsPublished());</span>
-<span class="fc bfc" id="L85" title="All 4 branches covered.">    if (!published &amp;&amp; !admin) {</span>
-<span class="fc" id="L86">      throw new IllegalArgumentException(NOT_PUBLISHED);</span>
+<span class="fc" id="L90">    boolean published = Boolean.TRUE.equals(recruitment.getAssignmentsPublished());</span>
+<span class="fc bfc" id="L91" title="All 4 branches covered.">    if (!published &amp;&amp; !admin) {</span>
+<span class="fc" id="L92">      throw new IllegalArgumentException(NOT_PUBLISHED);</span>
     }
-<span class="fc" id="L88">    List&lt;RecruitmentCourse&gt; courses =</span>
-<span class="fc" id="L89">        new ArrayList&lt;&gt;(recruitmentCourseRepository.findByRecruitmentId(recruitment.getId()));</span>
-<span class="fc" id="L90">    courses.sort(AssignmentsService.BY_COURSE_SECTION_ENROLL);</span>
-<span class="fc" id="L91">    Map&lt;Long, RecruitmentCourse&gt; byId = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
-<span class="fc" id="L93">      byId.put(course.getId(), course);</span>
-<span class="fc" id="L94">    }</span>
-<span class="fc" id="L95">    List&lt;Application&gt; assigned =</span>
-<span class="fc" id="L96">        assignmentsService.realApplications(recruitment.getId()).stream()</span>
-<span class="fc" id="L97">            .filter(a -&gt; byId.containsKey(a.getTentativeAssignmentId()))</span>
-<span class="fc" id="L98">            .filter(</span>
+<span class="fc" id="L94">    List&lt;RecruitmentCourse&gt; courses =</span>
+<span class="fc" id="L95">        new ArrayList&lt;&gt;(recruitmentCourseRepository.findByRecruitmentId(recruitment.getId()));</span>
+<span class="fc" id="L96">    courses.sort(AssignmentsService.BY_COURSE_SECTION_ENROLL);</span>
+<span class="fc" id="L97">    Map&lt;Long, RecruitmentCourse&gt; byId = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
+<span class="fc" id="L99">      byId.put(course.getId(), course);</span>
+<span class="fc" id="L100">    }</span>
+<span class="fc" id="L101">    List&lt;Application&gt; assigned =</span>
+<span class="fc" id="L102">        assignmentsService.realApplications(recruitment.getId()).stream()</span>
+<span class="fc" id="L103">            .filter(a -&gt; byId.containsKey(a.getTentativeAssignmentId()))</span>
+<span class="fc" id="L104">            .filter(</span>
                 a -&gt;
-<span class="fc bfc" id="L100" title="All 2 branches covered.">                    !firstTimeUlaLayout</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">                        || a.getPreviousServiceAsUla() == null</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">                        || a.getPreviousServiceAsUla() == 0)</span>
-<span class="fc" id="L103">            .sorted(BY_NAME)</span>
-<span class="fc" id="L104">            .toList();</span>
-<span class="fc" id="L105">    Map&lt;String, String&gt; emails = emailsByCatalogName();</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">                    !firstTimeUlaLayout</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                        || a.getPreviousServiceAsUla() == null</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">                        || a.getPreviousServiceAsUla() == 0)</span>
+<span class="fc" id="L109">            .sorted(BY_NAME)</span>
+<span class="fc" id="L110">            .toList();</span>
+<span class="fc" id="L111">    Map&lt;String, String&gt; emails = emailsByCatalogName();</span>
 
     List&lt;String&gt; headers;
-<span class="fc" id="L108">    List&lt;List&lt;String&gt;&gt; rows = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">    if (LAYOUT_COURSE.equals(layout)) {</span>
-<span class="fc" id="L110">      Map&lt;Long, List&lt;Application&gt;&gt; byCourse =</span>
-<span class="fc" id="L111">          assigned.stream().collect(Collectors.groupingBy(Application::getTentativeAssignmentId));</span>
-<span class="fc" id="L112">      int width = 0;</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">      for (RecruitmentCourse course : courses) {</span>
-<span class="fc" id="L114">        List&lt;Application&gt; people = byCourse.getOrDefault(course.getId(), List.of());</span>
+<span class="fc" id="L114">    List&lt;List&lt;String&gt;&gt; rows = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">    if (LAYOUT_COURSE.equals(layout)) {</span>
+<span class="fc" id="L116">      Map&lt;Long, List&lt;Application&gt;&gt; byCourse =</span>
+<span class="fc" id="L117">          assigned.stream().collect(Collectors.groupingBy(Application::getTentativeAssignmentId));</span>
+<span class="fc" id="L118">      int width = 0;</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">      for (RecruitmentCourse course : courses) {</span>
+<span class="fc" id="L120">        List&lt;Application&gt; people = byCourse.getOrDefault(course.getId(), List.of());</span>
         // A removed section only while someone is still assigned to it.
-<span class="fc bfc" id="L116" title="All 4 branches covered.">        if (course.isRemoved() &amp;&amp; people.isEmpty()) {</span>
-<span class="fc" id="L117">          continue;</span>
+<span class="fc bfc" id="L122" title="All 4 branches covered.">        if (course.isRemoved() &amp;&amp; people.isEmpty()) {</span>
+<span class="fc" id="L123">          continue;</span>
         }
-<span class="fc" id="L119">        width = Math.max(width, people.size());</span>
-<span class="fc" id="L120">        List&lt;String&gt; row = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L121">        row.add(courseNumber(course));</span>
-<span class="fc" id="L122">        row.add(ApplicationCsvService.text(course.getInstructor()));</span>
-<span class="fc" id="L123">        row.add(emailFor(course, emails));</span>
-<span class="fc bfc" id="L124" title="All 2 branches covered.">        for (Application person : people) {</span>
-<span class="fc" id="L125">          row.add(</span>
+<span class="fc" id="L125">        width = Math.max(width, people.size());</span>
+<span class="fc" id="L126">        List&lt;String&gt; row = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L127">        row.add(courseNumber(course));</span>
+<span class="fc" id="L128">        row.add(ApplicationCsvService.text(course.getInstructor()));</span>
+<span class="fc" id="L129">        row.add(emailFor(course, emails));</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        for (Application person : people) {</span>
+<span class="fc" id="L131">          row.add(</span>
               &quot;%s %s (%s)&quot;
-<span class="fc" id="L127">                  .formatted(</span>
-<span class="fc" id="L128">                      ApplicationCsvService.text(person.getFirstName()),</span>
-<span class="fc" id="L129">                      ApplicationCsvService.text(person.getLastName()),</span>
-<span class="fc" id="L130">                      ApplicationCsvService.text(person.getEmail())));</span>
-<span class="fc" id="L131">        }</span>
-<span class="fc" id="L132">        rows.add(row);</span>
-<span class="fc" id="L133">      }</span>
-<span class="fc" id="L134">      headers = new ArrayList&lt;&gt;(List.of(&quot;Course&quot;, &quot;Instructor&quot;, &quot;Instructor email&quot;));</span>
-<span class="fc bfc" id="L135" title="All 2 branches covered.">      for (int i = 0; i &lt; width; i++) {</span>
-<span class="fc" id="L136">        headers.add(recruitment.getType().name());</span>
+<span class="fc" id="L133">                  .formatted(</span>
+<span class="fc" id="L134">                      ApplicationCsvService.text(person.getFirstName()),</span>
+<span class="fc" id="L135">                      ApplicationCsvService.text(person.getLastName()),</span>
+<span class="fc" id="L136">                      ApplicationCsvService.text(person.getEmail())));</span>
+<span class="fc" id="L137">        }</span>
+<span class="fc" id="L138">        rows.add(row);</span>
+<span class="fc" id="L139">      }</span>
+<span class="fc" id="L140">      headers = new ArrayList&lt;&gt;(List.of(&quot;Course&quot;, &quot;Instructor&quot;, &quot;Instructor email&quot;));</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">      for (int i = 0; i &lt; width; i++) {</span>
+<span class="fc" id="L142">        headers.add(recruitment.getType().name());</span>
       }
-<span class="fc bfc" id="L138" title="All 2 branches covered.">      for (List&lt;String&gt; row : rows) {</span>
-<span class="fc bfc" id="L139" title="All 2 branches covered.">        while (row.size() &lt; headers.size()) {</span>
-<span class="fc" id="L140">          row.add(&quot;&quot;);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">      for (List&lt;String&gt; row : rows) {</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        while (row.size() &lt; headers.size()) {</span>
+<span class="fc" id="L146">          row.add(&quot;&quot;);</span>
         }
-<span class="fc" id="L142">      }</span>
-<span class="fc" id="L143">    } else {</span>
-<span class="fc bfc" id="L144" title="All 2 branches covered.">      boolean ula = recruitment.getType() == RecruitmentType.ULA;</span>
-<span class="fc" id="L145">      headers =</span>
+<span class="fc" id="L148">      }</span>
+<span class="fc" id="L149">    } else {</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">      boolean ula = recruitment.getType() == RecruitmentType.ULA;</span>
+<span class="fc" id="L151">      headers =</span>
           new ArrayList&lt;&gt;(
-<span class="fc" id="L147">              List.of(</span>
+<span class="fc" id="L153">              List.of(</span>
                   &quot;First name&quot;,
                   &quot;Last name&quot;,
                   &quot;Email&quot;,
                   &quot;Course assignment&quot;,
                   &quot;Course instructor&quot;,
                   &quot;Course instructor email&quot;));
-<span class="fc bfc" id="L154" title="All 4 branches covered.">      if (ula &amp;&amp; !firstTimeUlaLayout) {</span>
-<span class="fc" id="L155">        headers.add(&quot;Previous ULA Quarters&quot;);</span>
+<span class="fc bfc" id="L160" title="All 4 branches covered.">      if (ula &amp;&amp; !firstTimeUlaLayout) {</span>
+<span class="fc" id="L161">        headers.add(&quot;Previous ULA Quarters&quot;);</span>
       }
-<span class="fc bfc" id="L157" title="All 2 branches covered.">      for (Application person : assigned) {</span>
-<span class="fc" id="L158">        RecruitmentCourse course = byId.get(person.getTentativeAssignmentId());</span>
-<span class="fc" id="L159">        List&lt;String&gt; row = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L160">        row.add(ApplicationCsvService.text(person.getFirstName()));</span>
-<span class="fc" id="L161">        row.add(ApplicationCsvService.text(person.getLastName()));</span>
-<span class="fc" id="L162">        row.add(ApplicationCsvService.text(person.getEmail()));</span>
-<span class="fc" id="L163">        row.add(courseNumber(course));</span>
-<span class="fc" id="L164">        row.add(ApplicationCsvService.text(course.getInstructor()));</span>
-<span class="fc" id="L165">        row.add(emailFor(course, emails));</span>
-<span class="fc bfc" id="L166" title="All 4 branches covered.">        if (ula &amp;&amp; !firstTimeUlaLayout) {</span>
-<span class="fc" id="L167">          row.add(previousServiceAsUla(person));</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">      for (Application person : assigned) {</span>
+<span class="fc" id="L164">        RecruitmentCourse course = byId.get(person.getTentativeAssignmentId());</span>
+<span class="fc" id="L165">        List&lt;String&gt; row = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L166">        row.add(ApplicationCsvService.text(person.getFirstName()));</span>
+<span class="fc" id="L167">        row.add(ApplicationCsvService.text(person.getLastName()));</span>
+<span class="fc" id="L168">        row.add(ApplicationCsvService.text(person.getEmail()));</span>
+<span class="fc" id="L169">        row.add(courseNumber(course));</span>
+<span class="fc" id="L170">        row.add(ApplicationCsvService.text(course.getInstructor()));</span>
+<span class="fc" id="L171">        row.add(emailFor(course, emails));</span>
+<span class="fc bfc" id="L172" title="All 4 branches covered.">        if (ula &amp;&amp; !firstTimeUlaLayout) {</span>
+<span class="fc" id="L173">          row.add(previousServiceAsUla(person));</span>
         }
-<span class="fc" id="L169">        rows.add(row);</span>
-<span class="fc" id="L170">      }</span>
+<span class="fc" id="L175">        rows.add(row);</span>
+<span class="fc" id="L176">      }</span>
     }
-<span class="fc" id="L172">    return new Table(</span>
-<span class="fc" id="L173">        recruitment.getId(),</span>
-<span class="fc" id="L174">        recruitment.getType(),</span>
+<span class="fc" id="L178">    return new Table(</span>
+<span class="fc" id="L179">        recruitment.getId(),</span>
+<span class="fc" id="L180">        recruitment.getType(),</span>
         layout,
         headers,
         rows,
-<span class="fc" id="L178">        HiringDecisions.isTentative(recruitment),</span>
-        published);
+<span class="fc" id="L184">        HiringDecisions.isTentative(recruitment),</span>
+        published,
+<span class="fc" id="L186">        instructorNotice(recruitment));</span>
+  }
+
+  /**
+   * The current &quot;Notices for releasing TA/ULA Assignments to Instructors&quot; text (issue #579) while
+   * it applies to the recruitment, else null. It applies from the release of the hiring decisions
+   * to instructors (publishing) until the students are told: for a ULA recruitment, the release of
+   * soft offers; a TA recruitment's students are told outside the app, so its notice stays for as
+   * long as the assignments are published. Null too if every version has been removed by hand.
+   */
+  String instructorNotice(Recruitment recruitment) {
+<span class="fc bfc" id="L197" title="All 2 branches covered.">    if (!Boolean.TRUE.equals(recruitment.getAssignmentsPublished())) {</span>
+<span class="fc" id="L198">      return null;</span>
+    }
+<span class="fc bfc" id="L200" title="All 2 branches covered.">    if (recruitment.getType() == RecruitmentType.ULA</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        &amp;&amp; recruitment.getSoftOffersReleasedAt() != null) {</span>
+<span class="fc" id="L202">      return null;</span>
+    }
+<span class="fc" id="L204">    return instructorReleaseNoticeVersionRepository</span>
+<span class="fc" id="L205">        .findFirstByTypeOrderByIdDesc(recruitment.getType())</span>
+<span class="fc" id="L206">        .map(InstructorReleaseNoticeVersion::getContent)</span>
+<span class="fc" id="L207">        .orElse(null);</span>
   }
 
   /** The table as CSV: the header row, then the rows, every cell quoted; see {@link #table}. */
   public String csv(Recruitment recruitment, String layout, boolean admin) {
-<span class="fc" id="L184">    Table table = table(recruitment, layout, admin);</span>
-<span class="fc" id="L185">    StringWriter out = new StringWriter();</span>
-<span class="fc" id="L186">    CSVWriter writer = new CSVWriter(out);</span>
-<span class="fc" id="L187">    writer.writeNext(table.headers().toArray(String[]::new));</span>
-<span class="fc bfc" id="L188" title="All 2 branches covered.">    for (List&lt;String&gt; row : table.rows()) {</span>
-<span class="fc" id="L189">      writer.writeNext(row.toArray(String[]::new));</span>
-<span class="fc" id="L190">    }</span>
-<span class="fc" id="L191">    return out.toString();</span>
+<span class="fc" id="L212">    Table table = table(recruitment, layout, admin);</span>
+<span class="fc" id="L213">    StringWriter out = new StringWriter();</span>
+<span class="fc" id="L214">    CSVWriter writer = new CSVWriter(out);</span>
+<span class="fc" id="L215">    writer.writeNext(table.headers().toArray(String[]::new));</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">    for (List&lt;String&gt; row : table.rows()) {</span>
+<span class="fc" id="L217">      writer.writeNext(row.toArray(String[]::new));</span>
+<span class="fc" id="L218">    }</span>
+<span class="fc" id="L219">    return out.toString();</span>
   }
 
   /** &quot;CMPSC 8&quot; as the catalog pads it reads &quot;CMPSC 8&quot;. */
   static String courseNumber(RecruitmentCourse course) {
-<span class="fc" id="L196">    return ApplicationCsvService.text(course.getCourseId()).trim().replaceAll(&quot;\\s+&quot;, &quot; &quot;);</span>
+<span class="fc" id="L224">    return ApplicationCsvService.text(course.getCourseId()).trim().replaceAll(&quot;\\s+&quot;, &quot; &quot;);</span>
   }
 
   /** &quot;yes&quot; for someone who reports no previous quarters as a ULA, &quot;no&quot; otherwise. */
   static String firstTimeUla(Application application) {
-<span class="fc" id="L201">    Integer quarters = application.getPreviousServiceAsUla();</span>
-<span class="fc bfc" id="L202" title="All 4 branches covered.">    return quarters == null || quarters == 0 ? &quot;yes&quot; : &quot;no&quot;;</span>
+<span class="fc" id="L229">    Integer quarters = application.getPreviousServiceAsUla();</span>
+<span class="fc bfc" id="L230" title="All 4 branches covered.">    return quarters == null || quarters == 0 ? &quot;yes&quot; : &quot;no&quot;;</span>
   }
 
   /** The number of previous ULA quarters, with an unanswered value reading as zero. */
   static String previousServiceAsUla(Application application) {
-<span class="fc" id="L207">    Integer quarters = application.getPreviousServiceAsUla();</span>
-<span class="fc bfc" id="L208" title="All 2 branches covered.">    return String.valueOf(quarters == null ? 0 : quarters);</span>
+<span class="fc" id="L235">    Integer quarters = application.getPreviousServiceAsUla();</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">    return String.valueOf(quarters == null ? 0 : quarters);</span>
   }
 
   /**
@@ -213,27 +241,27 @@ import org.springframework.stereotype.Service;
    * since issue #486, for the applicant's soft offer, which names the lecture's instructor too.
    */
   public Map&lt;String, String&gt; emailsByCatalogName() {
-<span class="fc" id="L216">    Map&lt;String, List&lt;String&gt;&gt; all =</span>
-<span class="fc" id="L217">        StreamSupport.stream(instructorRepository.findAll().spliterator(), false)</span>
-<span class="fc bfc" id="L218" title="All 2 branches covered.">            .filter(instructor -&gt; instructor.getCatalogName() != null)</span>
-<span class="fc" id="L219">            .collect(</span>
-<span class="fc" id="L220">                Collectors.groupingBy(</span>
+<span class="fc" id="L244">    Map&lt;String, List&lt;String&gt;&gt; all =</span>
+<span class="fc" id="L245">        StreamSupport.stream(instructorRepository.findAll().spliterator(), false)</span>
+<span class="fc bfc" id="L246" title="All 2 branches covered.">            .filter(instructor -&gt; instructor.getCatalogName() != null)</span>
+<span class="fc" id="L247">            .collect(</span>
+<span class="fc" id="L248">                Collectors.groupingBy(</span>
                     Instructor::getCatalogName,
-<span class="fc" id="L222">                    Collectors.mapping(Instructor::getEmail, Collectors.toList())));</span>
-<span class="fc" id="L223">    Map&lt;String, String&gt; unique = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L224">    all.forEach(</span>
+<span class="fc" id="L250">                    Collectors.mapping(Instructor::getEmail, Collectors.toList())));</span>
+<span class="fc" id="L251">    Map&lt;String, String&gt; unique = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L252">    all.forEach(</span>
         (name, emails) -&gt; {
-<span class="fc bfc" id="L226" title="All 2 branches covered.">          if (emails.size() == 1) {</span>
-<span class="fc" id="L227">            unique.put(name, emails.get(0));</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">          if (emails.size() == 1) {</span>
+<span class="fc" id="L255">            unique.put(name, emails.get(0));</span>
           }
-<span class="fc" id="L229">        });</span>
-<span class="fc" id="L230">    return unique;</span>
+<span class="fc" id="L257">        });</span>
+<span class="fc" id="L258">    return unique;</span>
   }
 
   private static String emailFor(RecruitmentCourse course, Map&lt;String, String&gt; emails) {
     // A null instructor is simply absent from the map.
-<span class="fc" id="L235">    String email = emails.get(course.getInstructor());</span>
-<span class="fc bfc" id="L236" title="All 2 branches covered.">    return email == null ? NOT_MAPPED : email;</span>
+<span class="fc" id="L263">    String email = emails.get(course.getInstructor());</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">    return email == null ? NOT_MAPPED : email;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
