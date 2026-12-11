@@ -3,9 +3,12 @@
 import edu.ucsb.cs.taapply.entity.Recruitment;
 import edu.ucsb.cs.taapply.enums.HiringField;
 import edu.ucsb.cs.taapply.errors.EntityNotFoundException;
+import edu.ucsb.cs.taapply.errors.ForbiddenException;
 import edu.ucsb.cs.taapply.models.HiringRecordDto;
+import edu.ucsb.cs.taapply.repository.ApplicationRepository;
 import edu.ucsb.cs.taapply.repository.RecruitmentRepository;
 import edu.ucsb.cs.taapply.services.HiringRecordsService;
+import edu.ucsb.cs.taapply.services.RecruitmentVisibility;
 import edu.ucsb.cs.taapply.services.SoftOffersService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,14 +30,19 @@ import org.springframework.web.bind.annotation.RestController;
  * The admin's Soft Offer Results (issue #487): the assigned ULAs with their answers, the same table
  * as a CSV, and the staff's hiring-tracking fields of each row (issue #509). For admins and hiring
  * staff (issue #505), never instructors or students: the answers carry the applicants' comments.
+ *
+ * &lt;p&gt;While the admin has hidden a recruitment it is the admin's alone (issue #582): hiring staff
+ * are refused its results, its CSV and changes to its rows, with the refusal students and
+ * instructors get for a hidden recruitment's pages.
  */
 @Tag(name = &quot;Soft Offers (admin)&quot;)
 @RequestMapping(&quot;/api/admin/softOffers&quot;)
 @RestController
-<span class="fc" id="L34">@Slf4j</span>
-<span class="fc" id="L35">public class AdminSoftOffersController extends ApiController {</span>
+<span class="fc" id="L41">@Slf4j</span>
+<span class="fc" id="L42">public class AdminSoftOffersController extends ApiController {</span>
 
   @Autowired RecruitmentRepository recruitmentRepository;
+  @Autowired ApplicationRepository applicationRepository;
   @Autowired SoftOffersService softOffersService;
   @Autowired HiringRecordsService hiringRecordsService;
 
@@ -44,12 +52,13 @@ import org.springframework.web.bind.annotation.RestController;
           &quot;One row per assigned ULA (the one-row-per-ULA layout's columns, then Offer Status,&quot;
               + &quot; Offer Response Date/Time and Comments), the counts, and a second table of answers&quot;
               + &quot; from applicants no longer assigned. 404 for an unknown recruitment; 400 unless it&quot;
-              + &quot; is a ULA one with soft offers released.&quot;)
+              + &quot; is a ULA one with soft offers released; 403 for hiring staff while the admin has&quot;
+              + &quot; hidden the recruitment.&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_HIRING_STAFF')&quot;)
   @GetMapping(&quot;&quot;)
   public SoftOffersService.Results results(
       @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId) {
-<span class="fc" id="L52">    return softOffersService.results(recruitmentOf(recruitmentId));</span>
+<span class="fc" id="L61">    return softOffersService.results(recruitmentOf(recruitmentId));</span>
   }
 
   @Operation(summary = &quot;The main soft offer results table as CSV&quot;)
@@ -57,13 +66,13 @@ import org.springframework.web.bind.annotation.RestController;
   @GetMapping(value = &quot;/csv&quot;, produces = &quot;text/csv&quot;)
   public ResponseEntity&lt;String&gt; csv(
       @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId) {
-<span class="fc" id="L60">    String body = softOffersService.resultsCsv(recruitmentOf(recruitmentId));</span>
-<span class="fc" id="L61">    return ResponseEntity.ok()</span>
-<span class="fc" id="L62">        .header(</span>
+<span class="fc" id="L69">    String body = softOffersService.resultsCsv(recruitmentOf(recruitmentId));</span>
+<span class="fc" id="L70">    return ResponseEntity.ok()</span>
+<span class="fc" id="L71">        .header(</span>
             HttpHeaders.CONTENT_DISPOSITION,
-<span class="fc" id="L64">            &quot;attachment; filename=\&quot;soft-offers-%d.csv\&quot;&quot;.formatted(recruitmentId))</span>
-<span class="fc" id="L65">        .contentType(new MediaType(&quot;text&quot;, &quot;csv&quot;, StandardCharsets.UTF_8))</span>
-<span class="fc" id="L66">        .body(body);</span>
+<span class="fc" id="L73">            &quot;attachment; filename=\&quot;soft-offers-%d.csv\&quot;&quot;.formatted(recruitmentId))</span>
+<span class="fc" id="L74">        .contentType(new MediaType(&quot;text&quot;, &quot;csv&quot;, StandardCharsets.UTF_8))</span>
+<span class="fc" id="L75">        .body(body);</span>
   }
 
   @Operation(
@@ -75,20 +84,36 @@ import org.springframework.web.bind.annotation.RestController;
               + &quot; server's time, unless already stamped) or false (cleared); NEW_HIRE_FORM takes&quot;
               + &quot; DONE, NOT_NEEDED or blank (stamped when set or changed); FUNDING_SOURCE and&quot;
               + &quot; STAFF_COMMENTS take text, blank for none. Returns the saved record. 404 for an&quot;
-              + &quot; unknown application; 400 for a value the field does not take.&quot;)
+              + &quot; unknown application; 400 for a value the field does not take; 403 for hiring&quot;
+              + &quot; staff while the admin has hidden the application's recruitment.&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_HIRING_STAFF')&quot;)
   @PutMapping(&quot;/hiring&quot;)
   public HiringRecordDto hiring(
       @Parameter(name = &quot;applicationId&quot;) @RequestParam Long applicationId,
       @Parameter(name = &quot;field&quot;) @RequestParam HiringField field,
       @Parameter(name = &quot;value&quot;) @RequestParam(required = false) String value) {
-<span class="fc" id="L85">    return HiringRecordDto.of(hiringRecordsService.update(applicationId, field, value));</span>
+    // An application that does not exist is left to the service, which answers 404.
+<span class="fc" id="L96">    applicationRepository</span>
+<span class="fc" id="L97">        .findById(applicationId)</span>
+<span class="fc" id="L98">        .flatMap(application -&gt; recruitmentRepository.findById(application.getRecruitmentId()))</span>
+<span class="fc" id="L99">        .ifPresent(this::refuseIfHiddenFromCaller);</span>
+<span class="fc" id="L100">    return HiringRecordDto.of(hiringRecordsService.update(applicationId, field, value));</span>
   }
 
   private Recruitment recruitmentOf(Long recruitmentId) {
-<span class="fc" id="L89">    return recruitmentRepository</span>
-<span class="fc" id="L90">        .findById(recruitmentId)</span>
-<span class="fc" id="L91">        .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L104">    Recruitment recruitment =</span>
+        recruitmentRepository
+<span class="fc" id="L106">            .findById(recruitmentId)</span>
+<span class="fc" id="L107">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L108">    refuseIfHiddenFromCaller(recruitment);</span>
+<span class="fc" id="L109">    return recruitment;</span>
   }
+
+  /** A hidden recruitment (issue #496) is the admin's alone, hiring staff included (issue #582). */
+  private void refuseIfHiddenFromCaller(Recruitment recruitment) {
+<span class="fc bfc" id="L114" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin())) {</span>
+<span class="fc" id="L115">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
+    }
+<span class="fc" id="L117">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

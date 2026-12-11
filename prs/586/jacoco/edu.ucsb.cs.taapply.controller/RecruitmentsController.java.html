@@ -6,6 +6,7 @@ import edu.ucsb.cs.taapply.enums.AllocationVisibility;
 import edu.ucsb.cs.taapply.enums.ApplicationStatus;
 import edu.ucsb.cs.taapply.enums.RecruitmentType;
 import edu.ucsb.cs.taapply.errors.EntityNotFoundException;
+import edu.ucsb.cs.taapply.errors.ForbiddenException;
 import edu.ucsb.cs.taapply.jobs.PopulateRecruitmentCoursesJobFactory;
 import edu.ucsb.cs.taapply.models.Quarter;
 import edu.ucsb.cs.taapply.repository.ApplicationRepository;
@@ -17,6 +18,7 @@ import edu.ucsb.cs.taapply.services.AssignmentsService;
 import edu.ucsb.cs.taapply.services.DeveloperModeService;
 import edu.ucsb.cs.taapply.services.HiringDecisions;
 import edu.ucsb.cs.taapply.services.RecruitmentAuditService;
+import edu.ucsb.cs.taapply.services.RecruitmentVisibility;
 import edu.ucsb.cs.taapply.services.SoftOffers;
 import edu.ucsb.cs.taapply.time.AppTime;
 import edu.ucsb.cs156.jobs.services.JobService;
@@ -53,10 +55,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = &quot;Recruitments&quot;)
 @RequestMapping(&quot;/api/admin/recruitments&quot;)
 @RestController
-<span class="fc" id="L56">@Slf4j</span>
-<span class="fc" id="L57">public class RecruitmentsController extends ApiController {</span>
+<span class="fc" id="L58">@Slf4j</span>
+<span class="fc" id="L59">public class RecruitmentsController extends ApiController {</span>
 
-<span class="fc" id="L59">  private static final Set&lt;String&gt; REVIEW_STATUSES = Set.of(&quot;NotStarted&quot;, &quot;Open&quot;, &quot;Closed&quot;);</span>
+<span class="fc" id="L61">  private static final Set&lt;String&gt; REVIEW_STATUSES = Set.of(&quot;NotStarted&quot;, &quot;Open&quot;, &quot;Closed&quot;);</span>
 
   @Autowired RecruitmentRepository recruitmentRepository;
   @Autowired ApplicationRepository applicationRepository;
@@ -88,33 +90,33 @@ import org.springframework.web.bind.annotation.RestController;
           LocalDate primaryConsiderationDate) {
 
     // Validate before writing; ApiController maps IllegalArgumentException to 400.
-<span class="fc" id="L91">    Quarter.yyyyqToInt(quarter);</span>
+<span class="fc" id="L93">    Quarter.yyyyqToInt(quarter);</span>
 
-<span class="fc bfc" id="L93" title="All 2 branches covered.">    if (recruitmentRepository.existsByQuarterAndType(quarter, type)) {</span>
-<span class="fc" id="L94">      throw new IllegalArgumentException(</span>
-<span class="fc" id="L95">          String.format(&quot;A %s recruitment already exists for quarter %s&quot;, type, quarter));</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">    if (recruitmentRepository.existsByQuarterAndType(quarter, type)) {</span>
+<span class="fc" id="L96">      throw new IllegalArgumentException(</span>
+<span class="fc" id="L97">          String.format(&quot;A %s recruitment already exists for quarter %s&quot;, type, quarter));</span>
     }
 
     Recruitment.RecruitmentBuilder recruitment =
-<span class="fc" id="L99">        Recruitment.builder()</span>
-<span class="fc" id="L100">            .quarter(quarter)</span>
-<span class="fc" id="L101">            .type(type)</span>
-<span class="fc" id="L102">            .applicationStatus(ApplicationStatus.CLOSED)</span>
-<span class="fc" id="L103">            .tentativeOpeningDate(tentativeOpeningDate)</span>
-<span class="fc" id="L104">            .primaryConsiderationDate(primaryConsiderationDate)</span>
-<span class="fc" id="L105">            .createdAt(AppTime.now());</span>
+<span class="fc" id="L101">        Recruitment.builder()</span>
+<span class="fc" id="L102">            .quarter(quarter)</span>
+<span class="fc" id="L103">            .type(type)</span>
+<span class="fc" id="L104">            .applicationStatus(ApplicationStatus.CLOSED)</span>
+<span class="fc" id="L105">            .tentativeOpeningDate(tentativeOpeningDate)</span>
+<span class="fc" id="L106">            .primaryConsiderationDate(primaryConsiderationDate)</span>
+<span class="fc" id="L107">            .createdAt(AppTime.now());</span>
     // The hiring target starts as the one of the same type's recruitment in the most recent
     // earlier quarter, if there is one (issue #384); otherwise the default. Whoever creates the
     // recruitment, the Create Recruitment form or Developer Mode's auto-create, comes through here.
-<span class="fc" id="L109">    recruitmentRepository</span>
-<span class="fc" id="L110">        .findFirstByQuarterLessThanAndTypeOrderByQuarterDesc(quarter, type)</span>
-<span class="fc" id="L111">        .ifPresent(previous -&gt; recruitment.totalHiringTarget(previous.getTotalHiringTarget()));</span>
+<span class="fc" id="L111">    recruitmentRepository</span>
+<span class="fc" id="L112">        .findFirstByQuarterLessThanAndTypeOrderByQuarterDesc(quarter, type)</span>
+<span class="fc" id="L113">        .ifPresent(previous -&gt; recruitment.totalHiringTarget(previous.getTotalHiringTarget()));</span>
 
     // The save and its audit row are one transaction (issue #377).
-<span class="fc" id="L114">    Recruitment saved = recruitmentAuditService.saveAndRecordCreated(recruitment.build());</span>
+<span class="fc" id="L116">    Recruitment saved = recruitmentAuditService.saveAndRecordCreated(recruitment.build());</span>
 
-<span class="fc" id="L116">    jobService.runAsJob(populateRecruitmentCoursesJobFactory.create(saved));</span>
-<span class="fc" id="L117">    return saved;</span>
+<span class="fc" id="L118">    jobService.runAsJob(populateRecruitmentCoursesJobFactory.create(saved));</span>
+<span class="fc" id="L119">    return saved;</span>
   }
 
   @Operation(
@@ -132,43 +134,43 @@ import org.springframework.web.bind.annotation.RestController;
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate facultyRankingDeadline) {
 
-<span class="fc bfc" id="L135" title="All 2 branches covered.">    if (!REVIEW_STATUSES.contains(status)) {</span>
-<span class="fc" id="L136">      throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">    if (!REVIEW_STATUSES.contains(status)) {</span>
+<span class="fc" id="L138">      throw new IllegalArgumentException(</span>
           &quot;reviewStatus must be exactly NotStarted, Open, or Closed&quot;);
     }
-<span class="fc bfc" id="L139" title="All 4 branches covered.">    if (&quot;Open&quot;.equals(status) &amp;&amp; facultyRankingDeadline == null) {</span>
-<span class="fc" id="L140">      throw new IllegalArgumentException(&quot;facultyRankingDeadline is required when opening reviews&quot;);</span>
+<span class="fc bfc" id="L141" title="All 4 branches covered.">    if (&quot;Open&quot;.equals(status) &amp;&amp; facultyRankingDeadline == null) {</span>
+<span class="fc" id="L142">      throw new IllegalArgumentException(&quot;facultyRankingDeadline is required when opening reviews&quot;);</span>
     }
 
-<span class="fc" id="L143">    Recruitment recruitment =</span>
+<span class="fc" id="L145">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L145">            .findById(id)</span>
-<span class="fc" id="L146">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L147">            .findById(id)</span>
+<span class="fc" id="L148">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
 
-<span class="fc bfc" id="L148" title="All 2 branches covered.">    boolean statusChanged = !status.equals(recruitment.getReviewStatus());</span>
-<span class="fc" id="L149">    boolean openingDateMissing =</span>
-<span class="fc bfc" id="L150" title="All 4 branches covered.">        &quot;Open&quot;.equals(status) &amp;&amp; recruitment.getFacultyReviewOpeningDate() == null;</span>
-<span class="fc" id="L151">    boolean deadlineChanged =</span>
-<span class="fc bfc" id="L152" title="All 2 branches covered.">        &quot;Open&quot;.equals(status)</span>
-<span class="fc bfc" id="L153" title="All 2 branches covered.">            &amp;&amp; !facultyRankingDeadline.equals(recruitment.getFacultyRankingDeadline());</span>
-<span class="fc bfc" id="L154" title="All 6 branches covered.">    if (!statusChanged &amp;&amp; !openingDateMissing &amp;&amp; !deadlineChanged) {</span>
-<span class="fc" id="L155">      return recruitment;</span>
-    }
-
-<span class="fc" id="L158">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
-<span class="fc bfc" id="L159" title="All 4 branches covered.">    if (&quot;Open&quot;.equals(status) &amp;&amp; recruitment.getFacultyReviewOpeningDate() == null) {</span>
-<span class="fc" id="L160">      recruitment.setFacultyReviewOpeningDate(AppTime.today());</span>
-    }
-<span class="fc" id="L162">    recruitment.setReviewStatus(status);</span>
-<span class="fc bfc" id="L163" title="All 2 branches covered.">    if (&quot;Open&quot;.equals(status)) {</span>
-<span class="fc" id="L164">      recruitment.setFacultyRankingDeadline(facultyRankingDeadline);</span>
-    }
-<span class="fc bfc" id="L166" title="All 2 branches covered.">    if (&quot;Closed&quot;.equals(status)) {</span>
-<span class="fc" id="L167">      recruitment.setFacultyReviewClosedAt(AppTime.now());</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">    boolean statusChanged = !status.equals(recruitment.getReviewStatus());</span>
+<span class="fc" id="L151">    boolean openingDateMissing =</span>
+<span class="fc bfc" id="L152" title="All 4 branches covered.">        &quot;Open&quot;.equals(status) &amp;&amp; recruitment.getFacultyReviewOpeningDate() == null;</span>
+<span class="fc" id="L153">    boolean deadlineChanged =</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        &quot;Open&quot;.equals(status)</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">            &amp;&amp; !facultyRankingDeadline.equals(recruitment.getFacultyRankingDeadline());</span>
+<span class="fc bfc" id="L156" title="All 6 branches covered.">    if (!statusChanged &amp;&amp; !openingDateMissing &amp;&amp; !deadlineChanged) {</span>
+<span class="fc" id="L157">      return recruitment;</span>
     }
 
-<span class="fc" id="L170">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
-<span class="fc" id="L171">    return recruitment;</span>
+<span class="fc" id="L160">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
+<span class="fc bfc" id="L161" title="All 4 branches covered.">    if (&quot;Open&quot;.equals(status) &amp;&amp; recruitment.getFacultyReviewOpeningDate() == null) {</span>
+<span class="fc" id="L162">      recruitment.setFacultyReviewOpeningDate(AppTime.today());</span>
+    }
+<span class="fc" id="L164">    recruitment.setReviewStatus(status);</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">    if (&quot;Open&quot;.equals(status)) {</span>
+<span class="fc" id="L166">      recruitment.setFacultyRankingDeadline(facultyRankingDeadline);</span>
+    }
+<span class="fc bfc" id="L168" title="All 2 branches covered.">    if (&quot;Closed&quot;.equals(status)) {</span>
+<span class="fc" id="L169">      recruitment.setFacultyReviewClosedAt(AppTime.now());</span>
+    }
+
+<span class="fc" id="L172">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
+<span class="fc" id="L173">    return recruitment;</span>
   }
 
   @Operation(summary = &quot;Change the faculty ranking deadline for a recruitment&quot;)
@@ -181,18 +183,18 @@ import org.springframework.web.bind.annotation.RestController;
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate facultyRankingDeadline) {
 
-<span class="fc" id="L184">    Recruitment recruitment =</span>
+<span class="fc" id="L186">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L186">            .findById(id)</span>
-<span class="fc" id="L187">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
-<span class="fc bfc" id="L188" title="All 2 branches covered.">    if (facultyRankingDeadline.equals(recruitment.getFacultyRankingDeadline())) {</span>
-<span class="fc" id="L189">      return recruitment;</span>
+<span class="fc" id="L188">            .findById(id)</span>
+<span class="fc" id="L189">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">    if (facultyRankingDeadline.equals(recruitment.getFacultyRankingDeadline())) {</span>
+<span class="fc" id="L191">      return recruitment;</span>
     }
 
-<span class="fc" id="L192">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
-<span class="fc" id="L193">    recruitment.setFacultyRankingDeadline(facultyRankingDeadline);</span>
-<span class="fc" id="L194">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
-<span class="fc" id="L195">    return recruitment;</span>
+<span class="fc" id="L194">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
+<span class="fc" id="L195">    recruitment.setFacultyRankingDeadline(facultyRankingDeadline);</span>
+<span class="fc" id="L196">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
+<span class="fc" id="L197">    return recruitment;</span>
   }
 
   @Operation(
@@ -209,42 +211,42 @@ import org.springframework.web.bind.annotation.RestController;
       @Parameter(name = &quot;totalHiringTarget&quot;) @RequestParam Integer totalHiringTarget,
       @Parameter(name = &quot;expected&quot;) @RequestParam(required = false) Integer expected) {
 
-<span class="fc bfc" id="L212" title="All 2 branches covered.">    if (totalHiringTarget &lt; 1) {</span>
-<span class="fc" id="L213">      throw new IllegalArgumentException(&quot;totalHiringTarget must be at least 1&quot;);</span>
+<span class="fc bfc" id="L214" title="All 2 branches covered.">    if (totalHiringTarget &lt; 1) {</span>
+<span class="fc" id="L215">      throw new IllegalArgumentException(&quot;totalHiringTarget must be at least 1&quot;);</span>
     }
 
-<span class="fc" id="L216">    Recruitment recruitment =</span>
+<span class="fc" id="L218">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L218">            .findById(id)</span>
-<span class="fc" id="L219">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L220">            .findById(id)</span>
+<span class="fc" id="L221">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
 
-<span class="fc" id="L221">    synchronized (COMPARE_AND_SET) {</span>
-<span class="fc bfc" id="L222" title="All 4 branches covered.">      if (expected != null &amp;&amp; !expected.equals(recruitment.getTotalHiringTarget())) {</span>
-<span class="fc" id="L223">        return staleValue(recruitment, &quot;hiring target&quot;);</span>
+<span class="fc" id="L223">    synchronized (COMPARE_AND_SET) {</span>
+<span class="fc bfc" id="L224" title="All 4 branches covered.">      if (expected != null &amp;&amp; !expected.equals(recruitment.getTotalHiringTarget())) {</span>
+<span class="fc" id="L225">        return staleValue(recruitment, &quot;hiring target&quot;);</span>
       }
       // Issue #391: the change is audited, so the snapshot is taken inside the compare-and-set,
       // once the stored value is known to be the one the page saw.
-<span class="fc" id="L227">      RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
-<span class="fc" id="L228">      recruitment.setTotalHiringTarget(totalHiringTarget);</span>
-<span class="fc" id="L229">      recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
-<span class="fc" id="L230">    }</span>
+<span class="fc" id="L229">      RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
+<span class="fc" id="L230">      recruitment.setTotalHiringTarget(totalHiringTarget);</span>
+<span class="fc" id="L231">      recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
+<span class="fc" id="L232">    }</span>
     // Every section's fractional share depends on the target (issue #176).
-<span class="fc" id="L232">    allocationService.recompute(recruitment);</span>
-<span class="fc" id="L233">    return ResponseEntity.ok(recruitment);</span>
+<span class="fc" id="L234">    allocationService.recompute(recruitment);</span>
+<span class="fc" id="L235">    return ResponseEntity.ok(recruitment);</span>
   }
 
   /**
    * Makes the read, compare and write of a compare-and-set one step as far as this server goes. The
    * app runs as one instance (see the design of issue #270), so that is enough.
    */
-<span class="fc" id="L240">  private static final Object COMPARE_AND_SET = new Object();</span>
+<span class="fc" id="L242">  private static final Object COMPARE_AND_SET = new Object();</span>
 
   /** What a refused compare-and-set tells the page: why, and the recruitment as it now stands. */
   private static ResponseEntity&lt;Object&gt; staleValue(Recruitment current, String what) {
-<span class="fc" id="L244">    Map&lt;String, Object&gt; body = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L245">    body.put(&quot;message&quot;, &quot;The %s was changed in another tab or window.&quot;.formatted(what));</span>
-<span class="fc" id="L246">    body.put(&quot;recruitment&quot;, current);</span>
-<span class="fc" id="L247">    return ResponseEntity.status(HttpStatus.CONFLICT).body(body);</span>
+<span class="fc" id="L246">    Map&lt;String, Object&gt; body = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L247">    body.put(&quot;message&quot;, &quot;The %s was changed in another tab or window.&quot;.formatted(what));</span>
+<span class="fc" id="L248">    body.put(&quot;recruitment&quot;, current);</span>
+<span class="fc" id="L249">    return ResponseEntity.status(HttpStatus.CONFLICT).body(body);</span>
   }
 
   @Operation(
@@ -262,11 +264,11 @@ import org.springframework.web.bind.annotation.RestController;
       @Parameter(name = &quot;id&quot;) @RequestParam Long id,
       @Parameter(name = &quot;visibility&quot;) @RequestParam AllocationVisibility visibility) {
 
-<span class="fc" id="L265">    Recruitment recruitment =</span>
+<span class="fc" id="L267">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L267">            .findById(id)</span>
-<span class="fc" id="L268">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
-<span class="fc" id="L269">    return allocationVisibilityService.change(recruitment, visibility);</span>
+<span class="fc" id="L269">            .findById(id)</span>
+<span class="fc" id="L270">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L271">    return allocationVisibilityService.change(recruitment, visibility);</span>
   }
 
   @Operation(
@@ -287,31 +289,31 @@ import org.springframework.web.bind.annotation.RestController;
       @Parameter(name = &quot;id&quot;) @RequestParam Long id,
       @Parameter(name = &quot;published&quot;) @RequestParam boolean published) {
 
-<span class="fc" id="L290">    Recruitment recruitment =</span>
+<span class="fc" id="L292">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L292">            .findById(id)</span>
-<span class="fc" id="L293">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L294">            .findById(id)</span>
+<span class="fc" id="L295">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
 
-<span class="fc bfc" id="L295" title="All 2 branches covered.">    if (Boolean.TRUE.equals(recruitment.getAssignmentsPublished()) == published) {</span>
-<span class="fc" id="L296">      return recruitment;</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">    if (Boolean.TRUE.equals(recruitment.getAssignmentsPublished()) == published) {</span>
+<span class="fc" id="L298">      return recruitment;</span>
     }
 
-<span class="fc bfc" id="L299" title="All 2 branches covered.">    if (published) {</span>
-<span class="fc" id="L300">      String unmet =</span>
-<span class="fc" id="L301">          HiringDecisions.unmetPrerequisite(recruitment, assignmentsService.anyAssigned(id));</span>
-<span class="fc bfc" id="L302" title="All 2 branches covered.">      if (unmet != null) {</span>
-<span class="fc" id="L303">        throw new IllegalArgumentException(unmet);</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">    if (published) {</span>
+<span class="fc" id="L302">      String unmet =</span>
+<span class="fc" id="L303">          HiringDecisions.unmetPrerequisite(recruitment, assignmentsService.anyAssigned(id));</span>
+<span class="fc bfc" id="L304" title="All 2 branches covered.">      if (unmet != null) {</span>
+<span class="fc" id="L305">        throw new IllegalArgumentException(unmet);</span>
       }
     }
 
-<span class="fc" id="L307">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
-<span class="fc" id="L308">    recruitment.setAssignmentsPublished(published);</span>
-<span class="fc bfc" id="L309" title="All 2 branches covered.">    if (published) {</span>
-<span class="fc" id="L310">      recruitment.setAssignmentsPublishedAt(AppTime.now());</span>
+<span class="fc" id="L309">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
+<span class="fc" id="L310">    recruitment.setAssignmentsPublished(published);</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">    if (published) {</span>
+<span class="fc" id="L312">      recruitment.setAssignmentsPublishedAt(AppTime.now());</span>
     }
-<span class="fc" id="L312">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
-<span class="fc" id="L313">    recruitmentRepository.bumpAssignmentsVersion(id);</span>
-<span class="fc" id="L314">    return recruitment;</span>
+<span class="fc" id="L314">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
+<span class="fc" id="L315">    recruitmentRepository.bumpAssignmentsVersion(id);</span>
+<span class="fc" id="L316">    return recruitment;</span>
   }
 
   @Operation(
@@ -323,7 +325,8 @@ import org.springframework.web.bind.annotation.RestController;
               + &quot; Refused with a 400 unless the recruitment is a ULA one with hiring decisions&quot;
               + &quot; released, and unless the deadline (Pacific wall-clock time, yyyy-MM-ddTHH:mm) is&quot;
               + &quot; in the future. Both fields are recorded in the audit trail. Hiring staff may&quot;
-              + &quot; call it too (issue #505), for Change Deadline on the Soft Offer Results page.&quot;)
+              + &quot; call it too (issue #505), for Change Deadline on the Soft Offer Results page,&quot;
+              + &quot; but are refused with a 403 while the admin has hidden the recruitment.&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_HIRING_STAFF')&quot;)
   @Transactional
   @PutMapping(&quot;/softOffers&quot;)
@@ -334,28 +337,32 @@ import org.springframework.web.bind.annotation.RestController;
           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
           LocalDateTime deadline) {
 
-<span class="fc" id="L337">    Recruitment recruitment =</span>
+<span class="fc" id="L340">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L339">            .findById(id)</span>
-<span class="fc" id="L340">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L342">            .findById(id)</span>
+<span class="fc" id="L343">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
 
-<span class="fc" id="L342">    String unmet = SoftOffers.unmetPrerequisite(recruitment);</span>
-<span class="fc bfc" id="L343" title="All 2 branches covered.">    if (unmet != null) {</span>
-<span class="fc" id="L344">      throw new IllegalArgumentException(unmet);</span>
+    // A hidden recruitment is the admin's alone: hiring staff cannot change its deadline (#582).
+<span class="fc bfc" id="L346" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin())) {</span>
+<span class="fc" id="L347">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
     }
-<span class="fc" id="L346">    LocalDateTime now = AppTime.now();</span>
-<span class="fc" id="L347">    String problem = SoftOffers.deadlineProblem(deadline, now);</span>
-<span class="fc bfc" id="L348" title="All 2 branches covered.">    if (problem != null) {</span>
-<span class="fc" id="L349">      throw new IllegalArgumentException(problem);</span>
+<span class="fc" id="L349">    String unmet = SoftOffers.unmetPrerequisite(recruitment);</span>
+<span class="fc bfc" id="L350" title="All 2 branches covered.">    if (unmet != null) {</span>
+<span class="fc" id="L351">      throw new IllegalArgumentException(unmet);</span>
+    }
+<span class="fc" id="L353">    LocalDateTime now = AppTime.now();</span>
+<span class="fc" id="L354">    String problem = SoftOffers.deadlineProblem(deadline, now);</span>
+<span class="fc bfc" id="L355" title="All 2 branches covered.">    if (problem != null) {</span>
+<span class="fc" id="L356">      throw new IllegalArgumentException(problem);</span>
     }
 
-<span class="fc" id="L352">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
-<span class="fc bfc" id="L353" title="All 2 branches covered.">    if (!SoftOffers.isReleased(recruitment)) {</span>
-<span class="fc" id="L354">      recruitment.setSoftOffersReleasedAt(now);</span>
+<span class="fc" id="L359">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
+<span class="fc bfc" id="L360" title="All 2 branches covered.">    if (!SoftOffers.isReleased(recruitment)) {</span>
+<span class="fc" id="L361">      recruitment.setSoftOffersReleasedAt(now);</span>
     }
-<span class="fc" id="L356">    recruitment.setSoftOfferDeadline(deadline);</span>
-<span class="fc" id="L357">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
-<span class="fc" id="L358">    return recruitment;</span>
+<span class="fc" id="L363">    recruitment.setSoftOfferDeadline(deadline);</span>
+<span class="fc" id="L364">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
+<span class="fc" id="L365">    return recruitment;</span>
   }
 
   @Operation(
@@ -371,21 +378,21 @@ import org.springframework.web.bind.annotation.RestController;
   public Recruitment setHidden(
       @Parameter(name = &quot;id&quot;) @RequestParam Long id,
       @Parameter(name = &quot;hidden&quot;) @RequestParam boolean hidden) {
-<span class="fc" id="L374">    Recruitment recruitment =</span>
+<span class="fc" id="L381">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L376">            .findById(id)</span>
-<span class="fc" id="L377">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
-<span class="fc" id="L378">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
-<span class="fc" id="L379">    recruitment.setHidden(hidden);</span>
-<span class="fc" id="L380">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
-<span class="fc" id="L381">    return recruitment;</span>
+<span class="fc" id="L383">            .findById(id)</span>
+<span class="fc" id="L384">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L385">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
+<span class="fc" id="L386">    recruitment.setHidden(hidden);</span>
+<span class="fc" id="L387">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
+<span class="fc" id="L388">    return recruitment;</span>
   }
 
   @Operation(summary = &quot;List all recruitments, most recent quarter first&quot;)
   @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
   @GetMapping(&quot;/all&quot;)
   public List&lt;Recruitment&gt; allRecruitments() {
-<span class="fc" id="L388">    return recruitmentRepository.findAllByOrderByQuarterDescTypeAsc();</span>
+<span class="fc" id="L395">    return recruitmentRepository.findAllByOrderByQuarterDescTypeAsc();</span>
   }
 
   @Operation(
@@ -401,28 +408,28 @@ import org.springframework.web.bind.annotation.RestController;
       @Parameter(name = &quot;id&quot;) @RequestParam Long id,
       @Parameter(name = &quot;status&quot;) @RequestParam ApplicationStatus status) {
 
-<span class="fc" id="L404">    Recruitment recruitment =</span>
+<span class="fc" id="L411">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L406">            .findById(id)</span>
-<span class="fc" id="L407">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L413">            .findById(id)</span>
+<span class="fc" id="L414">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
 
-<span class="fc bfc" id="L409" title="All 2 branches covered.">    if (recruitment.getApplicationStatus() == status) {</span>
-<span class="fc" id="L410">      return recruitment;</span>
+<span class="fc bfc" id="L416" title="All 2 branches covered.">    if (recruitment.getApplicationStatus() == status) {</span>
+<span class="fc" id="L417">      return recruitment;</span>
     }
 
-<span class="fc" id="L413">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
-<span class="fc" id="L414">    LocalDate today = AppTime.today();</span>
-<span class="fc bfc" id="L415" title="All 2 branches covered.">    if (status == ApplicationStatus.OPEN) {</span>
-<span class="fc bfc" id="L416" title="All 2 branches covered.">      if (recruitment.getActualOpeningDate() == null) {</span>
-<span class="fc" id="L417">        recruitment.setActualOpeningDate(today);</span>
+<span class="fc" id="L420">    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);</span>
+<span class="fc" id="L421">    LocalDate today = AppTime.today();</span>
+<span class="fc bfc" id="L422" title="All 2 branches covered.">    if (status == ApplicationStatus.OPEN) {</span>
+<span class="fc bfc" id="L423" title="All 2 branches covered.">      if (recruitment.getActualOpeningDate() == null) {</span>
+<span class="fc" id="L424">        recruitment.setActualOpeningDate(today);</span>
       }
     } else {
-<span class="fc" id="L420">      recruitment.setActualClosingDate(today);</span>
+<span class="fc" id="L427">      recruitment.setActualClosingDate(today);</span>
     }
-<span class="fc" id="L422">    recruitment.setApplicationStatus(status);</span>
+<span class="fc" id="L429">    recruitment.setApplicationStatus(status);</span>
 
-<span class="fc" id="L424">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
-<span class="fc" id="L425">    return recruitment;</span>
+<span class="fc" id="L431">    recruitmentAuditService.saveAndRecordChanges(before, recruitment);</span>
+<span class="fc" id="L432">    return recruitment;</span>
   }
 
   @Operation(
@@ -435,20 +442,20 @@ import org.springframework.web.bind.annotation.RestController;
   @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
   @GetMapping(&quot;/applicationCounts&quot;)
   public Map&lt;Long, Long&gt; applicationCounts() {
-<span class="fc" id="L438">    Map&lt;Long, Long&gt; counts = new TreeMap&lt;&gt;();</span>
-<span class="fc" id="L439">    boolean developerModeOn = developerModeService.isOn();</span>
-<span class="fc bfc" id="L440" title="All 2 branches covered.">    for (Recruitment recruitment : recruitmentRepository.findAll()) {</span>
-<span class="fc" id="L441">      counts.put(</span>
-<span class="fc" id="L442">          recruitment.getId(),</span>
-<span class="fc" id="L443">          applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitment.getId()).stream()</span>
-<span class="fc" id="L444">              .filter(application -&gt; ApplicationVisibility.isReal(application, developerModeOn))</span>
+<span class="fc" id="L445">    Map&lt;Long, Long&gt; counts = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L446">    boolean developerModeOn = developerModeService.isOn();</span>
+<span class="fc bfc" id="L447" title="All 2 branches covered.">    for (Recruitment recruitment : recruitmentRepository.findAll()) {</span>
+<span class="fc" id="L448">      counts.put(</span>
+<span class="fc" id="L449">          recruitment.getId(),</span>
+<span class="fc" id="L450">          applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitment.getId()).stream()</span>
+<span class="fc" id="L451">              .filter(application -&gt; ApplicationVisibility.isReal(application, developerModeOn))</span>
               // One per applicant: a cancelled application and the new one that followed it
               // (issue #318) are one person's, not two.
-<span class="fc" id="L447">              .map(Application::getEmail)</span>
-<span class="fc" id="L448">              .distinct()</span>
-<span class="fc" id="L449">              .count());</span>
-<span class="fc" id="L450">    }</span>
-<span class="fc" id="L451">    return counts;</span>
+<span class="fc" id="L454">              .map(Application::getEmail)</span>
+<span class="fc" id="L455">              .distinct()</span>
+<span class="fc" id="L456">              .count());</span>
+<span class="fc" id="L457">    }</span>
+<span class="fc" id="L458">    return counts;</span>
   }
 
   @Operation(
@@ -459,13 +466,13 @@ import org.springframework.web.bind.annotation.RestController;
   @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
   @DeleteMapping(&quot;/delete&quot;)
   public Object deleteRecruitment(@Parameter(name = &quot;id&quot;) @RequestParam Long id) {
-<span class="fc" id="L462">    Recruitment recruitment =</span>
+<span class="fc" id="L469">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L464">            .findById(id)</span>
-<span class="fc" id="L465">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
+<span class="fc" id="L471">            .findById(id)</span>
+<span class="fc" id="L472">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, id));</span>
 
-<span class="fc" id="L467">    recruitmentAuditService.deleteAndRecord(recruitment);</span>
-<span class="fc" id="L468">    return genericMessage(&quot;Recruitment with id %s deleted&quot;.formatted(id));</span>
+<span class="fc" id="L474">    recruitmentAuditService.deleteAndRecord(recruitment);</span>
+<span class="fc" id="L475">    return genericMessage(&quot;Recruitment with id %s deleted&quot;.formatted(id));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

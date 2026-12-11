@@ -3,6 +3,7 @@
 import edu.ucsb.cs.taapply.entity.Recruitment;
 import edu.ucsb.cs.taapply.enums.RecruitmentType;
 import edu.ucsb.cs.taapply.repository.RecruitmentRepository;
+import edu.ucsb.cs.taapply.services.RecruitmentVisibility;
 import edu.ucsb.cs.taapply.services.SoftOffers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,32 +19,40 @@ import org.springframework.web.bind.annotation.RestController;
  * What the Hiring Staff role sees (issue #505): the ULA recruitments whose soft offers have been
  * released, each the subject of a Soft Offer Results page. Admins may read it too, since the
  * results page looks the recruitment up here whoever is looking.
+ *
+ * &lt;p&gt;A recruitment the admin has hidden is hidden from hiring staff as it is from students and
+ * instructors (issue #582): they do not get it here, and {@link AdminSoftOffersController} refuses
+ * them its results. An admin still gets it, marked hidden, for the results page; the Hiring Staff
+ * section of the home page goes by the mark and leaves it out, for an admin too.
  */
 @Tag(name = &quot;Hiring Staff recruitments&quot;)
 @RequestMapping(&quot;/api/hiringStaff&quot;)
 @RestController
-<span class="fc" id="L25">@Slf4j</span>
-<span class="fc" id="L26">public class HiringStaffRecruitmentsController extends ApiController {</span>
+<span class="fc" id="L31">@Slf4j</span>
+<span class="fc" id="L32">public class HiringStaffRecruitmentsController extends ApiController {</span>
 
   @Autowired RecruitmentRepository recruitmentRepository;
 
   /** Whether a recruitment has a Soft Offer Results page: a ULA one with soft offers released. */
   public static boolean hasSoftOfferResults(Recruitment r) {
-<span class="fc bfc" id="L32" title="All 4 branches covered.">    return r.getType() == RecruitmentType.ULA &amp;&amp; SoftOffers.isReleased(r);</span>
+<span class="fc bfc" id="L38" title="All 4 branches covered.">    return r.getType() == RecruitmentType.ULA &amp;&amp; SoftOffers.isReleased(r);</span>
   }
 
   @Operation(
       summary = &quot;The ULA recruitments with soft offers released, most recent quarter first&quot;,
       description =
           &quot;The recruitments that have a Soft Offer Results page (issue #487), for the Hiring Staff&quot;
-              + &quot; section of the home page. Hidden recruitments are included: hiding is from&quot;
-              + &quot; students and instructors, and hiring staff are neither.&quot;)
+              + &quot; section of the home page. A recruitment the admin has hidden is left out for&quot;
+              + &quot; hiring staff; an admin gets it, marked hidden, because the Soft Offer Results&quot;
+              + &quot; page looks the recruitment up here.&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_HIRING_STAFF')&quot;)
   @GetMapping(&quot;/recruitments&quot;)
   public List&lt;Recruitment&gt; recruitments() {
-<span class="fc" id="L44">    return recruitmentRepository.findAllByOrderByQuarterDescTypeAsc().stream()</span>
-<span class="fc" id="L45">        .filter(HiringStaffRecruitmentsController::hasSoftOfferResults)</span>
-<span class="fc" id="L46">        .toList();</span>
+<span class="fc" id="L51">    boolean admin = isAdmin();</span>
+<span class="fc" id="L52">    return recruitmentRepository.findAllByOrderByQuarterDescTypeAsc().stream()</span>
+<span class="fc" id="L53">        .filter(HiringStaffRecruitmentsController::hasSoftOfferResults)</span>
+<span class="fc" id="L54">        .filter(r -&gt; RecruitmentVisibility.visibleTo(r, admin))</span>
+<span class="fc" id="L55">        .toList();</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
