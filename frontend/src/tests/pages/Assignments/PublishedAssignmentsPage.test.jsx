@@ -673,7 +673,7 @@ describe("PublishedAssignmentsPage tests", () => {
 
   // ---- issue #581: the course column ----
 
-  test("the column that names the course has the 100px class, in each layout, and no other column does", async () => {
+  test("the column that names the course has the set-width class, in each layout, and no other column does", async () => {
     const header = (col) =>
       screen.getByTestId(`PublishedAssignmentsPage-table-header-c${col}`);
     const cell = (row, col) =>

@@ -329,15 +329,16 @@ body {
 }
 
 /* The column that names the course on the read-only assignments page,
-   /recruitments/:id/assignments (issue #581): 100px wide, like a lecture column above, and with
-   the same reduced horizontal padding, so that a course number such as "CMPSC 156" fits on one
-   line. One too long for that ("CMPSC 130A") wraps after the subject area. */
+   /recruitments/:id/assignments (issue #581): a set 180px, rather than a share of the page's width
+   that grows and shrinks with the other columns. That is room for the longest course number
+   ("CMPSC 190DD") on one line. The horizontal padding is 12px, not the table's 16px (above), so
+   that the heading "Course assignment", 150px of bold text, fits on one line as well. */
 .table .assignments-course-column {
-  width: 100px;
-  min-width: 100px;
-  max-width: 100px;
-  padding-left: 3px;
-  padding-right: 3px;
+  width: 180px;
+  min-width: 180px;
+  max-width: 180px;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 /* The lecture cell of the row's tentative assignment (CourseRankCell): a thick black outline. */

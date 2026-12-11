@@ -50,8 +50,8 @@ export const COURSE_COLUMN_HEADERS: readonly string[] = [
 ];
 
 /**
- * The class of that column's heading and cells (issue #581), defined in index.css: 100px wide,
- * rather than a share of the page's width several times the size of a course number.
+ * The class of that column's heading and cells (issue #581), defined in index.css: a set 180px,
+ * rather than a share of the page's width that depends on what the other columns hold.
  */
 export const COURSE_COLUMN_CLASS = "assignments-course-column";
 

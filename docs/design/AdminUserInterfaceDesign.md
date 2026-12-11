@@ -133,10 +133,11 @@ heading that named the type is removed. Both main layouts open in course order (
 section, enrollment code): one row per course always was, and one row per TA/ULA, formerly by
 last name, now is too, the people of a course by last name; the CSV of each layout is the same
 table, so it has the same order. The first-time ULA layout stays in name order. The column that
-names the course ("Course", or "Course assignment") is 100px wide, with the 3px horizontal padding
-of the admin Assignments page's 100px lecture columns (class `assignments-course-column` in
-`index.css`); a course number too long for that, such as "CMPSC 130A", wraps after the subject
-area.
+names the course ("Course", or "Course assignment") is a set 180px wide (class
+`assignments-course-column` in `index.css`), room for the longest course number on one line, in
+place of a share of the page's width that depended on the other columns; its horizontal padding
+is 12px so that the heading "Course assignment" fits on one line too. (It was first asked for at
+100px, which with the table's padding wrapped even "CMPSC 8" onto two lines.)
 
 The hiring target is never null (it is a divisor in the budget and ratio figures), so the diagram
 always shows `Hiring Target: n`. It starts at 1, or, since issue #384, at the target of the same
