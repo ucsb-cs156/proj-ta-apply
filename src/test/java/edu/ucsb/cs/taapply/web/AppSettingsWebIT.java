@@ -245,7 +245,8 @@ public class AppSettingsWebIT extends WebTestCase {
     assertThat(page.getByTestId("PublishedAssignmentsPage-instructor-notice").locator("h2"))
         .hasText("Hold on");
     goTo("/recruitments/" + ulaReleased.getId() + "/assignments");
-    assertThat(page.getByTestId("PublishedAssignmentsPage-type")).containsText("ULA recruitment");
+    assertThat(page.getByTestId("PublishedAssignmentsPage-heading"))
+        .hasText("Tentative ULA Assignments for F26");
     assertThat(page.getByTestId("PublishedAssignmentsPage-instructor-notice")).not().isVisible();
   }
 

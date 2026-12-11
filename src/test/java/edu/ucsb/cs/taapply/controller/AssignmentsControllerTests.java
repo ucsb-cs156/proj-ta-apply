@@ -46,6 +46,7 @@ public class AssignmentsControllerTests extends ControllerTestCase {
       new Table(
           7L,
           RecruitmentType.TA,
+          "20264",
           "course",
           List.of("Course", "Instructor", "Instructor email", "TA"),
           List.of(
@@ -59,6 +60,7 @@ public class AssignmentsControllerTests extends ControllerTestCase {
       new Table(
           7L,
           RecruitmentType.TA,
+          "20264",
           "course",
           List.of("Course", "Instructor", "Instructor email", "TA"),
           List.of(

@@ -240,6 +240,44 @@ public class InstructorRecruitmentsControllerTests extends ControllerTestCase {
     assertEquals(120, shown.get("enrollmentEstimate").asInt());
   }
 
+  /**
+   * Issue #581: whether the hiring decisions are released reaches the instructor's home page, which
+   * offers View TA Assignments on it; a recruitment whose stored value is null counts as not
+   * released.
+   */
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void the_cards_are_told_whether_the_assignments_are_published() throws Exception {
+    instructorWithCatalogName("CONRAD P");
+    RecruitmentCourse inPublished = row(1L, 11L, "CMPSC   156", "0100", false);
+    RecruitmentCourse inUnpublished = row(2L, 12L, "CMPSC   156", "0100", false);
+    RecruitmentCourse inNeverSet = row(3L, 13L, "CMPSC   156", "0100", false);
+    when(recruitmentCourseRepository.findByInstructor("CONRAD P"))
+        .thenReturn(List.of(inPublished, inUnpublished, inNeverSet));
+    Recruitment published = recruitment(11L, "20271", RecruitmentType.TA);
+    published.setAssignmentsPublished(true);
+    Recruitment unpublished = recruitment(12L, "20264", RecruitmentType.TA);
+    unpublished.setAssignmentsPublished(false);
+    Recruitment neverSet = recruitment(13L, "20262", RecruitmentType.TA);
+    neverSet.setAssignmentsPublished(null);
+    when(recruitmentRepository.findAllById(Set.of(11L, 12L, 13L)))
+        .thenReturn(List.of(published, unpublished, neverSet));
+
+    MvcResult response = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+
+    JsonNode json = mapper.readTree(response.getResponse().getContentAsString());
+    assertEquals(3, json.size());
+    assertEquals(11L, json.get(0).get("id").asLong());
+    assertTrue(json.get(0).get("assignmentsPublished").isBoolean());
+    assertTrue(json.get(0).get("assignmentsPublished").asBoolean());
+    assertEquals(12L, json.get(1).get("id").asLong());
+    assertTrue(json.get(1).get("assignmentsPublished").isBoolean());
+    assertFalse(json.get(1).get("assignmentsPublished").asBoolean());
+    assertEquals(13L, json.get(2).get("id").asLong());
+    assertTrue(json.get(2).get("assignmentsPublished").isBoolean());
+    assertFalse(json.get(2).get("assignmentsPublished").asBoolean());
+  }
+
   /** The record carries every field the recruitment cards show. */
   @Test
   public void the_record_copies_the_recruitment_fields() {
@@ -279,6 +317,8 @@ public class InstructorRecruitmentsControllerTests extends ControllerTestCase {
     assertEquals(List.of(course), ir.courses());
     // Issue #364: OWN_COURSES means released.
     assertTrue(ir.allocationsReleased());
+    // Issue #581: never published, so the stored value is the builder's default.
+    assertFalse(ir.assignmentsPublished());
     assertEquals(
         new InstructorRecruitment(
             3L,
@@ -294,7 +334,8 @@ public class InstructorRecruitmentsControllerTests extends ControllerTestCase {
             LocalDate.of(2026, 4, 20),
             List.of(course),
             null,
-            true),
+            true,
+            false),
         ir);
   }
 

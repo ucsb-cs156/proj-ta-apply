@@ -118,6 +118,27 @@ recruitment's students are told outside the app, so its notice stays for as long
 assignments are published. A "students notified" step that would take the TA notice down is a
 possible follow-up.
 
+**The assignments page and how instructors reach it (issue #581).** Until this issue the
+instructor home page never offered the page: `GET /api/instructor/recruitments` did not send
+`assignmentsPublished`, so the badge and button of issue #180 showed only in frontend tests whose
+fixtures set it. The endpoint now sends it, and once a recruitment's hiring decisions are released
+the top row of its quarter's card on the instructor home page has a **View TA Assignments** or
+**View ULA Assignments** button to `/recruitments/:id/assignments` (`assignmentsLinks` in
+`frontend/src/main/utils/instructorQuarters.ts`); the Assignments button inside each course's TA
+or ULA card is gone, and the Assignments Published badge there stays. The page itself is headed
+**Tentative {TA/ULA} Assignments for {QXX}** from the `type` and `quarter` that
+`GET /api/assignments` sends with the table (`assignmentsHeading`; plain "Assignments" until a
+table has arrived, and for an instructor refused before publishing), and the line under the
+heading that named the type is removed. Both main layouts open in course order (course id,
+section, enrollment code): one row per course always was, and one row per TA/ULA, formerly by
+last name, now is too, the people of a course by last name; the CSV of each layout is the same
+table, so it has the same order. The first-time ULA layout stays in name order. The column that
+names the course ("Course", or "Course assignment") is a set 180px wide (class
+`assignments-course-column` in `index.css`), room for the longest course number on one line, in
+place of a share of the page's width that depended on the other columns; its horizontal padding
+is 12px so that the heading "Course assignment" fits on one line too. (It was first asked for at
+100px, which with the table's padding wrapped even "CMPSC 8" onto two lines.)
+
 The hiring target is never null (it is a divisor in the budget and ratio figures), so the diagram
 always shows `Hiring Target: n`. It starts at 1, or, since issue #384, at the target of the same
 type's recruitment in the most recent earlier quarter when there is one (see "The budget of a new

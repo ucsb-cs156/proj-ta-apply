@@ -188,15 +188,19 @@ export default function HelpInstructorsPage(): React.JSX.Element {
           someone you expected to see.
         </p>
         <p data-testid="HelpInstructorsPage-assignments">
-          When the admins have settled who is hired, the recruitment&apos;s TA
-          or ULA card, in each of your courses, gains an{" "}
-          <strong>Assignments Published</strong> badge and an{" "}
-          <strong>Assignments</strong> button. The page it opens is read-only
-          and covers every course in the recruitment, not just yours: choose{" "}
-          <strong>One Row per course</strong> to see each course with its
+          When the admins have settled who is hired, the top row of that
+          quarter&apos;s card gains a <strong>View TA Assignments</strong>{" "}
+          button (<strong>View ULA Assignments</strong> for the quarter&apos;s
+          ULA recruitment), and the recruitment&apos;s TA or ULA card, in each
+          of your courses, an <strong>Assignments Published</strong> badge. The
+          page the button opens is headed with the recruitment&apos;s type and
+          quarter, for example <em>Tentative TA Assignments for W27</em>. It is
+          read-only and covers every course in the recruitment, not just yours:
+          choose <strong>One Row per course</strong> to see each course with its
           instructor and the TAs (or ULAs) assigned to it, or{" "}
           <strong>One Row per TA/ULA</strong> to see each person with their
-          course. ULA recruitments also have a{" "}
+          course. Both open in course order; click a column heading to sort by
+          that column instead. ULA recruitments also have a{" "}
           <strong>One Row per first time ULA</strong> view; the other ULA view
           shows each person&apos;s previous ULA quarter count. You can copy
           instructor or student emails from the current view or save it as a CSV

@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
 import { vi } from "vitest";
@@ -40,10 +40,39 @@ function renderPage(recruitmentId = 1) {
   );
 }
 
+/** The page with a link to another recruitment's, which reuses the mounted page (issue #581). */
+function renderPageWithLinkTo(other) {
+  return render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter initialEntries={["/recruitments/1/assignments"]}>
+        <Link to={`/recruitments/${other}/assignments`}>Other recruitment</Link>
+        <Routes>
+          <Route
+            path="/recruitments/:recruitmentId/assignments"
+            element={<PublishedAssignmentsPage />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 const gets = () =>
   axiosMock.history.get
     .filter((r) => r.url === "/api/assignments")
     .map((r) => r.params);
+
+// Issue #581: the heading names the recruitment; both fixtures are W27's.
+const TA_HEADING = "Tentative TA Assignments for W27";
+const ULA_HEADING = "Tentative ULA Assignments for W27";
+const heading = () => screen.getByTestId("PublishedAssignmentsPage-heading");
+/** Resolves once the table has loaded: only then does the heading name the recruitment. */
+const loaded = (name = TA_HEADING) =>
+  screen.findByRole("heading", { level: 1, name });
 
 const cellText = (row, col) =>
   screen.getByTestId(
@@ -91,14 +120,17 @@ describe("PublishedAssignmentsPage tests", () => {
   test("opens on one row per course, with the headers and rows the backend sent", async () => {
     renderPage(1);
 
+    // Issue #581: the heading names the type and quarter, and the line that said the type is gone.
+    expect(await loaded()).toBe(heading());
+    expect(heading().tagName).toBe("H1");
+    expect(heading()).toHaveTextContent(/^Tentative TA Assignments for W27$/);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Assignments" }),
-    ).toBeInTheDocument();
+      screen.queryByTestId("PublishedAssignmentsPage-type"),
+    ).not.toBeInTheDocument();
     expect(
-      await screen.findByTestId("PublishedAssignmentsPage-type"),
-    ).toHaveTextContent(
-      "TA recruitment: who has been assigned to each course.",
-    );
+      screen.getByTestId("PublishedAssignmentsPage").textContent,
+    ).not.toMatch(/who has been assigned|TA recruitment/);
 
     const course = screen.getByLabelText("One Row per course");
     const student = screen.getByLabelText("One Row per TA/ULA");
@@ -187,9 +219,7 @@ describe("PublishedAssignmentsPage tests", () => {
 
   test("a ULA recruitment has the previous-quarter count and first-time-only view", async () => {
     renderPage(2);
-    expect(
-      await screen.findByTestId("PublishedAssignmentsPage-type"),
-    ).toHaveTextContent("ULA recruitment");
+    expect(await loaded(ULA_HEADING)).toBe(heading());
     await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 1A"));
     expect(
       screen
@@ -237,7 +267,7 @@ describe("PublishedAssignmentsPage tests", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     renderPage(1);
-    await screen.findByTestId("PublishedAssignmentsPage-type");
+    await loaded();
 
     await userEvent.click(
       screen.getByTestId("PublishedAssignmentsPage-copy-instructor-emails"),
@@ -299,9 +329,9 @@ describe("PublishedAssignmentsPage tests", () => {
   test("before the answer arrives the table is empty and nothing is said about the type", () => {
     renderPage(1);
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Assignments" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Assignments" })).toBe(
+      heading(),
+    );
     expect(
       screen.queryByTestId("PublishedAssignmentsPage-type"),
     ).not.toBeInTheDocument();
@@ -330,6 +360,8 @@ describe("PublishedAssignmentsPage tests", () => {
 
     const alert = await screen.findByTestId("PublishedAssignmentsPage-error");
     expect(alert).toHaveTextContent("Assignments not published yet");
+    // Issue #581: nothing has said which recruitment this is, so the heading is the plain one.
+    expect(heading()).toHaveTextContent(/^Assignments$/);
     expect(
       screen.queryByTestId("PublishedAssignmentsPage-unpublished"),
     ).not.toBeInTheDocument();
@@ -368,8 +400,12 @@ describe("PublishedAssignmentsPage tests", () => {
     expect(note).toHaveClass("fw-bold", "text-danger");
     expect(
       note.compareDocumentPosition(
-        screen.getByTestId("PublishedAssignmentsPage-type"),
+        screen.getByTestId("PublishedAssignmentsPage-layout"),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      heading().compareDocumentPosition(note) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // The table itself is there, as are the downloads, and nothing is said about an error.
     await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 8"));
@@ -397,14 +433,14 @@ describe("PublishedAssignmentsPage tests", () => {
         published: undefined,
       });
     renderPage();
-    await screen.findByTestId("PublishedAssignmentsPage-type");
+    await loaded();
 
     expect(
       screen.queryByTestId("PublishedAssignmentsPage-unpublished"),
     ).not.toBeInTheDocument();
   });
 
-  test("a tentative table carries the note above the type line", async () => {
+  test("a tentative table carries the note between the heading and the layout choice", async () => {
     axiosMock
       .onGet("/api/assignments", {
         params: { recruitmentId: "1", layout: "course" },
@@ -421,14 +457,18 @@ describe("PublishedAssignmentsPage tests", () => {
     expect(note).toHaveClass("fw-bold");
     expect(
       note.compareDocumentPosition(
-        screen.getByTestId("PublishedAssignmentsPage-type"),
+        screen.getByTestId("PublishedAssignmentsPage-layout"),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      heading().compareDocumentPosition(note) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
   test("a table that is not tentative has no note, and nothing says Final", async () => {
     renderPage();
-    await screen.findByTestId("PublishedAssignmentsPage-type");
+    await loaded();
 
     expect(
       screen.queryByTestId("PublishedAssignmentsPage-tentative"),
@@ -465,10 +505,10 @@ describe("PublishedAssignmentsPage tests", () => {
       "tentative placements",
     );
     expect(notice.textContent).not.toContain("*");
-    // Under the heading, above the Tentative note and the type line.
+    // Under the heading, above the Tentative note.
     expect(
       screen
-        .getByRole("heading", { level: 1, name: "Assignments" })
+        .getByRole("heading", { level: 1, name: TA_HEADING })
         .compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
@@ -514,7 +554,7 @@ describe("PublishedAssignmentsPage tests", () => {
         instructorNotice: "   ",
       });
     renderPage();
-    await screen.findByTestId("PublishedAssignmentsPage-type");
+    await loaded();
 
     expect(
       screen.queryByTestId("PublishedAssignmentsPage-instructor-notice"),
@@ -528,5 +568,141 @@ describe("PublishedAssignmentsPage tests", () => {
     expect(
       screen.queryByTestId("PublishedAssignmentsPage-instructor-notice"),
     ).not.toBeInTheDocument();
+  });
+
+  // ---- issue #581: the heading ----
+
+  test("the heading keeps the recruitment's name while another layout loads", async () => {
+    // The other layout never answers, so the table stays null for as long as the test looks.
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "student" },
+      })
+      .reply(() => new Promise(() => {}));
+    renderPage(1);
+    await loaded();
+    await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 8"));
+
+    await userEvent.click(screen.getByLabelText("One Row per TA/ULA"));
+
+    await waitFor(() => expect(gets()).toHaveLength(2));
+    await waitFor(() =>
+      expect(
+        screen
+          .getByTestId("PublishedAssignmentsPage-table")
+          .querySelectorAll("tbody tr"),
+      ).toHaveLength(0),
+    );
+    expect(heading()).toHaveTextContent(/^Tentative TA Assignments for W27$/);
+  });
+
+  test("the heading keeps the recruitment's name when another layout is refused", async () => {
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "student" },
+      })
+      .reply(500, { message: "Something broke" });
+    renderPage(1);
+    await loaded();
+
+    await userEvent.click(screen.getByLabelText("One Row per TA/ULA"));
+
+    await screen.findByTestId("PublishedAssignmentsPage-error");
+    expect(heading()).toHaveTextContent(/^Tentative TA Assignments for W27$/);
+  });
+
+  test("the heading follows the table's own type and quarter", async () => {
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "course" },
+      })
+      .reply(200, {
+        ...publishedAssignmentsFixtures.taByCourse,
+        type: "ULA",
+        quarter: "20264",
+      });
+    renderPage(1);
+
+    expect(
+      await loaded("Tentative ULA Assignments for F26"),
+    ).toBeInTheDocument();
+  });
+
+  test("a table that does not say its quarter gets the plain heading", async () => {
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "1", layout: "course" },
+      })
+      .reply(200, {
+        ...publishedAssignmentsFixtures.taByCourse,
+        quarter: undefined,
+      });
+    renderPage(1);
+    await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 8"));
+
+    expect(heading()).toHaveTextContent(/^Assignments$/);
+  });
+
+  test("the heading of one recruitment is not carried over to another that is refused", async () => {
+    axiosMock
+      .onGet("/api/assignments", {
+        params: { recruitmentId: "3", layout: "course" },
+      })
+      .reply(400, {
+        type: "IllegalArgumentException",
+        message: "Assignments not published yet",
+      });
+    renderPageWithLinkTo(3);
+    await loaded();
+
+    await userEvent.click(screen.getByText("Other recruitment"));
+
+    await screen.findByTestId("PublishedAssignmentsPage-error");
+    expect(heading()).toHaveTextContent(/^Assignments$/);
+  });
+
+  test("the heading changes with the recruitment the page is showing", async () => {
+    renderPageWithLinkTo(2);
+    await loaded();
+
+    await userEvent.click(screen.getByText("Other recruitment"));
+
+    expect(await loaded(ULA_HEADING)).toBe(heading());
+    await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 1A"));
+  });
+
+  // ---- issue #581: the course column ----
+
+  test("the column that names the course has the set-width class, in each layout, and no other column does", async () => {
+    const header = (col) =>
+      screen.getByTestId(`PublishedAssignmentsPage-table-header-c${col}`);
+    const cell = (row, col) =>
+      screen.getByTestId(
+        `PublishedAssignmentsPage-table-cell-row-${row}-col-c${col}`,
+      );
+    renderPage(1);
+    await waitFor(() => expect(cellText(0, 0)).toBe("CMPSC 8"));
+
+    // One row per course: "Course" is the first column.
+    expect(header(0)).toHaveTextContent("Course");
+    expect(header(0)).toHaveClass("assignments-course-column");
+    expect(cell(0, 0)).toHaveClass("assignments-course-column");
+    expect(cell(2, 0)).toHaveClass("assignments-course-column");
+    for (const col of [1, 2, 3, 4]) {
+      expect(header(col)).not.toHaveClass("assignments-course-column");
+      expect(cell(0, col)).not.toHaveClass("assignments-course-column");
+    }
+
+    // One row per TA/ULA: "Course assignment" is the fourth, and "Course instructor" is not it.
+    await userEvent.click(screen.getByLabelText("One Row per TA/ULA"));
+    await waitFor(() => expect(cellText(0, 0)).toBe("Grace"));
+    expect(header(3)).toHaveTextContent("Course assignment");
+    expect(header(3)).toHaveClass("assignments-course-column");
+    expect(cell(0, 3)).toHaveClass("assignments-course-column");
+    expect(header(4)).toHaveTextContent("Course instructor");
+    for (const col of [0, 1, 2, 4, 5]) {
+      expect(header(col)).not.toHaveClass("assignments-course-column");
+      expect(cell(0, col)).not.toHaveClass("assignments-course-column");
+    }
   });
 });

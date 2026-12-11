@@ -2,6 +2,7 @@ package edu.ucsb.cs.taapply.web;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import edu.ucsb.cs.taapply.WebTestCase;
@@ -21,6 +22,7 @@ import edu.ucsb.cs.taapply.repository.InstructorRepository;
 import edu.ucsb.cs.taapply.testconfig.IntegrationConfig;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -96,6 +98,82 @@ public class HomePageWebIT extends WebTestCase {
         .containsText("No recruitment includes a course you are listed as teaching.");
     assertThat(page.getByTestId("HomePageLoggedIn-student")).isVisible();
     assertThat(page.getByTestId("HomePageLoggedIn-admin")).not().isVisible();
+  }
+
+  /**
+   * Issue #581: once the hiring decisions of a quarter's TA recruitment are released, the top row
+   * of that quarter's card on the instructor's home page has a View TA Assignments button, which
+   * opens the read-only assignments page, headed with the type and the quarter. A quarter whose
+   * hiring decisions are not released has no such button.
+   */
+  @Test
+  public void an_instructor_gets_view_ta_assignments_once_hiring_decisions_are_released()
+      throws Exception {
+    Recruitment released =
+        recruitmentRepository.save(
+            Recruitment.builder()
+                .quarter("20271")
+                .type(RecruitmentType.TA)
+                .applicationStatus(ApplicationStatus.CLOSED)
+                .reviewStatus("Closed")
+                .tentativeOpeningDate(LocalDate.of(2026, 10, 5))
+                .primaryConsiderationDate(LocalDate.of(2026, 10, 20))
+                .assignmentsPublished(true)
+                .assignmentsPublishedAt(LocalDateTime.of(2026, 12, 1, 9, 0))
+                .build());
+    Recruitment notReleased =
+        recruitmentRepository.save(
+            Recruitment.builder()
+                .quarter("20264")
+                .type(RecruitmentType.TA)
+                .applicationStatus(ApplicationStatus.CLOSED)
+                .reviewStatus("Closed")
+                .tentativeOpeningDate(LocalDate.of(2026, 7, 5))
+                .primaryConsiderationDate(LocalDate.of(2026, 7, 20))
+                .build());
+    for (Recruitment recruitment : java.util.List.of(released, notReleased)) {
+      recruitmentCourseRepository.save(
+          RecruitmentCourse.builder()
+              .recruitmentId(recruitment.getId())
+              .courseId("CMPSC   156")
+              .enrollCode("0749" + recruitment.getId())
+              .section("0100")
+              .title("ADV APP PROGRAM")
+              .instructor("CONRAD P")
+              .build());
+    }
+    catalogNameRepository.save(CatalogName.builder().name("CONRAD P").build());
+
+    setupInstructorUser();
+    instructors.save(
+        Instructor.builder().email("instructor@ucsb.edu").catalogName("CONRAD P").build());
+    reloadPage(page);
+
+    // W27: the button is in the quarter card's own top row, after the quarter.
+    String w27 = "HomePageLoggedIn-instructor-recruitments-quarter-20271";
+    Locator button = page.getByTestId(w27 + "-view-TA-assignments");
+    assertThat(button).hasText("View TA Assignments");
+    assertThat(button).hasAttribute("href", "/recruitments/" + released.getId() + "/assignments");
+    assertThat(
+            page.getByTestId(w27 + "-card")
+                .locator(":scope > .card-header")
+                .getByRole(AriaRole.LINK))
+        .hasText(new String[] {"View TA Assignments"});
+    assertThat(page.getByTestId(w27 + "-quarter")).hasText("W27");
+    // F26: hiring decisions not released, so its top row is the quarter alone.
+    String f26 = "HomePageLoggedIn-instructor-recruitments-quarter-20264";
+    assertThat(page.getByTestId(f26 + "-card").locator(":scope > .card-header")).hasText("F26");
+    assertThat(page.getByTestId(f26 + "-view-TA-assignments")).hasCount(0);
+
+    button.click();
+    assertThat(page.getByTestId("PublishedAssignmentsPage-heading"))
+        .hasText("Tentative TA Assignments for W27");
+    org.junit.jupiter.api.Assertions.assertTrue(
+        page.url().endsWith("/recruitments/" + released.getId() + "/assignments"), page.url());
+    // The line that used to say the type under the heading is gone, and the table is served.
+    assertThat(page.getByTestId("PublishedAssignmentsPage-type")).hasCount(0);
+    assertThat(page.getByTestId("PublishedAssignmentsPage-table")).isVisible();
+    assertThat(page.getByTestId("PublishedAssignmentsPage-error")).hasCount(0);
   }
 
   /**

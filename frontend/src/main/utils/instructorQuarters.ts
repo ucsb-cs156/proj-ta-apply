@@ -11,7 +11,8 @@ export const NOT_OPEN_NOTE =
  * A recruitment as /api/instructor/recruitments returns it: with the instructor's courses in it,
  * and, once the admin has released hiring targets (issue #224), each course's figures keyed by
  * course id; null or absent while withheld. `allocationsReleased` (issue #364) says outright
- * whether the admin has released this recruitment's allocations to faculty.
+ * whether the admin has released this recruitment's allocations to faculty, and
+ * `assignmentsPublished` (issue #581) whether the hiring decisions have been released to them.
  */
 export type InstructorRecruitment = Recruitment & {
   courses: RecruitmentCourse[];
@@ -52,6 +53,35 @@ export type InstructorQuarter = {
   ula?: InstructorRecruitment;
   courses: QuarterCourse[];
 };
+
+/** A View Assignments button in the top row of a quarter's card (issue #581). */
+export type AssignmentsLink = {
+  type: "TA" | "ULA";
+  label: string;
+  to: string;
+};
+
+/**
+ * The View Assignments buttons in the top row of a quarter's card (issue #581): one for each of
+ * the quarter's recruitments whose hiring decisions the admin has released to faculty, TA before
+ * ULA, labelled "View TA Assignments" or "View ULA Assignments" and linking to the read-only
+ * assignments page of that recruitment. None until then, since the page would only say the
+ * assignments are not published yet.
+ */
+export const assignmentsLinks = (
+  quarter: InstructorQuarter,
+): AssignmentsLink[] =>
+  [quarter.ta, quarter.ula].flatMap((recruitment) =>
+    recruitment?.assignmentsPublished === true
+      ? [
+          {
+            type: recruitment.type,
+            label: `View ${recruitment.type} Assignments`,
+            to: `/recruitments/${recruitment.id}/assignments`,
+          },
+        ]
+      : [],
+  );
 
 /** Whether the admin has released this recruitment's allocations to faculty. */
 export const isReleased = (recruitment: InstructorRecruitment): boolean =>
