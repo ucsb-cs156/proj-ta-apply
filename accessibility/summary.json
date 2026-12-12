@@ -1,0 +1,27 @@
+{
+  "total": 473,
+  "passes": 447,
+  "notChecked": 0,
+  "rules": [
+    {
+      "code": "aria-prohibited-attr",
+      "help": "Elements must only use permitted ARIA attributes",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/aria-prohibited-attr?application=axeAPI",
+      "criteria": [
+        "4.1.2"
+      ],
+      "elements": 136,
+      "stories": 26
+    },
+    {
+      "code": "nested-interactive",
+      "help": "Interactive controls must not be nested",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.13/nested-interactive?application=axeAPI",
+      "criteria": [
+        "4.1.2"
+      ],
+      "elements": 29,
+      "stories": 26
+    }
+  ]
+}
