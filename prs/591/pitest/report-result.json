@@ -3,4 +3,4 @@ report_result: passed
 report_written: true
 report_score: 100
 ---
-{"result": "passed", "report_written": true, "score": 100, "commit": "64f697caa81faefc6c6644f512a1cd00fa2588e9", "run": "https://github.com/ucsb-cs156/proj-ta-apply/actions/runs/48917778313"}
+{"result": "passed", "report_written": true, "score": 100, "commit": "2d513295a999b4adc17ba1eaa5ee0f8819edf8ed", "run": "https://github.com/ucsb-cs156/proj-ta-apply/actions/runs/48917778313"}
