@@ -42,7 +42,7 @@ public class ApplicantRecruitmentDtoTests {
     assertFalse(dto.hidden());
   }
 
-  /** Issue #503: the flag is carried so an admin's own upcoming row can be marked Hidden. */
+  /** The flag is carried so an admin's own Student section can leave the row out (issue #582). */
   @Test
   public void hidden_is_true_only_when_the_admin_hid_the_recruitment() {
     assertTrue(ApplicantRecruitmentDto.from(w26Ula().hidden(true).build()).hidden());

@@ -716,8 +716,9 @@ public class ApplicantRecruitmentsControllerTests extends ControllerTestCase {
   }
 
   /**
-   * An admin sees the hidden recruitment among the applicable ones (their own student section shows
-   * it, marked by the admin card). It is not "open", though: a hidden recruitment accepts no
+   * An admin gets the hidden recruitment among the applicable ones, marked hidden: the pages that
+   * show one application need it, and the home page goes by the mark to leave it out of the admin's
+   * own Student section (issue #582). It is not "open", though: a hidden recruitment accepts no
    * applications from anyone.
    */
   @WithMockUser(roles = {"USER", "ADMIN"})
@@ -728,7 +729,7 @@ public class ApplicantRecruitmentsControllerTests extends ControllerTestCase {
         .thenReturn(List.of(hidden, OPEN_TA));
 
     assertEquals(applicantJson(List.of(hidden, OPEN_TA)), getJson("/api/recruitments/applicable"));
-    // Issue #503: the flag is in the DTO, so the admin's Upcoming Recruitments table can mark it.
+    // The flag is in the DTO, so the admin's own Student section can leave it out (issue #582).
     assertTrue(getJson("/api/recruitments/applicable").contains("\"hidden\":true"));
     assertTrue(getJson("/api/recruitments/applicable").contains("\"hidden\":false"));
     assertEquals(applicantJson(List.of(OPEN_TA)), getJson("/api/recruitments/open"));

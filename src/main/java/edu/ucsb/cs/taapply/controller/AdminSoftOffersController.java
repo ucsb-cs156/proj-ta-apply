@@ -3,9 +3,12 @@ package edu.ucsb.cs.taapply.controller;
 import edu.ucsb.cs.taapply.entity.Recruitment;
 import edu.ucsb.cs.taapply.enums.HiringField;
 import edu.ucsb.cs.taapply.errors.EntityNotFoundException;
+import edu.ucsb.cs.taapply.errors.ForbiddenException;
 import edu.ucsb.cs.taapply.models.HiringRecordDto;
+import edu.ucsb.cs.taapply.repository.ApplicationRepository;
 import edu.ucsb.cs.taapply.repository.RecruitmentRepository;
 import edu.ucsb.cs.taapply.services.HiringRecordsService;
+import edu.ucsb.cs.taapply.services.RecruitmentVisibility;
 import edu.ucsb.cs.taapply.services.SoftOffersService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,6 +30,10 @@ import org.springframework.web.bind.annotation.RestController;
  * The admin's Soft Offer Results (issue #487): the assigned ULAs with their answers, the same table
  * as a CSV, and the staff's hiring-tracking fields of each row (issue #509). For admins and hiring
  * staff (issue #505), never instructors or students: the answers carry the applicants' comments.
+ *
+ * <p>While the admin has hidden a recruitment it is the admin's alone (issue #582): hiring staff
+ * are refused its results, its CSV and changes to its rows, with the refusal students and
+ * instructors get for a hidden recruitment's pages.
  */
 @Tag(name = "Soft Offers (admin)")
 @RequestMapping("/api/admin/softOffers")
@@ -35,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminSoftOffersController extends ApiController {
 
   @Autowired RecruitmentRepository recruitmentRepository;
+  @Autowired ApplicationRepository applicationRepository;
   @Autowired SoftOffersService softOffersService;
   @Autowired HiringRecordsService hiringRecordsService;
 
@@ -44,7 +52,8 @@ public class AdminSoftOffersController extends ApiController {
           "One row per assigned ULA (the one-row-per-ULA layout's columns, then Offer Status,"
               + " Offer Response Date/Time and Comments), the counts, and a second table of answers"
               + " from applicants no longer assigned. 404 for an unknown recruitment; 400 unless it"
-              + " is a ULA one with soft offers released.")
+              + " is a ULA one with soft offers released; 403 for hiring staff while the admin has"
+              + " hidden the recruitment.")
   @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_HIRING_STAFF')")
   @GetMapping("")
   public SoftOffersService.Results results(
@@ -75,19 +84,35 @@ public class AdminSoftOffersController extends ApiController {
               + " server's time, unless already stamped) or false (cleared); NEW_HIRE_FORM takes"
               + " DONE, NOT_NEEDED or blank (stamped when set or changed); FUNDING_SOURCE and"
               + " STAFF_COMMENTS take text, blank for none. Returns the saved record. 404 for an"
-              + " unknown application; 400 for a value the field does not take.")
+              + " unknown application; 400 for a value the field does not take; 403 for hiring"
+              + " staff while the admin has hidden the application's recruitment.")
   @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_HIRING_STAFF')")
   @PutMapping("/hiring")
   public HiringRecordDto hiring(
       @Parameter(name = "applicationId") @RequestParam Long applicationId,
       @Parameter(name = "field") @RequestParam HiringField field,
       @Parameter(name = "value") @RequestParam(required = false) String value) {
+    // An application that does not exist is left to the service, which answers 404.
+    applicationRepository
+        .findById(applicationId)
+        .flatMap(application -> recruitmentRepository.findById(application.getRecruitmentId()))
+        .ifPresent(this::refuseIfHiddenFromCaller);
     return HiringRecordDto.of(hiringRecordsService.update(applicationId, field, value));
   }
 
   private Recruitment recruitmentOf(Long recruitmentId) {
-    return recruitmentRepository
-        .findById(recruitmentId)
-        .orElseThrow(() -> new EntityNotFoundException(Recruitment.class, recruitmentId));
+    Recruitment recruitment =
+        recruitmentRepository
+            .findById(recruitmentId)
+            .orElseThrow(() -> new EntityNotFoundException(Recruitment.class, recruitmentId));
+    refuseIfHiddenFromCaller(recruitment);
+    return recruitment;
+  }
+
+  /** A hidden recruitment (issue #496) is the admin's alone, hiring staff included (issue #582). */
+  private void refuseIfHiddenFromCaller(Recruitment recruitment) {
+    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin())) {
+      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);
+    }
   }
 }

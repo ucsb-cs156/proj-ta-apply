@@ -1401,9 +1401,49 @@ public class InstructorRecruitmentsControllerTests extends ControllerTestCase {
     verify(budgetCourseService, never()).attach(any(), eq(List.of(inHidden)));
   }
 
+  /**
+   * Issue #582: the list is the Instructor section of the home page, so an admin who also teaches
+   * gets no hidden recruitment in it either; they see it in the Admin section. Showing the
+   * recruitment brings it back, and hiding it again takes it away again.
+   */
+  @WithMockUser(roles = {"ADMIN", "INSTRUCTOR"})
+  @Test
+  public void a_hidden_recruitment_is_not_among_the_recruitments_of_an_admin_who_teaches()
+      throws Exception {
+    currentUser(EMAIL, true);
+    instructorWithCatalogName("CONRAD P");
+    RecruitmentCourse inHidden = row(1L, 11L, "CMPSC   156", "0100", false);
+    RecruitmentCourse inShown = row(2L, 12L, "CMPSC   156", "0100", false);
+    when(recruitmentCourseRepository.findByInstructor("CONRAD P"))
+        .thenReturn(List.of(inHidden, inShown));
+    Recruitment ta = hidden(11L, "20261", RecruitmentType.TA);
+    Recruitment ula = recruitment(12L, "20261", RecruitmentType.ULA);
+    when(recruitmentRepository.findAllById(Set.of(11L, 12L))).thenReturn(List.of(ta, ula));
+    String withoutTa =
+        mapper.writeValueAsString(List.of(InstructorRecruitment.of(ula, List.of(inShown))));
+
+    MvcResult whileHidden = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(withoutTa, whileHidden.getResponse().getContentAsString());
+    verify(budgetCourseService, never()).attach(any(), eq(List.of(inHidden)));
+
+    ta.setHidden(false);
+    MvcResult shown = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(
+        mapper.writeValueAsString(
+            List.of(
+                InstructorRecruitment.of(ta, List.of(inHidden)),
+                InstructorRecruitment.of(ula, List.of(inShown)))),
+        shown.getResponse().getContentAsString());
+
+    ta.setHidden(true);
+    MvcResult hiddenAgain = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
+    assertEquals(withoutTa, hiddenAgain.getResponse().getContentAsString());
+  }
+
+  /** An admin with no instructor role, asking about an instructor, gets the same list. */
   @WithMockUser(roles = {"ADMIN"})
   @Test
-  public void an_admin_asking_about_an_instructor_sees_the_hidden_recruitment_too()
+  public void an_admin_asking_about_an_instructor_does_not_get_the_hidden_recruitment()
       throws Exception {
     currentUser(EMAIL, true);
     instructorWithCatalogName("CONRAD P");
@@ -1414,9 +1454,97 @@ public class InstructorRecruitmentsControllerTests extends ControllerTestCase {
 
     MvcResult response = mockMvc.perform(get(URL)).andExpect(status().isOk()).andReturn();
 
-    assertEquals(
-        mapper.writeValueAsString(List.of(InstructorRecruitment.of(hiddenTa, List.of(inHidden)))),
-        response.getResponse().getContentAsString());
+    assertEquals("[]", response.getResponse().getContentAsString());
+    verify(budgetCourseService, never()).attach(any(), eq(List.of(inHidden)));
+  }
+
+  // ---- how many are hidden (issue #582) ----
+
+  private static final String HIDDEN_COUNT_URL =
+      "/api/instructor/recruitments/hiddenCount?email=" + EMAIL;
+
+  @Test
+  public void logged_out_users_cannot_ask_how_many_are_hidden() throws Exception {
+    mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().is(403));
+  }
+
+  @WithMockUser(roles = {"USER"})
+  @Test
+  public void plain_users_cannot_ask_how_many_are_hidden() throws Exception {
+    mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().is(403));
+  }
+
+  /**
+   * The home page asks this when the list is empty, to tell "your recruitments are hidden" from "no
+   * recruitment has a course of yours": the count is of the hidden recruitments the instructor
+   * teaches in, and follows the admin's show/hide.
+   */
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void the_hidden_count_is_of_the_instructors_hidden_recruitments() throws Exception {
+    instructorWithCatalogName("CONRAD P");
+    RecruitmentCourse inTa = row(1L, 11L, "CMPSC   156", "0100", false);
+    RecruitmentCourse inUla = row(2L, 12L, "CMPSC   156", "0100", false);
+    RecruitmentCourse inShown = row(3L, 13L, "CMPSC   156", "0100", false);
+    // A removed course does not count, hidden recruitment or not.
+    RecruitmentCourse removed = row(4L, 14L, "CMPSC   130A", "0100", true);
+    when(recruitmentCourseRepository.findByInstructor("CONRAD P"))
+        .thenReturn(List.of(inTa, inUla, inShown, removed));
+    Recruitment ta = hidden(11L, "20261", RecruitmentType.TA);
+    Recruitment ula = hidden(12L, "20261", RecruitmentType.ULA);
+    Recruitment shown = recruitment(13L, "20254", RecruitmentType.TA);
+    when(recruitmentRepository.findAllById(Set.of(11L, 12L, 13L)))
+        .thenReturn(List.of(ta, ula, shown));
+
+    MvcResult two = mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().isOk()).andReturn();
+    assertEquals("2", two.getResponse().getContentAsString());
+
+    ula.setHidden(false);
+    MvcResult one = mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().isOk()).andReturn();
+    assertEquals("1", one.getResponse().getContentAsString());
+
+    ta.setHidden(false);
+    MvcResult none = mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().isOk()).andReturn();
+    assertEquals("0", none.getResponse().getContentAsString());
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void an_admin_may_ask_how_many_of_an_instructors_recruitments_are_hidden()
+      throws Exception {
+    instructorWithCatalogName("CONRAD P");
+    when(recruitmentCourseRepository.findByInstructor("CONRAD P"))
+        .thenReturn(List.of(row(1L, 11L, "CMPSC   156", "0100", false)));
+    when(recruitmentRepository.findAllById(Set.of(11L)))
+        .thenReturn(List.of(hidden(11L, "20261", RecruitmentType.TA)));
+
+    MvcResult response =
+        mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().isOk()).andReturn();
+
+    assertEquals("1", response.getResponse().getContentAsString());
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR"})
+  @Test
+  public void the_hidden_count_is_zero_for_an_email_with_no_catalog_name_or_no_courses()
+      throws Exception {
+    when(instructorRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+    MvcResult notAnInstructor =
+        mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().isOk()).andReturn();
+    assertEquals("0", notAnInstructor.getResponse().getContentAsString());
+
+    instructorWithCatalogName(null);
+    MvcResult noCatalogName =
+        mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().isOk()).andReturn();
+    assertEquals("0", noCatalogName.getResponse().getContentAsString());
+    verify(recruitmentCourseRepository, never()).findByInstructor(any());
+
+    instructorWithCatalogName("CONRAD P");
+    when(recruitmentCourseRepository.findByInstructor("CONRAD P")).thenReturn(List.of());
+    MvcResult noCourses =
+        mockMvc.perform(get(HIDDEN_COUNT_URL)).andExpect(status().isOk()).andReturn();
+    assertEquals("0", noCourses.getResponse().getContentAsString());
+    verify(recruitmentRepository, never()).findAllById(any());
   }
 
   @WithMockUser(roles = {"INSTRUCTOR"})

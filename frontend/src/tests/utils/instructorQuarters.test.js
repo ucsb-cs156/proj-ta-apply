@@ -6,6 +6,8 @@ import {
   enrollmentColumns,
   estimateCell,
   groupByQuarter,
+  INSTRUCTOR_HIDDEN_COUNT_URL,
+  INSTRUCTOR_RECRUITMENTS_UNAVAILABLE,
   isReleased,
   NOT_OPEN_NOTE,
 } from "main/utils/instructorQuarters";
@@ -22,6 +24,15 @@ describe("instructorQuarters tests", () => {
     );
     expect(ALLOCATION_TBD).toBe("TBD");
     expect(ALLOCATION_NA).toBe("N/A");
+  });
+
+  test("the hidden count's address, and the sentence for when everything is hidden (issue #582)", () => {
+    expect(INSTRUCTOR_HIDDEN_COUNT_URL).toBe(
+      "/api/instructor/recruitments/hiddenCount",
+    );
+    expect(INSTRUCTOR_RECRUITMENTS_UNAVAILABLE).toBe(
+      "The recruitments for the courses you teach are not currently available.",
+    );
   });
 
   describe("assignmentsLinks (issue #581)", () => {

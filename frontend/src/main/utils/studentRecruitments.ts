@@ -53,19 +53,18 @@ export type StudentRecruitments = {
  * recruitment that has never been opened cannot exist (opening stamps the date), so the three are
  * disjoint; a past recruitment the student never applied to is left out altogether.
  *
- * A recruitment the admin has hidden (issue #496) goes nowhere, upcoming included (issue #503),
- * unless includeHidden says this is an admin, whose own student section shows everything. The
- * backend already leaves hidden recruitments out of a student's list; this guard is for a list
- * that was not filtered there.
+ * A recruitment the admin has hidden (issue #496) goes nowhere, upcoming included (issue #503).
+ * The backend already leaves hidden recruitments out of a student's or instructor's list; an
+ * admin's list has them, marked hidden, and this is where they leave the admin's own Student
+ * section (issue #582): an admin sees a hidden recruitment in the Admin section only.
  */
 export function classifyRecruitments(
   recruitments: StudentRecruitment[],
   applications: Application[],
   today: string = todayIso(),
-  includeHidden: boolean = false,
 ): StudentRecruitments {
   const list = (Array.isArray(recruitments) ? recruitments : []).filter(
-    (r) => includeHidden || !isHidden(r),
+    (r) => !isHidden(r),
   );
   const applicationList = Array.isArray(applications) ? applications : [];
 

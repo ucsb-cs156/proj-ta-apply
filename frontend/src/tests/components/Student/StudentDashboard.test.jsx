@@ -28,7 +28,6 @@ function renderDashboard(
   recruitments = three,
   applications = [],
   drafts = undefined,
-  showHidden = undefined,
 ) {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -37,7 +36,6 @@ function renderDashboard(
           recruitments={recruitments}
           applications={applications}
           drafts={drafts}
-          showHidden={showHidden}
           testIdPrefix="D"
         />
       </MemoryRouter>
@@ -113,12 +111,7 @@ describe("StudentDashboard tests", () => {
   });
 
   test("a hidden open recruitment is left out of the cards too", () => {
-    renderDashboard(
-      [upcomingTa, { ...openUla, hidden: true }],
-      [],
-      undefined,
-      false,
-    );
+    renderDashboard([upcomingTa, { ...openUla, hidden: true }]);
 
     expect(screen.getByTestId("D-upcoming")).toBeInTheDocument();
     expect(screen.queryByTestId("D-current-card-2-card")).toBeNull();
@@ -127,21 +120,22 @@ describe("StudentDashboard tests", () => {
     );
   });
 
-  test("with showHidden an admin sees the hidden upcoming recruitment, marked Hidden", () => {
+  test("a hidden past recruitment the student applied to is left out as well (issue #582)", () => {
+    const longClosed = {
+      ...closedTa,
+      actualClosingDate: "2025-01-15",
+      hidden: true,
+    };
     renderDashboard(
-      [{ ...upcomingTa, hidden: true }, openUla],
-      [],
-      undefined,
-      true,
+      [longClosed, openUla],
+      [{ ...applicationsFixtures.oneTaApplication, recruitmentId: 1 }],
     );
 
     expect(
-      screen.getByTestId("D-upcoming-cell-row-0-col-quarter"),
-    ).toHaveTextContent("S26");
-    expect(screen.getByTestId("D-upcoming-hidden-3")).toHaveTextContent(
-      "Hidden",
-    );
-    expect(screen.getByTestId("D-current-card-2-card")).toBeInTheDocument();
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["Current and Recent Recruitments"]);
+    expect(screen.queryByTestId("D-past")).toBeNull();
+    expect(screen.queryByText("Hidden")).toBeNull();
   });
 
   test("past recruitments appear only when the student applied to them", () => {

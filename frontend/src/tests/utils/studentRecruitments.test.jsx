@@ -153,8 +153,8 @@ describe("studentRecruitments", () => {
     expect(result.past.map((r) => r.id)).toEqual([12, 13]);
   });
 
-  test("a hidden recruitment goes nowhere, upcoming included, unless hidden ones are asked for", () => {
-    // Issue #503: one hidden recruitment of each kind, beside its shown twin.
+  test("a hidden recruitment goes nowhere, upcoming included, whoever is looking", () => {
+    // Issues #503 and #582: one hidden recruitment of each kind, beside its shown twin.
     const hiddenUpcoming = { ...upcomingTa, id: 21, hidden: true };
     const hiddenOpen = { ...openUla, id: 22, hidden: true };
     const hiddenPast = {
@@ -177,20 +177,14 @@ describe("studentRecruitments", () => {
       shownPast,
     ];
 
-    const student = classifyRecruitments(list, applications, "2026-03-01");
-    expect(student.upcoming).toEqual([upcomingTa]);
-    expect(student.current).toEqual([openUla]);
-    expect(student.past).toEqual([shownPast]);
-    // The default is the same as saying so.
+    const sorted = classifyRecruitments(list, applications, "2026-03-01");
+    expect(sorted.upcoming).toEqual([upcomingTa]);
+    expect(sorted.current).toEqual([openUla]);
+    expect(sorted.past).toEqual([shownPast]);
+    // The fourth argument that once asked for the hidden ones, for an admin, changes nothing now.
     expect(
-      classifyRecruitments(list, applications, "2026-03-01", false),
-    ).toEqual(student);
-
-    // An admin's own student section keeps them (issue #503).
-    const admin = classifyRecruitments(list, applications, "2026-03-01", true);
-    expect(admin.upcoming.map((r) => r.id)).toEqual([21, 3]);
-    expect(admin.current.map((r) => r.id)).toEqual([22, 2]);
-    expect(admin.past.map((r) => r.id)).toEqual([23, 24]);
+      classifyRecruitments(list, applications, "2026-03-01", true),
+    ).toEqual(sorted);
 
     // A recruitment with no hidden value, as older data has, is shown.
     const { hidden: _unused, ...noValue } = hiddenUpcoming;

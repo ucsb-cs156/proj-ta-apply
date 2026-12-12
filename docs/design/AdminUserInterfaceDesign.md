@@ -478,6 +478,51 @@ The card becomes much wider to hold the diagram. From top to bottom:
    - **Assignments** and **Published Assignments** are reached through steps 8 and 9 (and, since
      issue #317, through the **Make Assignments** and **View Assignments** buttons as well).
 
+### Hiding a recruitment (issues #496, #503, #582)
+
+The eye beside the trash icon hides the recruitment from everyone but admins, or shows it again
+(`PUT /api/admin/recruitments/hidden`, audited). Its tooltip and toasts still say "students and
+instructors", as issue #496 worded them. While the recruitment is hidden:
+
+- **Students and instructors** do not get it at all: it is left out of the lists behind their home
+  pages, Upcoming Recruitments included, its pages are refused to them (the instructor pages with
+  "This recruitment is not currently available."), and it takes no new applications
+  (`RecruitmentVisibility`).
+- **Hiring staff** do not get it either (issue #582): it is left out of
+  `GET /api/hiringStaff/recruitments`, and the Soft Offer Results page, its CSV, a change to a row's
+  hiring fields and Change Deadline are refused to them with the same sentence.
+- **Admins** see it in the Admin section, with a **Hidden** badge on its card, and can still open
+  every one of its pages from there.
+- **An admin's own Instructor, Hiring Staff and Student sections** do not show it (issue #582).
+  Those sections show what an instructor, hiring staff member or student would see, so that an
+  admin who also teaches, or who looks at the Student section to check what applicants are offered,
+  is not shown a recruitment nobody else can see. Until #582 they did show it, the Student section
+  with a Hidden badge on the Upcoming Recruitments row (issue #503); that badge and the
+  `showHidden` switch behind it are gone.
+
+**A quarter with nothing but hidden recruitments is simply not there.** The Instructor section has
+one card per quarter; a quarter whose recruitments are all hidden has none, and a quarter with a
+hidden TA and a shown ULA recruitment has a card with the ULA one alone. When that leaves no card
+at all, the section must not say "No recruitment includes a course you are listed as teaching.":
+the instructor knows they teach a course in that quarter, and the sentence would send them to an
+admin about their catalog name. It says "The recruitments for the courses you teach are not
+currently available." instead. The page tells the two cases apart with
+`GET /api/instructor/recruitments/hiddenCount?email=`, which answers only a number (how many
+hidden recruitments have a course of that instructor's), so nothing about a hidden recruitment
+reaches the browser. The page asks it only once the list has come back empty, and shows neither
+sentence until both answers are in. The Student section needs no such sentence: with nothing to
+show it says "Applications are not currently being accepted.", which is true.
+
+How each section is kept clear: `GET /api/instructor/recruitments` feeds only the Instructor
+section, so it leaves hidden recruitments out for every caller. `GET /api/recruitments/applicable`
+also feeds the pages that show one application, and `GET /api/hiringStaff/recruitments` the title
+of the Soft Offer Results page, which an admin opens for a hidden recruitment too; so those two
+still give an admin the hidden ones, marked `hidden: true`, and `classifyRecruitments`
+(`frontend/src/main/utils/studentRecruitments.ts`) and `HiringStaffDashboard` drop them from the
+Student and Hiring Staff sections. The eye's mutation invalidates `HOME_PAGE_QUERY_KEYS`, and the
+hidden count's query key starts with the instructor list's, so every section follows the toggle
+without a reload.
+
 ## Increments
 
 1. **Design the components in Storybook only**: the diagram component (static and live modes),

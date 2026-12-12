@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
@@ -15,6 +15,12 @@ import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
 import recruitmentStepsFixtures from "fixtures/recruitmentStepsFixtures";
 import instructorRecruitmentsFixtures from "fixtures/instructorRecruitmentsFixtures";
 import softOfferFixtures from "fixtures/softOfferFixtures";
+
+const mockToast = vi.fn();
+vi.mock("react-toastify", async (importOriginal) => ({
+  ...(await importOriginal()),
+  toast: (x) => mockToast(x),
+}));
 
 const axiosMock = new AxiosMockAdapter(axios);
 
@@ -52,6 +58,10 @@ function renderHome(currentUserFixture, backend = {}) {
   axiosMock
     .onGet("/api/instructor/recruitments")
     .reply(200, backend.instructorRecruitments ?? []);
+  // Issue #582: how many of the instructor's recruitments are hidden; asked when none is listed.
+  axiosMock
+    .onGet("/api/instructor/recruitments/hiddenCount")
+    .reply(backend.hiddenCountReply ?? (() => [200, backend.hiddenCount ?? 0]));
   // Issue #505: the hiring staff's recruitments.
   axiosMock
     .onGet("/api/hiringStaff/recruitments")
@@ -66,8 +76,19 @@ function renderHome(currentUserFixture, backend = {}) {
   );
 }
 
+/** The requests so far for the instructor's recruitments. */
+const instructorListRequests = () =>
+  axiosMock.history.get.filter((r) => r.url === "/api/instructor/recruitments");
+
+/** The requests so far for how many of the instructor's recruitments are hidden (issue #582). */
+const hiddenCountRequests = () =>
+  axiosMock.history.get.filter(
+    (r) => r.url === "/api/instructor/recruitments/hiddenCount",
+  );
+
 describe("HomePageLoggedIn tests", () => {
   beforeEach(() => {
+    mockToast.mockClear();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 2, 1, 12, 0, 0));
   });
@@ -237,6 +258,180 @@ describe("HomePageLoggedIn tests", () => {
       ),
     ).toHaveAttribute("href", "/recruitments/1/courses/2/ranking");
     expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeNull();
+    // With something to list, nobody asks how many are hidden.
+    expect(hiddenCountRequests()).toHaveLength(0);
+  });
+
+  // ---- an instructor whose recruitments are all hidden (issue #582) ----
+
+  test("an instructor whose recruitments are all hidden is not told that none includes a course of theirs", async () => {
+    renderHome(apiCurrentUserFixtures.instructorUser, { hiddenCount: 2 });
+
+    expect(
+      await screen.findByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toHaveTextContent(
+      /^The recruitments for the courses you teach are not currently available\.$/,
+    );
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
+    expect(screen.queryByText(/No recruitment includes a course/)).toBeNull();
+    // No card either: a hidden quarter is simply not there.
+    expect(
+      screen
+        .getByTestId("HomePageLoggedIn-instructor")
+        .querySelector(
+          "[data-testid^='HomePageLoggedIn-instructor-recruitments']",
+        ),
+    ).toBeNull();
+    // Asked once, by the instructor's own email.
+    expect(hiddenCountRequests()).toHaveLength(1);
+    expect(hiddenCountRequests()[0].params).toEqual({ email: "diba@ucsb.edu" });
+  });
+
+  test("one hidden recruitment is enough for that sentence", async () => {
+    renderHome(apiCurrentUserFixtures.instructorUser, { hiddenCount: 1 });
+
+    expect(
+      await screen.findByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
+  });
+
+  test("an instructor with nothing at all, hidden or not, asks how many are hidden and is told none includes a course", async () => {
+    renderHome(apiCurrentUserFixtures.instructorUser, { hiddenCount: 0 });
+
+    expect(
+      await screen.findByTestId("HomePageLoggedIn-instructor-none"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeNull();
+    expect(hiddenCountRequests()).toHaveLength(1);
+  });
+
+  test("the Instructor section says neither sentence until it knows how many are hidden", async () => {
+    let answer;
+    renderHome(apiCurrentUserFixtures.instructorUser, {
+      hiddenCountReply: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+
+    // The list has come back empty and the count has been asked for, but not answered.
+    await waitFor(() => expect(hiddenCountRequests()).toHaveLength(1));
+    expect(
+      screen.getByTestId("HomePageLoggedIn-instructor"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeNull();
+
+    answer([200, 1]);
+    expect(
+      await screen.findByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
+  });
+
+  test("the Instructor section says neither sentence while its list is still on the way", async () => {
+    let answer;
+    renderHome(apiCurrentUserFixtures.instructorUser);
+    axiosMock.onGet("/api/instructor/recruitments").reply(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.filter(
+          (r) => r.url === "/api/instructor/recruitments",
+        ),
+      ).toHaveLength(1),
+    );
+    expect(
+      screen.getByTestId("HomePageLoggedIn-instructor"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeNull();
+    // An empty list that has not been read yet is no reason to ask how many are hidden.
+    expect(hiddenCountRequests()).toHaveLength(0);
+
+    answer([200, []]);
+    expect(
+      await screen.findByTestId("HomePageLoggedIn-instructor-none"),
+    ).toBeInTheDocument();
+    expect(hiddenCountRequests()).toHaveLength(1);
+  });
+
+  test("the eye re-reads the instructor's list and the hidden count at once, not at the next refresh", async () => {
+    // An admin who teaches in a hidden recruitment, and has another recruitment's card to click.
+    renderHome(apiCurrentUserFixtures.adminAndInstructorUser, {
+      adminRecruitments: [openUla],
+      hiddenCount: 1,
+    });
+    axiosMock.onPut("/api/admin/recruitments/hidden").reply(200, {});
+    await screen.findByTestId("HomePageLoggedIn-instructor-unavailable");
+    const eye = await screen.findByTestId(
+      "HomePageLoggedIn-admin-card-0-hidden-button",
+    );
+    expect(instructorListRequests()).toHaveLength(1);
+    expect(hiddenCountRequests()).toHaveLength(1);
+
+    await userEvent.click(eye);
+    // The background refresh is seconds away; these come with the eye's own refresh.
+    await waitFor(() => expect(instructorListRequests()).toHaveLength(2));
+    await waitFor(() => expect(hiddenCountRequests()).toHaveLength(2));
+    expect(
+      screen.getByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeInTheDocument();
+  });
+
+  test("a failed read of the instructor's list is toasted", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    renderHome(apiCurrentUserFixtures.instructorUser);
+    axiosMock.onGet("/api/instructor/recruitments").reply(500, {});
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        "Error communicating with backend via GET on /api/instructor/recruitments",
+      ),
+    );
+    consoleError.mockRestore();
+  });
+
+  test("a failed read of the hidden count is toasted too", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    renderHome(apiCurrentUserFixtures.instructorUser, {
+      hiddenCountReply: () => [500, {}],
+    });
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        "Error communicating with backend via GET on /api/instructor/recruitments/hiddenCount",
+      ),
+    );
+    consoleError.mockRestore();
+  });
+
+  test("a page with no Instructor section never asks how many are hidden", async () => {
+    renderHome(apiCurrentUserFixtures.adminUser);
+
+    await screen.findByTestId("HomePageLoggedIn-admin");
+    await screen.findByTestId("HomePageLoggedIn-dashboard-none-open");
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor")).toBeNull();
+    expect(hiddenCountRequests()).toHaveLength(0);
   });
 
   // ---- the Hiring Staff section (issue #505) ----
@@ -291,6 +486,49 @@ describe("HomePageLoggedIn tests", () => {
     ).toHaveLength(1);
   });
 
+  /** Issue #582: an admin's list has a hidden recruitment, marked; it is in the Admin section only. */
+  test("a hidden ULA recruitment is in an admin's Admin section and not in their Hiring Staff section", async () => {
+    const hidden = { ...recruitmentsFixtures.releasedUla, hidden: true };
+    renderHome(apiCurrentUserFixtures.adminAndHiringStaffUser, {
+      adminRecruitments: [hidden],
+      hiringStaffRecruitments: [hidden],
+    });
+
+    expect(
+      await screen.findByTestId("HomePageLoggedIn-admin-card-0-hidden"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByTestId(
+        "HomePageLoggedIn-hiring-staff-recruitments-none",
+      ),
+    ).toHaveTextContent("No ULA recruitment has released soft offers yet.");
+    expect(
+      screen.queryByTestId(
+        "HomePageLoggedIn-hiring-staff-recruitments-card-5-card",
+      ),
+    ).toBeNull();
+  });
+
+  test("the same recruitment, shown, is in both sections", async () => {
+    const shown = { ...recruitmentsFixtures.releasedUla, hidden: false };
+    renderHome(apiCurrentUserFixtures.adminAndHiringStaffUser, {
+      adminRecruitments: [shown],
+      hiringStaffRecruitments: [shown],
+    });
+
+    expect(
+      await screen.findByTestId(
+        "HomePageLoggedIn-hiring-staff-recruitments-card-5-card",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-admin-card-0-hidden"),
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-hiring-staff-recruitments-none"),
+    ).toBeNull();
+  });
+
   test("an admin who is also hiring staff gets Admin, Hiring Staff, then Student", async () => {
     renderHome(apiCurrentUserFixtures.adminAndHiringStaffUser);
 
@@ -324,7 +562,7 @@ describe("HomePageLoggedIn tests", () => {
     ).toHaveLength(0);
   });
 
-  // ---- hidden recruitments in the student section (issue #503) ----
+  // ---- hidden recruitments in the student section (issues #503 and #582) ----
 
   test("a hidden upcoming recruitment fed to a student's page is not listed", async () => {
     // The backend leaves it out already; this is the client-side guard.
@@ -343,20 +581,41 @@ describe("HomePageLoggedIn tests", () => {
     expect(screen.queryByText("Upcoming Recruitments")).toBeNull();
   });
 
-  test("an admin's own student section lists the hidden upcoming recruitment, marked Hidden", async () => {
+  test("an admin sees a hidden recruitment in the Admin section, and not in their own Student section", async () => {
+    // Issue #582: the backend gives an admin the hidden ones, marked; the section leaves them out.
     renderHome(apiCurrentUserFixtures.adminUser, {
-      adminRecruitments: [{ ...upcomingTa, hidden: true }],
-      recruitments: [{ ...upcomingTa, hidden: true }],
+      adminRecruitments: [
+        { ...upcomingTa, hidden: true },
+        { ...openUla, hidden: true },
+        closedTa,
+      ],
+      recruitments: [
+        { ...upcomingTa, hidden: true },
+        { ...openUla, hidden: true },
+        closedTa,
+      ],
     });
 
+    // Admin: all three cards, the two hidden ones marked.
+    const admin = await screen.findByTestId("HomePageLoggedIn-admin");
+    await screen.findByTestId("HomePageLoggedIn-admin-card-0-hidden");
+    expect(within(admin).getAllByText("Hidden")).toHaveLength(2);
+
+    // Student: only the one that is shown; no Upcoming Recruitments, no card for the open ULA.
+    const student = screen.getByTestId("HomePageLoggedIn-student");
     expect(
       await screen.findByTestId(
-        "HomePageLoggedIn-dashboard-upcoming-cell-row-0-col-quarter",
+        "HomePageLoggedIn-dashboard-current-card-1-card",
       ),
-    ).toHaveTextContent("S26");
+    ).toBeInTheDocument();
     expect(
-      screen.getByTestId("HomePageLoggedIn-dashboard-upcoming-hidden-3"),
-    ).toHaveTextContent("Hidden");
+      screen.queryByTestId("HomePageLoggedIn-dashboard-upcoming"),
+    ).toBeNull();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-dashboard-current-card-2-card"),
+    ).toBeNull();
+    expect(within(student).queryByText("Hidden")).toBeNull();
+    expect(within(student).queryByText("Upcoming Recruitments")).toBeNull();
   });
 
   // ---- the student section is fed from the backend ----

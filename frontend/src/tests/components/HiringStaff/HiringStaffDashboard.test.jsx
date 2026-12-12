@@ -52,6 +52,40 @@ describe("HiringStaffDashboard (issue #505)", () => {
     expect(screen.getByTestId("G-none")).toBeInTheDocument();
   });
 
+  /** Issue #582: an admin's list has the hidden ones, marked; the section leaves them out. */
+  test("a hidden recruitment gets no card, and the ones that are shown keep theirs", () => {
+    renderIn(
+      <HiringStaffDashboard
+        recruitments={[
+          { ...recruitmentsFixtures.releasedUla, hidden: true },
+          { ...older, hidden: false },
+        ]}
+        testIdPrefix="H"
+      />,
+    );
+    expect(screen.getByTestId("H-card-7-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("H-card-5-card")).toBeNull();
+    expect(
+      [
+        ...screen.getByTestId("H").querySelectorAll("[data-testid$='-name']"),
+      ].map((e) => e.textContent),
+    ).toEqual(["F24 ULA"]);
+    expect(screen.queryByTestId("H-none")).toBeNull();
+  });
+
+  test("with every recruitment hidden it says there is none", () => {
+    renderIn(
+      <HiringStaffDashboard
+        recruitments={[{ ...recruitmentsFixtures.releasedUla, hidden: true }]}
+        testIdPrefix="H"
+      />,
+    );
+    expect(screen.getByTestId("H-none")).toHaveTextContent(
+      "No ULA recruitment has released soft offers yet.",
+    );
+    expect(screen.queryByTestId("H-card-5-card")).toBeNull();
+  });
+
   test("the defaults: the dashboard's and the card's own prefixes", () => {
     renderIn(<HiringStaffDashboard recruitments={[]} />);
     expect(screen.getByTestId("HiringStaffDashboard-none")).toBeInTheDocument();

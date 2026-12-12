@@ -9,10 +9,13 @@ import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
 import recruitmentStepsFixtures from "fixtures/recruitmentStepsFixtures";
+import instructorRecruitmentsFixtures from "fixtures/instructorRecruitmentsFixtures";
 
 const axiosMock = new AxiosMockAdapter(axios);
 
 const [, openUla, closedTa] = recruitmentsFixtures.threeRecruitments;
+
+const HIDDEN_COUNT_URL = "/api/instructor/recruitments/hiddenCount";
 
 /** Issue #281: the pages update by themselves; the intervals are the shortest allowed, 1 s. */
 const fastRefresh = {
@@ -35,6 +38,7 @@ function renderHome(currentUserFixture) {
   axiosMock.onGet("/api/applications/mine").reply(200, []);
   axiosMock.onGet("/api/draftApplications/mine").reply(200, []);
   axiosMock.onGet("/api/instructor/recruitments").reply(200, []);
+  axiosMock.onGet(HIDDEN_COUNT_URL).reply(200, 0);
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
@@ -45,6 +49,9 @@ function renderHome(currentUserFixture) {
 }
 
 const gets = (url) => axiosMock.history.get.filter((r) => r.url === url);
+
+const QUARTER_CARD =
+  "HomePageLoggedIn-instructor-recruitments-quarter-20261-quarter";
 
 describe("HomePageLoggedIn refreshes by itself (issue #281)", () => {
   test("a student sees an application window open and close without reloading", async () => {
@@ -116,6 +123,44 @@ describe("HomePageLoggedIn refreshes by itself (issue #281)", () => {
     expect(
       gets("/api/admin/recruitments/1/steps").length,
     ).toBeGreaterThanOrEqual(1);
+  }, 15000);
+
+  /** Issue #582: hiding takes a quarter's card away, and showing brings it back, without a reload. */
+  test("an instructor's section follows recruitments being hidden and shown again", async () => {
+    renderHome(apiCurrentUserFixtures.instructorUser);
+    axiosMock.onGet("/api/recruitments/applicable").reply(200, []);
+    axiosMock
+      .onGet("/api/instructor/recruitments")
+      .reply(200, instructorRecruitmentsFixtures.twoRecruitments);
+    expect(await screen.findByTestId(QUARTER_CARD)).toBeInTheDocument();
+    // With cards to show, nobody asks how many are hidden.
+    expect(gets(HIDDEN_COUNT_URL)).toHaveLength(0);
+
+    // The admin hides both: the cards go, and the page does not say that no recruitment
+    // includes a course the instructor teaches.
+    axiosMock.onGet("/api/instructor/recruitments").reply(200, []);
+    axiosMock.onGet(HIDDEN_COUNT_URL).reply(200, 2);
+    expect(
+      await screen.findByTestId(
+        "HomePageLoggedIn-instructor-unavailable",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId(QUARTER_CARD)).toBeNull();
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
+
+    // The admin shows them again.
+    axiosMock
+      .onGet("/api/instructor/recruitments")
+      .reply(200, instructorRecruitmentsFixtures.twoRecruitments);
+    expect(
+      await screen.findByTestId(QUARTER_CARD, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-instructor-unavailable"),
+    ).toBeNull();
+    expect(screen.queryByTestId("HomePageLoggedIn-instructor-none")).toBeNull();
   }, 15000);
 
   test("the heavy count endpoint is read once, not on the refresh", async () => {

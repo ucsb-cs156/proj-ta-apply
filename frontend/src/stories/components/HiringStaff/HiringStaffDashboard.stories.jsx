@@ -24,5 +24,20 @@ TwoRecruitments.args = {
   ],
 };
 
+/** Issue #582: a recruitment the admin has hidden (here F25, in an admin's list) gets no card. */
+export const OneHidden = Template.bind({});
+OneHidden.args = {
+  recruitments: [
+    { ...recruitmentsFixtures.releasedUla, hidden: true },
+    {
+      ...recruitmentsFixtures.releasedUla,
+      id: 7,
+      quarter: "20244",
+      softOffersReleasedAt: "2024-10-01T08:00:00",
+      softOfferDeadline: "2024-10-08T17:00:00",
+    },
+  ],
+};
+
 export const NothingReleased = Template.bind({});
 NothingReleased.args = { recruitments: [] };
