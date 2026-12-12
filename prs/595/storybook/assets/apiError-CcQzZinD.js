@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";function t(e){let t=(e?.response)?.data?.message;return typeof t==`string`&&t!==``?t:String(e)}function n(e){let t=e?.response;return t!=null&&t.status!==401&&t.status!==403}function r(){return(r=e((()=>{})))()}export{r as n,n as r,t};
