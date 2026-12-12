@@ -304,45 +304,73 @@ import org.springframework.web.bind.annotation.RestController;
           &quot;Each carries the instructor's courses in it, course id then section. The instructor is&quot;
               + &quot; matched by the catalog name an admin assigned to the email; an email that is not&quot;
               + &quot; an instructor, or has no catalog name yet, gets an empty list. Removed courses&quot;
-              + &quot; do not count.&quot;)
+              + &quot; do not count. A recruitment the admin has hidden is left out, for an admin too:&quot;
+              + &quot; this list is the Instructor section of the home page.&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')&quot;)
   @GetMapping(&quot;&quot;)
   public List&lt;InstructorRecruitment&gt; forInstructor(
       @Parameter(name = &quot;email&quot;) @RequestParam String email) {
 
-<span class="fc" id="L313">    String catalogName =</span>
-<span class="fc" id="L314">        instructorRepository.findByEmail(email).map(Instructor::getCatalogName).orElse(null);</span>
-<span class="fc bfc" id="L315" title="All 2 branches covered.">    if (catalogName == null) {</span>
+<span class="fc" id="L314">    Map&lt;Long, List&lt;RecruitmentCourse&gt;&gt; byRecruitment = coursesByRecruitment(email);</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">    if (byRecruitment.isEmpty()) {</span>
 <span class="fc" id="L316">      return List.of();</span>
     }
 
-<span class="fc" id="L319">    Map&lt;Long, List&lt;RecruitmentCourse&gt;&gt; byRecruitment =</span>
-<span class="fc" id="L320">        recruitmentCourseRepository.findByInstructor(catalogName).stream()</span>
-<span class="fc bfc" id="L321" title="All 2 branches covered.">            .filter(row -&gt; !row.isRemoved())</span>
-<span class="fc" id="L322">            .collect(Collectors.groupingBy(RecruitmentCourse::getRecruitmentId));</span>
-<span class="fc bfc" id="L323" title="All 2 branches covered.">    if (byRecruitment.isEmpty()) {</span>
-<span class="fc" id="L324">      return List.of();</span>
-    }
-
-    // A recruitment the admin has hidden (issue #496) is not on an instructor's home page.
-<span class="fc" id="L328">    boolean admin = isAdmin();</span>
-<span class="fc" id="L329">    return StreamSupport.stream(</span>
-<span class="fc" id="L330">            recruitmentRepository.findAllById(byRecruitment.keySet()).spliterator(), false)</span>
-<span class="fc" id="L331">        .filter(r -&gt; RecruitmentVisibility.visibleTo(r, admin))</span>
-<span class="fc" id="L332">        .sorted(NEWEST_FIRST)</span>
-<span class="fc" id="L333">        .map(</span>
+    // A recruitment the admin has hidden (issue #496) is not in the Instructor section of anyone's
+    // home page, an admin's included (issue #582): an admin who also teaches sees it in the Admin
+    // section, and still reaches its pages from there.
+<span class="fc" id="L322">    return StreamSupport.stream(</span>
+<span class="fc" id="L323">            recruitmentRepository.findAllById(byRecruitment.keySet()).spliterator(), false)</span>
+<span class="fc bfc" id="L324" title="All 2 branches covered.">        .filter(r -&gt; !RecruitmentVisibility.isHidden(r))</span>
+<span class="fc" id="L325">        .sorted(NEWEST_FIRST)</span>
+<span class="fc" id="L326">        .map(</span>
             r -&gt; {
-<span class="fc" id="L335">              List&lt;RecruitmentCourse&gt; courses =</span>
-<span class="fc" id="L336">                  byRecruitment.get(r.getId()).stream().sorted(BY_COURSE_THEN_SECTION).toList();</span>
-<span class="fc" id="L337">              budgetCourseService.attach(r.getQuarter(), courses);</span>
+<span class="fc" id="L328">              List&lt;RecruitmentCourse&gt; courses =</span>
+<span class="fc" id="L329">                  byRecruitment.get(r.getId()).stream().sorted(BY_COURSE_THEN_SECTION).toList();</span>
+<span class="fc" id="L330">              budgetCourseService.attach(r.getQuarter(), courses);</span>
               // The hiring figures leave the server only once the admin lets faculty see them.
               Map&lt;Long, CourseTargets&gt; targets =
-<span class="fc bfc" id="L340" title="All 2 branches covered.">                  allocationsVisible(r)</span>
-<span class="fc" id="L341">                      ? courseTargetsService.targetsFor(r.getId(), courses)</span>
-<span class="fc" id="L342">                      : null;</span>
-<span class="fc" id="L343">              return InstructorRecruitment.of(r, courses, targets);</span>
+<span class="fc bfc" id="L333" title="All 2 branches covered.">                  allocationsVisible(r)</span>
+<span class="fc" id="L334">                      ? courseTargetsService.targetsFor(r.getId(), courses)</span>
+<span class="fc" id="L335">                      : null;</span>
+<span class="fc" id="L336">              return InstructorRecruitment.of(r, courses, targets);</span>
             })
-<span class="fc" id="L345">        .toList();</span>
+<span class="fc" id="L338">        .toList();</span>
+  }
+
+  @Operation(
+      summary = &quot;How many of this instructor's recruitments the admin has hidden&quot;,
+      description =
+          &quot;The recruitments that include a course this instructor teaches and are left out of the&quot;
+              + &quot; list above because they are hidden. Only the number: the home page uses it to&quot;
+              + &quot; tell an instructor with nothing listed because of hiding from one whose courses&quot;
+              + &quot; are in no recruitment at all (issue #582).&quot;)
+  @PreAuthorize(&quot;hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')&quot;)
+  @GetMapping(&quot;/hiddenCount&quot;)
+  public long hiddenCount(@Parameter(name = &quot;email&quot;) @RequestParam String email) {
+<span class="fc" id="L351">    Map&lt;Long, List&lt;RecruitmentCourse&gt;&gt; byRecruitment = coursesByRecruitment(email);</span>
+<span class="fc bfc" id="L352" title="All 2 branches covered.">    if (byRecruitment.isEmpty()) {</span>
+<span class="fc" id="L353">      return 0;</span>
+    }
+<span class="fc" id="L355">    return StreamSupport.stream(</span>
+<span class="fc" id="L356">            recruitmentRepository.findAllById(byRecruitment.keySet()).spliterator(), false)</span>
+<span class="fc" id="L357">        .filter(RecruitmentVisibility::isHidden)</span>
+<span class="fc" id="L358">        .count();</span>
+  }
+
+  /**
+   * The courses this instructor teaches, removed ones aside, under the id of their recruitment.
+   * Empty for an email that is not an instructor's or has no catalog name yet.
+   */
+  private Map&lt;Long, List&lt;RecruitmentCourse&gt;&gt; coursesByRecruitment(String email) {
+<span class="fc" id="L366">    String catalogName =</span>
+<span class="fc" id="L367">        instructorRepository.findByEmail(email).map(Instructor::getCatalogName).orElse(null);</span>
+<span class="fc bfc" id="L368" title="All 2 branches covered.">    if (catalogName == null) {</span>
+<span class="fc" id="L369">      return Map.of();</span>
+    }
+<span class="fc" id="L371">    return recruitmentCourseRepository.findByInstructor(catalogName).stream()</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">        .filter(row -&gt; !row.isRemoved())</span>
+<span class="fc" id="L373">        .collect(Collectors.groupingBy(RecruitmentCourse::getRecruitmentId));</span>
   }
 
   /**
@@ -360,44 +388,44 @@ import org.springframework.web.bind.annotation.RestController;
   @GetMapping(&quot;/{recruitmentId}/courses/{recruitmentCourseId}/ranking&quot;)
   public CandidateRankingPage candidateRankingPage(
       @PathVariable Long recruitmentId, @PathVariable Long recruitmentCourseId) {
-<span class="fc" id="L363">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
-<span class="fc" id="L364">    Recruitment recruitment = scope.recruitment();</span>
-<span class="fc" id="L365">    RecruitmentCourse course = scope.course();</span>
-<span class="fc" id="L366">    String catalogName = scope.catalogName();</span>
+<span class="fc" id="L391">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
+<span class="fc" id="L392">    Recruitment recruitment = scope.recruitment();</span>
+<span class="fc" id="L393">    RecruitmentCourse course = scope.course();</span>
+<span class="fc" id="L394">    String catalogName = scope.catalogName();</span>
     List&lt;CourseDetails&gt; otherCourses =
-<span class="fc bfc" id="L368" title="All 2 branches covered.">        catalogName == null</span>
-<span class="fc" id="L369">            ? List.of()</span>
-<span class="fc" id="L370">            : recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
-<span class="fc bfc" id="L371" title="All 2 branches covered.">                .filter(row -&gt; !row.getId().equals(recruitmentCourseId))</span>
-<span class="fc" id="L372">                .filter(row -&gt; catalogName.equals(row.getInstructor()))</span>
-<span class="fc" id="L373">                .filter(RecruitmentCourse::isOnOffer)</span>
-<span class="fc" id="L374">                .sorted(BY_COURSE_THEN_SECTION)</span>
-<span class="fc" id="L375">                .map(CourseDetails::of)</span>
-<span class="fc" id="L376">                .toList();</span>
+<span class="fc bfc" id="L396" title="All 2 branches covered.">        catalogName == null</span>
+<span class="fc" id="L397">            ? List.of()</span>
+<span class="fc" id="L398">            : recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
+<span class="fc bfc" id="L399" title="All 2 branches covered.">                .filter(row -&gt; !row.getId().equals(recruitmentCourseId))</span>
+<span class="fc" id="L400">                .filter(row -&gt; catalogName.equals(row.getInstructor()))</span>
+<span class="fc" id="L401">                .filter(RecruitmentCourse::isOnOffer)</span>
+<span class="fc" id="L402">                .sorted(BY_COURSE_THEN_SECTION)</span>
+<span class="fc" id="L403">                .map(CourseDetails::of)</span>
+<span class="fc" id="L404">                .toList();</span>
 
-<span class="fc" id="L378">    return new CandidateRankingPage(</span>
-<span class="fc" id="L379">        recruitment.getId(),</span>
-<span class="fc" id="L380">        recruitment.getQuarter(),</span>
-<span class="fc" id="L381">        recruitment.getType(),</span>
-<span class="fc" id="L382">        recruitment.getTentativeOpeningDate(),</span>
-<span class="fc" id="L383">        recruitment.getPrimaryConsiderationDate(),</span>
-<span class="fc" id="L384">        recruitment.getActualOpeningDate(),</span>
-<span class="fc" id="L385">        recruitment.getActualClosingDate(),</span>
-<span class="fc" id="L386">        recruitment.getReviewStatus(),</span>
-<span class="fc" id="L387">        recruitment.getFacultyReviewOpeningDate(),</span>
-<span class="fc" id="L388">        recruitment.getFacultyRankingDeadline(),</span>
-<span class="fc" id="L389">        CourseDetails.of(course),</span>
+<span class="fc" id="L406">    return new CandidateRankingPage(</span>
+<span class="fc" id="L407">        recruitment.getId(),</span>
+<span class="fc" id="L408">        recruitment.getQuarter(),</span>
+<span class="fc" id="L409">        recruitment.getType(),</span>
+<span class="fc" id="L410">        recruitment.getTentativeOpeningDate(),</span>
+<span class="fc" id="L411">        recruitment.getPrimaryConsiderationDate(),</span>
+<span class="fc" id="L412">        recruitment.getActualOpeningDate(),</span>
+<span class="fc" id="L413">        recruitment.getActualClosingDate(),</span>
+<span class="fc" id="L414">        recruitment.getReviewStatus(),</span>
+<span class="fc" id="L415">        recruitment.getFacultyReviewOpeningDate(),</span>
+<span class="fc" id="L416">        recruitment.getFacultyRankingDeadline(),</span>
+<span class="fc" id="L417">        CourseDetails.of(course),</span>
         otherCourses,
-<span class="fc bfc" id="L391" title="All 4 branches covered.">        scope.isAdmin() || allocationsVisible(recruitment) ? course.getAllocation() : null,</span>
-<span class="fc" id="L392">        scope.canRank(),</span>
-<span class="fc" id="L393">        scope.rankingAsAdmin(),</span>
-<span class="fc bfc" id="L394" title="All 4 branches covered.">        scope.isAdmin() || allocationsVisible(recruitment)</span>
-<span class="fc" id="L395">            ? courseTargetsService.targetsFor(recruitmentId, course)</span>
-<span class="fc" id="L396">            : null,</span>
-<span class="fc" id="L397">        hasRankedNotInterested(recruitmentId, course),</span>
-<span class="fc bfc" id="L398" title="All 4 branches covered.">        scope.isAdmin() || allocationsVisible(recruitment)</span>
-<span class="fc" id="L399">            ? CourseTargetsService.requestedRankings(course.getAllocation())</span>
-<span class="fc" id="L400">            : null);</span>
+<span class="fc bfc" id="L419" title="All 4 branches covered.">        scope.isAdmin() || allocationsVisible(recruitment) ? course.getAllocation() : null,</span>
+<span class="fc" id="L420">        scope.canRank(),</span>
+<span class="fc" id="L421">        scope.rankingAsAdmin(),</span>
+<span class="fc bfc" id="L422" title="All 4 branches covered.">        scope.isAdmin() || allocationsVisible(recruitment)</span>
+<span class="fc" id="L423">            ? courseTargetsService.targetsFor(recruitmentId, course)</span>
+<span class="fc" id="L424">            : null,</span>
+<span class="fc" id="L425">        hasRankedNotInterested(recruitmentId, course),</span>
+<span class="fc bfc" id="L426" title="All 4 branches covered.">        scope.isAdmin() || allocationsVisible(recruitment)</span>
+<span class="fc" id="L427">            ? CourseTargetsService.requestedRankings(course.getAllocation())</span>
+<span class="fc" id="L428">            : null);</span>
   }
 
   /**
@@ -405,18 +433,18 @@ import org.springframework.web.bind.annotation.RestController;
    * has a ranking for it, so the ranking page cannot hide that tier (issue #221).
    */
   private boolean hasRankedNotInterested(Long recruitmentId, RecruitmentCourse course) {
-<span class="fc" id="L408">    Set&lt;Long&gt; rankedIds =</span>
-<span class="fc" id="L409">        candidateRankingRepository.findByRecruitmentCourseId(course.getId()).stream()</span>
-<span class="fc bfc" id="L410" title="All 2 branches covered.">            .filter(ranking -&gt; ranking.getRank() != null)</span>
-<span class="fc" id="L411">            .map(CandidateRanking::getApplicationId)</span>
-<span class="fc" id="L412">            .collect(Collectors.toSet());</span>
-<span class="fc" id="L413">    return eligible(</span>
-<span class="fc" id="L414">            applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId), course, true)</span>
-<span class="fc" id="L415">        .stream()</span>
-<span class="fc" id="L416">        .anyMatch(</span>
+<span class="fc" id="L436">    Set&lt;Long&gt; rankedIds =</span>
+<span class="fc" id="L437">        candidateRankingRepository.findByRecruitmentCourseId(course.getId()).stream()</span>
+<span class="fc bfc" id="L438" title="All 2 branches covered.">            .filter(ranking -&gt; ranking.getRank() != null)</span>
+<span class="fc" id="L439">            .map(CandidateRanking::getApplicationId)</span>
+<span class="fc" id="L440">            .collect(Collectors.toSet());</span>
+<span class="fc" id="L441">    return eligible(</span>
+<span class="fc" id="L442">            applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId), course, true)</span>
+<span class="fc" id="L443">        .stream()</span>
+<span class="fc" id="L444">        .anyMatch(</span>
             application -&gt;
-<span class="fc bfc" id="L418" title="All 2 branches covered.">                preference(application, course.getCourseId()) == null</span>
-<span class="fc bfc" id="L419" title="All 2 branches covered.">                    &amp;&amp; rankedIds.contains(application.getId()));</span>
+<span class="fc bfc" id="L446" title="All 2 branches covered.">                preference(application, course.getCourseId()) == null</span>
+<span class="fc bfc" id="L447" title="All 2 branches covered.">                    &amp;&amp; rankedIds.contains(application.getId()));</span>
   }
 
   @Operation(
@@ -430,28 +458,28 @@ import org.springframework.web.bind.annotation.RestController;
   @PreAuthorize(&quot;hasAnyRole('ROLE_INSTRUCTOR', 'ROLE_ADMIN')&quot;)
   @GetMapping(&quot;/{recruitmentId}/courses&quot;)
   public CoursesView courses(@PathVariable Long recruitmentId) {
-<span class="fc" id="L433">    Recruitment recruitment =</span>
+<span class="fc" id="L461">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L435">            .findById(recruitmentId)</span>
-<span class="fc" id="L436">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
-<span class="fc" id="L437">    boolean admin = isAdmin();</span>
-<span class="fc bfc" id="L438" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, admin)) {</span>
-<span class="fc" id="L439">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
+<span class="fc" id="L463">            .findById(recruitmentId)</span>
+<span class="fc" id="L464">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L465">    boolean admin = isAdmin();</span>
+<span class="fc bfc" id="L466" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, admin)) {</span>
+<span class="fc" id="L467">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
     }
-<span class="fc bfc" id="L441" title="All 2 branches covered.">    boolean withAllocations =</span>
-<span class="fc bfc" id="L442" title="All 2 branches covered.">        admin || recruitment.getAllocationVisibility() == AllocationVisibility.ALL_COURSES;</span>
-<span class="fc" id="L443">    List&lt;RecruitmentCourse&gt; courses =</span>
-<span class="fc" id="L444">        recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
-<span class="fc bfc" id="L445" title="All 2 branches covered.">            .filter(course -&gt; !course.isRemoved())</span>
-<span class="fc" id="L446">            .sorted(BY_COURSE_THEN_SECTION)</span>
-<span class="fc" id="L447">            .toList();</span>
-<span class="fc" id="L448">    budgetCourseService.attach(recruitment.getQuarter(), courses);</span>
-<span class="fc" id="L449">    return new CoursesView(</span>
-<span class="fc" id="L450">        recruitment.getId(),</span>
-<span class="fc" id="L451">        recruitment.getQuarter(),</span>
-<span class="fc" id="L452">        recruitment.getType(),</span>
+<span class="fc bfc" id="L469" title="All 2 branches covered.">    boolean withAllocations =</span>
+<span class="fc bfc" id="L470" title="All 2 branches covered.">        admin || recruitment.getAllocationVisibility() == AllocationVisibility.ALL_COURSES;</span>
+<span class="fc" id="L471">    List&lt;RecruitmentCourse&gt; courses =</span>
+<span class="fc" id="L472">        recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
+<span class="fc bfc" id="L473" title="All 2 branches covered.">            .filter(course -&gt; !course.isRemoved())</span>
+<span class="fc" id="L474">            .sorted(BY_COURSE_THEN_SECTION)</span>
+<span class="fc" id="L475">            .toList();</span>
+<span class="fc" id="L476">    budgetCourseService.attach(recruitment.getQuarter(), courses);</span>
+<span class="fc" id="L477">    return new CoursesView(</span>
+<span class="fc" id="L478">        recruitment.getId(),</span>
+<span class="fc" id="L479">        recruitment.getQuarter(),</span>
+<span class="fc" id="L480">        recruitment.getType(),</span>
         withAllocations,
-<span class="fc" id="L454">        courses.stream().map(course -&gt; CourseRow.of(course, withAllocations)).toList());</span>
+<span class="fc" id="L482">        courses.stream().map(course -&gt; CourseRow.of(course, withAllocations)).toList());</span>
   }
 
   /**
@@ -465,44 +493,44 @@ import org.springframework.web.bind.annotation.RestController;
       @PathVariable Long recruitmentId,
       @Parameter(name = &quot;includeRemoved&quot;) @RequestParam(defaultValue = &quot;false&quot;)
           boolean includeRemoved) {
-<span class="fc" id="L468">    Recruitment recruitment =</span>
+<span class="fc" id="L496">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L470">            .findById(recruitmentId)</span>
-<span class="fc" id="L471">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
-<span class="fc" id="L472">    List&lt;Application&gt; applications =</span>
-<span class="fc" id="L473">        applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId).stream()</span>
-<span class="fc" id="L474">            .filter(application -&gt; recruitmentId.equals(application.getRecruitmentId()))</span>
-<span class="fc" id="L475">            .toList();</span>
-<span class="fc" id="L476">    Map&lt;String, List&lt;String&gt;&gt; emailsByCatalogName =</span>
-<span class="fc" id="L477">        StreamSupport.stream(instructorRepository.findAll().spliterator(), false)</span>
-<span class="fc bfc" id="L478" title="All 2 branches covered.">            .filter(instructor -&gt; instructor.getCatalogName() != null)</span>
-<span class="fc" id="L479">            .collect(</span>
-<span class="fc" id="L480">                Collectors.groupingBy(</span>
+<span class="fc" id="L498">            .findById(recruitmentId)</span>
+<span class="fc" id="L499">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L500">    List&lt;Application&gt; applications =</span>
+<span class="fc" id="L501">        applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId).stream()</span>
+<span class="fc" id="L502">            .filter(application -&gt; recruitmentId.equals(application.getRecruitmentId()))</span>
+<span class="fc" id="L503">            .toList();</span>
+<span class="fc" id="L504">    Map&lt;String, List&lt;String&gt;&gt; emailsByCatalogName =</span>
+<span class="fc" id="L505">        StreamSupport.stream(instructorRepository.findAll().spliterator(), false)</span>
+<span class="fc bfc" id="L506" title="All 2 branches covered.">            .filter(instructor -&gt; instructor.getCatalogName() != null)</span>
+<span class="fc" id="L507">            .collect(</span>
+<span class="fc" id="L508">                Collectors.groupingBy(</span>
                     Instructor::getCatalogName,
-<span class="fc" id="L482">                    Collectors.mapping(Instructor::getEmail, Collectors.toList())));</span>
+<span class="fc" id="L510">                    Collectors.mapping(Instructor::getEmail, Collectors.toList())));</span>
 
-<span class="fc" id="L484">    return recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
-<span class="fc" id="L485">        .filter(course -&gt; recruitmentId.equals(course.getRecruitmentId()))</span>
-<span class="fc bfc" id="L486" title="All 4 branches covered.">        .filter(course -&gt; includeRemoved || !course.isRemoved())</span>
-<span class="fc" id="L487">        .sorted(BY_COURSE_THEN_SECTION)</span>
-<span class="fc" id="L488">        .map(</span>
+<span class="fc" id="L512">    return recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
+<span class="fc" id="L513">        .filter(course -&gt; recruitmentId.equals(course.getRecruitmentId()))</span>
+<span class="fc bfc" id="L514" title="All 4 branches covered.">        .filter(course -&gt; includeRemoved || !course.isRemoved())</span>
+<span class="fc" id="L515">        .sorted(BY_COURSE_THEN_SECTION)</span>
+<span class="fc" id="L516">        .map(</span>
             course -&gt; {
-<span class="fc" id="L490">              Set&lt;Long&gt; eligibleApplicationIds =</span>
-<span class="fc" id="L491">                  eligible(applications, course, true).stream()</span>
-<span class="fc" id="L492">                      .map(Application::getId)</span>
-<span class="fc" id="L493">                      .collect(Collectors.toSet());</span>
-<span class="fc" id="L494">              long rankingCount =</span>
-<span class="fc" id="L495">                  candidateRankingRepository.findByRecruitmentCourseId(course.getId()).stream()</span>
-<span class="fc bfc" id="L496" title="All 2 branches covered.">                      .filter(ranking -&gt; ranking.getRank() != null)</span>
-<span class="fc" id="L497">                      .filter(</span>
-<span class="fc" id="L498">                          ranking -&gt; eligibleApplicationIds.contains(ranking.getApplicationId()))</span>
-<span class="fc" id="L499">                      .count();</span>
-<span class="fc" id="L500">              List&lt;String&gt; mappedEmails = emailsByCatalogName.get(course.getInstructor());</span>
+<span class="fc" id="L518">              Set&lt;Long&gt; eligibleApplicationIds =</span>
+<span class="fc" id="L519">                  eligible(applications, course, true).stream()</span>
+<span class="fc" id="L520">                      .map(Application::getId)</span>
+<span class="fc" id="L521">                      .collect(Collectors.toSet());</span>
+<span class="fc" id="L522">              long rankingCount =</span>
+<span class="fc" id="L523">                  candidateRankingRepository.findByRecruitmentCourseId(course.getId()).stream()</span>
+<span class="fc bfc" id="L524" title="All 2 branches covered.">                      .filter(ranking -&gt; ranking.getRank() != null)</span>
+<span class="fc" id="L525">                      .filter(</span>
+<span class="fc" id="L526">                          ranking -&gt; eligibleApplicationIds.contains(ranking.getApplicationId()))</span>
+<span class="fc" id="L527">                      .count();</span>
+<span class="fc" id="L528">              List&lt;String&gt; mappedEmails = emailsByCatalogName.get(course.getInstructor());</span>
               String instructorEmail =
-<span class="fc bfc" id="L502" title="All 4 branches covered.">                  mappedEmails != null &amp;&amp; mappedEmails.size() == 1 ? mappedEmails.get(0) : null;</span>
-<span class="fc" id="L503">              return new AdminCourseRankingSummary(course.getId(), rankingCount, instructorEmail);</span>
+<span class="fc bfc" id="L530" title="All 4 branches covered.">                  mappedEmails != null &amp;&amp; mappedEmails.size() == 1 ? mappedEmails.get(0) : null;</span>
+<span class="fc" id="L531">              return new AdminCourseRankingSummary(course.getId(), rankingCount, instructorEmail);</span>
             })
-<span class="fc" id="L505">        .toList();</span>
+<span class="fc" id="L533">        .toList();</span>
   }
 
   /**
@@ -513,7 +541,7 @@ import org.springframework.web.bind.annotation.RestController;
    * and may do so after reviews are Closed, when the instructor no longer can; a course that has
    * been removed, or is stale or cancelled, stays read-only for everyone.
    */
-<span class="fc" id="L516">  private record RankingScope(</span>
+<span class="fc" id="L544">  private record RankingScope(</span>
       Recruitment recruitment,
       RecruitmentCourse course,
       String catalogName,
@@ -521,81 +549,81 @@ import org.springframework.web.bind.annotation.RestController;
       boolean isInstructor) {
     /** Whether the course's own instructor may rank now: only while reviews are Open. */
     boolean canRankAsInstructor() {
-<span class="fc bfc" id="L524" title="All 4 branches covered.">      return isInstructor &amp;&amp; &quot;Open&quot;.equals(recruitment.getReviewStatus());</span>
+<span class="fc bfc" id="L552" title="All 4 branches covered.">      return isInstructor &amp;&amp; &quot;Open&quot;.equals(recruitment.getReviewStatus());</span>
     }
 
     /** Whether being an admin is what lets this user rank: the instructor's own right is absent. */
     boolean rankingAsAdmin() {
-<span class="fc bfc" id="L529" title="All 6 branches covered.">      return isAdmin &amp;&amp; course.isOnOffer() &amp;&amp; !canRankAsInstructor();</span>
+<span class="fc bfc" id="L557" title="All 6 branches covered.">      return isAdmin &amp;&amp; course.isOnOffer() &amp;&amp; !canRankAsInstructor();</span>
     }
 
     boolean canRank() {
-<span class="fc bfc" id="L533" title="All 4 branches covered.">      return canRankAsInstructor() || rankingAsAdmin();</span>
+<span class="fc bfc" id="L561" title="All 4 branches covered.">      return canRankAsInstructor() || rankingAsAdmin();</span>
     }
   }
 
   private RankingScope rankingScope(Long recruitmentId, Long recruitmentCourseId, boolean editing) {
-<span class="fc" id="L538">    Recruitment recruitment =</span>
+<span class="fc" id="L566">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L540">            .findById(recruitmentId)</span>
-<span class="fc" id="L541">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
-<span class="fc" id="L542">    RecruitmentCourse course =</span>
+<span class="fc" id="L568">            .findById(recruitmentId)</span>
+<span class="fc" id="L569">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L570">    RecruitmentCourse course =</span>
         recruitmentCourseRepository
-<span class="fc" id="L544">            .findById(recruitmentCourseId)</span>
-<span class="fc" id="L545">            .orElseThrow(</span>
-<span class="fc" id="L546">                () -&gt; new EntityNotFoundException(RecruitmentCourse.class, recruitmentCourseId));</span>
+<span class="fc" id="L572">            .findById(recruitmentCourseId)</span>
+<span class="fc" id="L573">            .orElseThrow(</span>
+<span class="fc" id="L574">                () -&gt; new EntityNotFoundException(RecruitmentCourse.class, recruitmentCourseId));</span>
 
-<span class="fc bfc" id="L548" title="All 2 branches covered.">    if (!recruitmentId.equals(course.getRecruitmentId())) {</span>
-<span class="fc" id="L549">      throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L576" title="All 2 branches covered.">    if (!recruitmentId.equals(course.getRecruitmentId())) {</span>
+<span class="fc" id="L577">      throw new IllegalArgumentException(</span>
           &quot;Recruitment course %s does not belong to recruitment %s&quot;
-<span class="fc" id="L551">              .formatted(recruitmentCourseId, recruitmentId));</span>
+<span class="fc" id="L579">              .formatted(recruitmentCourseId, recruitmentId));</span>
     }
-<span class="fc" id="L553">    CurrentUser currentUser = getCurrentUser();</span>
-<span class="fc bfc" id="L554" title="All 4 branches covered.">    if (currentUser == null || currentUser.getUser() == null) {</span>
-<span class="fc" id="L555">      throw new ForbiddenException(&quot;The authenticated user could not be identified.&quot;);</span>
+<span class="fc" id="L581">    CurrentUser currentUser = getCurrentUser();</span>
+<span class="fc bfc" id="L582" title="All 4 branches covered.">    if (currentUser == null || currentUser.getUser() == null) {</span>
+<span class="fc" id="L583">      throw new ForbiddenException(&quot;The authenticated user could not be identified.&quot;);</span>
     }
-<span class="fc" id="L557">    String email = currentUser.getUser().getEmail();</span>
-<span class="fc" id="L558">    boolean isAdmin =</span>
-<span class="fc bfc" id="L559" title="All 2 branches covered.">        currentUser.getRoles() != null</span>
-<span class="fc" id="L560">            &amp;&amp; currentUser.getRoles().stream()</span>
-<span class="fc" id="L561">                .map(GrantedAuthority::getAuthority)</span>
-<span class="fc bfc" id="L562" title="All 2 branches covered.">                .anyMatch(&quot;ROLE_ADMIN&quot;::equals);</span>
+<span class="fc" id="L585">    String email = currentUser.getUser().getEmail();</span>
+<span class="fc" id="L586">    boolean isAdmin =</span>
+<span class="fc bfc" id="L587" title="All 2 branches covered.">        currentUser.getRoles() != null</span>
+<span class="fc" id="L588">            &amp;&amp; currentUser.getRoles().stream()</span>
+<span class="fc" id="L589">                .map(GrantedAuthority::getAuthority)</span>
+<span class="fc bfc" id="L590" title="All 2 branches covered.">                .anyMatch(&quot;ROLE_ADMIN&quot;::equals);</span>
 
     // A hidden recruitment (issue #496) is the admin's alone until it is shown again.
-<span class="fc bfc" id="L565" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin)) {</span>
-<span class="fc" id="L566">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
+<span class="fc bfc" id="L593" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin)) {</span>
+<span class="fc" id="L594">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
     }
     // Admins may inspect historical rankings for stale, cancelled, or removed rows, but those
     // rows remain unavailable to instructors and this read exception never grants edit access:
     // an admin edits only the rankings of a course still on offer (issue #439).
-<span class="fc bfc" id="L571" title="All 4 branches covered.">    if (!course.isOnOffer() &amp;&amp; !isAdmin) {</span>
-<span class="fc" id="L572">      throw new ForbiddenException(</span>
+<span class="fc bfc" id="L599" title="All 4 branches covered.">    if (!course.isOnOffer() &amp;&amp; !isAdmin) {</span>
+<span class="fc" id="L600">      throw new ForbiddenException(</span>
           &quot;This recruitment course has been removed or is no longer available.&quot;);
     }
-<span class="fc bfc" id="L575" title="All 2 branches covered.">    if (&quot;NotStarted&quot;.equals(recruitment.getReviewStatus())) {</span>
-<span class="fc" id="L576">      throw new ForbiddenException(</span>
+<span class="fc bfc" id="L603" title="All 2 branches covered.">    if (&quot;NotStarted&quot;.equals(recruitment.getReviewStatus())) {</span>
+<span class="fc" id="L604">      throw new ForbiddenException(</span>
           &quot;Candidate rankings are unavailable because faculty reviews have not started.&quot;);
     }
 
-<span class="fc" id="L580">    String catalogName =</span>
-<span class="fc" id="L581">        instructorRepository.findByEmail(email).map(Instructor::getCatalogName).orElse(null);</span>
-<span class="fc bfc" id="L582" title="All 4 branches covered.">    boolean isInstructor = catalogName != null &amp;&amp; catalogName.equals(course.getInstructor());</span>
-<span class="fc bfc" id="L583" title="All 4 branches covered.">    if (!isAdmin &amp;&amp; !isInstructor) {</span>
-<span class="fc" id="L584">      throw new ForbiddenException(</span>
+<span class="fc" id="L608">    String catalogName =</span>
+<span class="fc" id="L609">        instructorRepository.findByEmail(email).map(Instructor::getCatalogName).orElse(null);</span>
+<span class="fc bfc" id="L610" title="All 4 branches covered.">    boolean isInstructor = catalogName != null &amp;&amp; catalogName.equals(course.getInstructor());</span>
+<span class="fc bfc" id="L611" title="All 4 branches covered.">    if (!isAdmin &amp;&amp; !isInstructor) {</span>
+<span class="fc" id="L612">      throw new ForbiddenException(</span>
           &quot;This recruitment course is not assigned to the authenticated instructor.&quot;);
     }
-<span class="fc" id="L587">    RankingScope scope = new RankingScope(recruitment, course, catalogName, isAdmin, isInstructor);</span>
-<span class="fc bfc" id="L588" title="All 4 branches covered.">    if (editing &amp;&amp; !scope.canRank()) {</span>
-<span class="fc" id="L589">      throw new ForbiddenException(</span>
-<span class="fc bfc" id="L590" title="All 2 branches covered.">          scope.isAdmin()</span>
-<span class="fc" id="L591">              ? &quot;Rankings of a course that has been removed or is no longer available cannot be&quot;</span>
+<span class="fc" id="L615">    RankingScope scope = new RankingScope(recruitment, course, catalogName, isAdmin, isInstructor);</span>
+<span class="fc bfc" id="L616" title="All 4 branches covered.">    if (editing &amp;&amp; !scope.canRank()) {</span>
+<span class="fc" id="L617">      throw new ForbiddenException(</span>
+<span class="fc bfc" id="L618" title="All 2 branches covered.">          scope.isAdmin()</span>
+<span class="fc" id="L619">              ? &quot;Rankings of a course that has been removed or is no longer available cannot be&quot;</span>
                   + &quot; changed.&quot;
-<span class="fc" id="L593">              : &quot;Only assigned instructors may rank candidates while reviews are Open.&quot;);</span>
+<span class="fc" id="L621">              : &quot;Only assigned instructors may rank candidates while reviews are Open.&quot;);</span>
     }
-<span class="fc" id="L595">    return scope;</span>
+<span class="fc" id="L623">    return scope;</span>
   }
 
-<span class="fc" id="L598">  public static record Candidate(</span>
+<span class="fc" id="L626">  public static record Candidate(</span>
       Long applicationId,
       Integer rank,
       String preference,
@@ -632,10 +660,10 @@ import org.springframework.web.bind.annotation.RestController;
       String comments) {}
 
   /** A saved rank, and the version of the course's ranking list that the save produced. */
-<span class="fc" id="L635">  public static record RankEdit(Integer rank, Integer version) {}</span>
+<span class="fc" id="L663">  public static record RankEdit(Integer rank, Integer version) {}</span>
 
   static String preference(Application application, String courseId) {
-<span class="fc" id="L638">    return AssignmentsService.preference(application, courseId);</span>
+<span class="fc" id="L666">    return AssignmentsService.preference(application, courseId);</span>
   }
 
   /**
@@ -644,19 +672,19 @@ import org.springframework.web.bind.annotation.RestController;
    * some interest in the course.
    */
   private List&lt;Application&gt; eligible(RankingScope scope, boolean includeNotInterested) {
-<span class="fc" id="L647">    return eligible(</span>
-<span class="fc" id="L648">        applicationRepository.findByRecruitmentIdOrderByIdAsc(scope.recruitment().getId()),</span>
-<span class="fc" id="L649">        scope.course(),</span>
+<span class="fc" id="L675">    return eligible(</span>
+<span class="fc" id="L676">        applicationRepository.findByRecruitmentIdOrderByIdAsc(scope.recruitment().getId()),</span>
+<span class="fc" id="L677">        scope.course(),</span>
         includeNotInterested);
   }
 
   private List&lt;Application&gt; eligible(
       List&lt;Application&gt; applications, RecruitmentCourse course, boolean includeNotInterested) {
-<span class="fc" id="L655">    return AssignmentsService.real(applications, developerModeService.isOn()).stream()</span>
-<span class="fc" id="L656">        .filter(</span>
+<span class="fc" id="L683">    return AssignmentsService.real(applications, developerModeService.isOn()).stream()</span>
+<span class="fc" id="L684">        .filter(</span>
             application -&gt;
-<span class="fc bfc" id="L658" title="All 4 branches covered.">                includeNotInterested || preference(application, course.getCourseId()) != null)</span>
-<span class="fc" id="L659">        .toList();</span>
+<span class="fc bfc" id="L686" title="All 4 branches covered.">                includeNotInterested || preference(application, course.getCourseId()) != null)</span>
+<span class="fc" id="L687">        .toList();</span>
   }
 
   @Operation(
@@ -673,53 +701,53 @@ import org.springframework.web.bind.annotation.RestController;
       @PathVariable Long recruitmentCourseId,
       @Parameter(name = &quot;includeNotInterested&quot;) @RequestParam(defaultValue = &quot;false&quot;)
           boolean includeNotInterested) {
-<span class="fc" id="L676">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
+<span class="fc" id="L704">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
     // Read before the rankings, so that the version is never newer than the ranks it goes with: a
     // change in between makes the next save refused, never accepted against a list not yet seen.
-<span class="fc" id="L679">    int rankingVersion = rankingVersionService.current(recruitmentCourseId);</span>
-<span class="fc" id="L680">    Map&lt;Long, Integer&gt; ranks = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L681">    candidateRankingRepository</span>
-<span class="fc" id="L682">        .findByRecruitmentCourseId(recruitmentCourseId)</span>
-<span class="fc" id="L683">        .forEach(row -&gt; ranks.put(row.getApplicationId(), row.getRank()));</span>
-<span class="fc" id="L684">    return eligible(scope, includeNotInterested).stream()</span>
-<span class="fc" id="L685">        .map(</span>
+<span class="fc" id="L707">    int rankingVersion = rankingVersionService.current(recruitmentCourseId);</span>
+<span class="fc" id="L708">    Map&lt;Long, Integer&gt; ranks = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L709">    candidateRankingRepository</span>
+<span class="fc" id="L710">        .findByRecruitmentCourseId(recruitmentCourseId)</span>
+<span class="fc" id="L711">        .forEach(row -&gt; ranks.put(row.getApplicationId(), row.getRank()));</span>
+<span class="fc" id="L712">    return eligible(scope, includeNotInterested).stream()</span>
+<span class="fc" id="L713">        .map(</span>
             application -&gt; {
               // Issue #442: the course on the applicant's UCSB transcript, by the shared rule.
-<span class="fc" id="L688">              PriorCoursework taken =</span>
-<span class="fc" id="L689">                  CourseMatching.firstUcsbCourse(</span>
-<span class="fc" id="L690">                      application.getPriorCoursework(), scope.course().getCourseId());</span>
-<span class="fc" id="L691">              return new Candidate(</span>
-<span class="fc" id="L692">                  application.getId(),</span>
-<span class="fc" id="L693">                  ranks.get(application.getId()),</span>
-<span class="fc" id="L694">                  preferenceLabel(application, scope.course().getCourseId()),</span>
-<span class="fc" id="L695">                  application.getFirstName(),</span>
-<span class="fc" id="L696">                  application.getLastName(),</span>
-<span class="fc" id="L697">                  application.getEmail(),</span>
-<span class="fc" id="L698">                  application.getPermNumber(),</span>
-<span class="fc" id="L699">                  application.getMajor(),</span>
-<span class="fc bfc" id="L700" title="All 2 branches covered.">                  application.getClassLevel() == null ? null : application.getClassLevel().name(),</span>
-<span class="fc" id="L701">                  application.getYearInProgram(),</span>
-<span class="fc" id="L702">                  application.getGraduationDate(),</span>
-<span class="fc" id="L703">                  application.getGpaMajor(),</span>
-<span class="fc" id="L704">                  application.getGpaOverall(),</span>
-<span class="fc" id="L705">                  application.getPreviousServiceAsUla(),</span>
-<span class="fc" id="L706">                  application.getVideoLink(),</span>
-<span class="fc" id="L707">                  application.isFirstQuarter(),</span>
-<span class="fc bfc" id="L708" title="All 2 branches covered.">                  rankingVersion,</span>
+<span class="fc" id="L716">              PriorCoursework taken =</span>
+<span class="fc" id="L717">                  CourseMatching.firstUcsbCourse(</span>
+<span class="fc" id="L718">                      application.getPriorCoursework(), scope.course().getCourseId());</span>
+<span class="fc" id="L719">              return new Candidate(</span>
+<span class="fc" id="L720">                  application.getId(),</span>
+<span class="fc" id="L721">                  ranks.get(application.getId()),</span>
+<span class="fc" id="L722">                  preferenceLabel(application, scope.course().getCourseId()),</span>
+<span class="fc" id="L723">                  application.getFirstName(),</span>
+<span class="fc" id="L724">                  application.getLastName(),</span>
+<span class="fc" id="L725">                  application.getEmail(),</span>
+<span class="fc" id="L726">                  application.getPermNumber(),</span>
+<span class="fc" id="L727">                  application.getMajor(),</span>
+<span class="fc bfc" id="L728" title="All 2 branches covered.">                  application.getClassLevel() == null ? null : application.getClassLevel().name(),</span>
+<span class="fc" id="L729">                  application.getYearInProgram(),</span>
+<span class="fc" id="L730">                  application.getGraduationDate(),</span>
+<span class="fc" id="L731">                  application.getGpaMajor(),</span>
+<span class="fc" id="L732">                  application.getGpaOverall(),</span>
+<span class="fc" id="L733">                  application.getPreviousServiceAsUla(),</span>
+<span class="fc" id="L734">                  application.getVideoLink(),</span>
+<span class="fc" id="L735">                  application.isFirstQuarter(),</span>
+<span class="fc bfc" id="L736" title="All 2 branches covered.">                  rankingVersion,</span>
                   taken != null,
-<span class="fc bfc" id="L710" title="All 2 branches covered.">                  taken == null ? null : taken.getTerm(),</span>
-<span class="fc bfc" id="L711" title="All 2 branches covered.">                  taken == null ? null : taken.getGrade(),</span>
-<span class="fc" id="L712">                  application.getComments());</span>
+<span class="fc bfc" id="L738" title="All 2 branches covered.">                  taken == null ? null : taken.getTerm(),</span>
+<span class="fc bfc" id="L739" title="All 2 branches covered.">                  taken == null ? null : taken.getGrade(),</span>
+<span class="fc" id="L740">                  application.getComments());</span>
             })
-<span class="fc" id="L714">        .toList();</span>
+<span class="fc" id="L742">        .toList();</span>
   }
 
   /**
    * The preference as shown: &quot;Not Interested&quot; rather than null for an applicant who marked none.
    */
   private static String preferenceLabel(Application application, String courseId) {
-<span class="fc" id="L721">    String preference = preference(application, courseId);</span>
-<span class="fc bfc" id="L722" title="All 2 branches covered.">    return preference == null ? AssignmentsService.NOT_INTERESTED : preference;</span>
+<span class="fc" id="L749">    String preference = preference(application, courseId);</span>
+<span class="fc bfc" id="L750" title="All 2 branches covered.">    return preference == null ? AssignmentsService.NOT_INTERESTED : preference;</span>
   }
 
   @Operation(
@@ -732,10 +760,10 @@ import org.springframework.web.bind.annotation.RestController;
   @GetMapping(&quot;/{recruitmentId}/courses/{recruitmentCourseId}/cancelled&quot;)
   public List&lt;AssignmentsService.CancelledApplication&gt; cancelled(
       @PathVariable Long recruitmentId, @PathVariable Long recruitmentCourseId) {
-<span class="fc" id="L735">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
-<span class="fc" id="L736">    return AssignmentsService.cancelled(</span>
-<span class="fc" id="L737">        applicationRepository.findByRecruitmentIdOrderByIdAsc(scope.recruitment().getId()),</span>
-<span class="fc" id="L738">        developerModeService.isOn());</span>
+<span class="fc" id="L763">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
+<span class="fc" id="L764">    return AssignmentsService.cancelled(</span>
+<span class="fc" id="L765">        applicationRepository.findByRecruitmentIdOrderByIdAsc(scope.recruitment().getId()),</span>
+<span class="fc" id="L766">        developerModeService.isOn());</span>
   }
 
   @Operation(
@@ -758,45 +786,45 @@ import org.springframework.web.bind.annotation.RestController;
       @Parameter(name = &quot;version&quot;) @RequestParam Integer version,
       @RequestHeader(value = ConcurrencyHeaders.CLIENT_ID, required = false) String clientId,
       @RequestBody JsonNode body) {
-<span class="fc" id="L761">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, true);</span>
+<span class="fc" id="L789">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, true);</span>
     // Only someone who may rank this course is recorded as ranking it.
-<span class="fc" id="L763">    clientActivityDetector.note(resourceKey(recruitmentCourseId), clientId, identity());</span>
+<span class="fc" id="L791">    clientActivityDetector.note(resourceKey(recruitmentCourseId), clientId, identity());</span>
     // Anyone the instructor can list, with or without the not-interested box ticked, can be ranked.
-<span class="fc" id="L765">    List&lt;Application&gt; applications = eligible(scope, true);</span>
-<span class="fc" id="L766">    requireCandidate(applications, applicationId);</span>
-<span class="fc" id="L767">    JsonNode value = body.get(&quot;rank&quot;);</span>
-<span class="fc bfc" id="L768" title="All 2 branches covered.">    if (value == null</span>
-<span class="fc bfc" id="L769" title="All 6 branches covered.">        || (!value.isNull() &amp;&amp; (!value.isIntegralNumber() || !value.canConvertToInt()))) {</span>
-<span class="fc" id="L770">      throw new IllegalArgumentException(&quot;Rank must be an integer or null.&quot;);</span>
+<span class="fc" id="L793">    List&lt;Application&gt; applications = eligible(scope, true);</span>
+<span class="fc" id="L794">    requireCandidate(applications, applicationId);</span>
+<span class="fc" id="L795">    JsonNode value = body.get(&quot;rank&quot;);</span>
+<span class="fc bfc" id="L796" title="All 2 branches covered.">    if (value == null</span>
+<span class="fc bfc" id="L797" title="All 6 branches covered.">        || (!value.isNull() &amp;&amp; (!value.isIntegralNumber() || !value.canConvertToInt()))) {</span>
+<span class="fc" id="L798">      throw new IllegalArgumentException(&quot;Rank must be an integer or null.&quot;);</span>
     }
-<span class="fc bfc" id="L772" title="All 2 branches covered.">    Integer rank = value.isNull() ? null : value.intValue();</span>
-<span class="fc bfc" id="L773" title="All 6 branches covered.">    if (rank != null &amp;&amp; (rank &lt; 1 || rank &gt; applications.size())) {</span>
-<span class="fc" id="L774">      throw new IllegalArgumentException(</span>
-<span class="fc" id="L775">          &quot;Rank must be an integer from 1 through &quot; + applications.size() + &quot;, or null.&quot;);</span>
+<span class="fc bfc" id="L800" title="All 2 branches covered.">    Integer rank = value.isNull() ? null : value.intValue();</span>
+<span class="fc bfc" id="L801" title="All 6 branches covered.">    if (rank != null &amp;&amp; (rank &lt; 1 || rank &gt; applications.size())) {</span>
+<span class="fc" id="L802">      throw new IllegalArgumentException(</span>
+<span class="fc" id="L803">          &quot;Rank must be an integer from 1 through &quot; + applications.size() + &quot;, or null.&quot;);</span>
     }
     // The version moves first, and only one of several edits made from the same version can move
     // it, so only one of them goes on to change a ranking.
-<span class="fc bfc" id="L779" title="All 2 branches covered.">    if (!rankingVersionService.advance(recruitmentCourseId, version)) {</span>
-<span class="fc" id="L780">      Map&lt;String, Object&gt; conflict = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L781">      conflict.put(</span>
+<span class="fc bfc" id="L807" title="All 2 branches covered.">    if (!rankingVersionService.advance(recruitmentCourseId, version)) {</span>
+<span class="fc" id="L808">      Map&lt;String, Object&gt; conflict = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L809">      conflict.put(</span>
           &quot;message&quot;,
           &quot;Rankings for this course changed while you were editing; your change has not been&quot;
               + &quot; saved.&quot;);
-<span class="fc" id="L785">      conflict.put(&quot;version&quot;, rankingVersionService.current(recruitmentCourseId));</span>
-<span class="fc" id="L786">      return ResponseEntity.status(HttpStatus.CONFLICT).body(conflict);</span>
+<span class="fc" id="L813">      conflict.put(&quot;version&quot;, rankingVersionService.current(recruitmentCourseId));</span>
+<span class="fc" id="L814">      return ResponseEntity.status(HttpStatus.CONFLICT).body(conflict);</span>
     }
-<span class="fc" id="L788">    CandidateRanking ranking =</span>
+<span class="fc" id="L816">    CandidateRanking ranking =</span>
         candidateRankingRepository
-<span class="fc" id="L790">            .findByRecruitmentCourseIdAndApplicationId(recruitmentCourseId, applicationId)</span>
-<span class="fc" id="L791">            .orElseGet(</span>
+<span class="fc" id="L818">            .findByRecruitmentCourseIdAndApplicationId(recruitmentCourseId, applicationId)</span>
+<span class="fc" id="L819">            .orElseGet(</span>
                 () -&gt;
-<span class="fc" id="L793">                    CandidateRanking.builder()</span>
-<span class="fc" id="L794">                        .recruitmentCourseId(recruitmentCourseId)</span>
-<span class="fc" id="L795">                        .applicationId(applicationId)</span>
-<span class="fc" id="L796">                        .build());</span>
-<span class="fc" id="L797">    ranking.setRank(rank);</span>
-<span class="fc" id="L798">    candidateRankingRepository.save(ranking);</span>
-<span class="fc" id="L799">    return ResponseEntity.ok(new RankEdit(rank, version + 1));</span>
+<span class="fc" id="L821">                    CandidateRanking.builder()</span>
+<span class="fc" id="L822">                        .recruitmentCourseId(recruitmentCourseId)</span>
+<span class="fc" id="L823">                        .applicationId(applicationId)</span>
+<span class="fc" id="L824">                        .build());</span>
+<span class="fc" id="L825">    ranking.setRank(rank);</span>
+<span class="fc" id="L826">    candidateRankingRepository.save(ranking);</span>
+<span class="fc" id="L827">    return ResponseEntity.ok(new RankEdit(rank, version + 1));</span>
   }
 
   /**
@@ -805,18 +833,18 @@ import org.springframework.web.bind.annotation.RestController;
    * email address alone if there is no name.
    */
   private ClientIdentity identity() {
-<span class="fc" id="L808">    User user = getCurrentUser().getUser();</span>
-<span class="fc" id="L809">    String name = user.getFullName();</span>
+<span class="fc" id="L836">    User user = getCurrentUser().getUser();</span>
+<span class="fc" id="L837">    String name = user.getFullName();</span>
     String label =
-<span class="fc bfc" id="L811" title="All 4 branches covered.">        name == null || name.isBlank()</span>
-<span class="fc" id="L812">            ? user.getEmail()</span>
-<span class="fc" id="L813">            : user.getEmail() + &quot; (&quot; + name.trim() + &quot;)&quot;;</span>
-<span class="fc" id="L814">    return new ClientIdentity(user.getEmail(), label);</span>
+<span class="fc bfc" id="L839" title="All 4 branches covered.">        name == null || name.isBlank()</span>
+<span class="fc" id="L840">            ? user.getEmail()</span>
+<span class="fc" id="L841">            : user.getEmail() + &quot; (&quot; + name.trim() + &quot;)&quot;;</span>
+<span class="fc" id="L842">    return new ClientIdentity(user.getEmail(), label);</span>
   }
 
   /** The detector's name for a course's ranking list. */
   private static String resourceKey(Long recruitmentCourseId) {
-<span class="fc" id="L819">    return &quot;ranking:&quot; + recruitmentCourseId;</span>
+<span class="fc" id="L847">    return &quot;ranking:&quot; + recruitmentCourseId;</span>
   }
 
   @Operation(
@@ -836,8 +864,8 @@ import org.springframework.web.bind.annotation.RestController;
       @RequestHeader(value = ConcurrencyHeaders.CLIENT_ID, required = false) String clientId) {
     // The check comes first and throws, so that nothing below runs for anyone else: they are
     // neither recorded nor told who is working here.
-<span class="fc" id="L839">    rankingScope(recruitmentId, recruitmentCourseId, true);</span>
-<span class="fc" id="L840">    return clientActivityDetector.heartbeat(resourceKey(recruitmentCourseId), clientId, identity());</span>
+<span class="fc" id="L867">    rankingScope(recruitmentId, recruitmentCourseId, true);</span>
+<span class="fc" id="L868">    return clientActivityDetector.heartbeat(resourceKey(recruitmentCourseId), clientId, identity());</span>
   }
 
   @Operation(
@@ -854,22 +882,22 @@ import org.springframework.web.bind.annotation.RestController;
       @PathVariable Long recruitmentId,
       @PathVariable Long recruitmentCourseId,
       @RequestHeader(value = ConcurrencyHeaders.CLIENT_ID, required = false) String clientId) {
-<span class="fc" id="L857">    rankingScope(recruitmentId, recruitmentCourseId, true);</span>
-<span class="fc" id="L858">    clientActivityDetector.leave(resourceKey(recruitmentCourseId), clientId);</span>
-<span class="fc" id="L859">  }</span>
+<span class="fc" id="L885">    rankingScope(recruitmentId, recruitmentCourseId, true);</span>
+<span class="fc" id="L886">    clientActivityDetector.leave(resourceKey(recruitmentCourseId), clientId);</span>
+<span class="fc" id="L887">  }</span>
 
   private Application requireCandidate(List&lt;Application&gt; applications, Long applicationId) {
-<span class="fc" id="L862">    return applications.stream()</span>
-<span class="fc" id="L863">        .filter(application -&gt; applicationId.equals(application.getId()))</span>
-<span class="fc" id="L864">        .findFirst()</span>
-<span class="fc" id="L865">        .orElseThrow(</span>
+<span class="fc" id="L890">    return applications.stream()</span>
+<span class="fc" id="L891">        .filter(application -&gt; applicationId.equals(application.getId()))</span>
+<span class="fc" id="L892">        .findFirst()</span>
+<span class="fc" id="L893">        .orElseThrow(</span>
             () -&gt;
-<span class="fc" id="L867">                new ForbiddenException(</span>
+<span class="fc" id="L895">                new ForbiddenException(</span>
                     &quot;This application is not an eligible candidate for this recruitment course.&quot;));
   }
 
   /** Student answers only: never return the administrative review fields. */
-<span class="fc" id="L872">  public static record CandidateApplication(</span>
+<span class="fc" id="L900">  public static record CandidateApplication(</span>
       Long id,
       Long recruitmentId,
       String email,
@@ -883,66 +911,66 @@ import org.springframework.web.bind.annotation.RestController;
       @PathVariable Long recruitmentId,
       @PathVariable Long recruitmentCourseId,
       @PathVariable Long applicationId) {
-<span class="fc" id="L886">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
-<span class="fc" id="L887">    Application a = requireCandidate(eligible(scope, true), applicationId);</span>
-<span class="fc" id="L888">    return new CandidateApplication(</span>
-<span class="fc" id="L889">        a.getId(),</span>
-<span class="fc" id="L890">        a.getRecruitmentId(),</span>
-<span class="fc" id="L891">        a.getEmail(),</span>
-<span class="fc" id="L892">        a.getSubmittedAt(),</span>
-<span class="fc" id="L893">        a.getPostApplicationComments(),</span>
+<span class="fc" id="L914">    RankingScope scope = rankingScope(recruitmentId, recruitmentCourseId, false);</span>
+<span class="fc" id="L915">    Application a = requireCandidate(eligible(scope, true), applicationId);</span>
+<span class="fc" id="L916">    return new CandidateApplication(</span>
+<span class="fc" id="L917">        a.getId(),</span>
+<span class="fc" id="L918">        a.getRecruitmentId(),</span>
+<span class="fc" id="L919">        a.getEmail(),</span>
+<span class="fc" id="L920">        a.getSubmittedAt(),</span>
+<span class="fc" id="L921">        a.getPostApplicationComments(),</span>
         new ApplicationsController.ApplicationFields(
-<span class="fc" id="L895">            a.getFirstName(),</span>
-<span class="fc" id="L896">            a.getMiddleName(),</span>
-<span class="fc" id="L897">            a.getLastName(),</span>
-<span class="fc" id="L898">            a.getMajor(),</span>
-<span class="fc" id="L899">            a.getGpaMajor(),</span>
-<span class="fc" id="L900">            a.getGpaOverall(),</span>
-<span class="fc" id="L901">            a.getYearInProgram(),</span>
-<span class="fc" id="L902">            a.getGraduationDate(),</span>
-<span class="fc" id="L903">            a.getPriorCoursework().stream()</span>
-<span class="fc" id="L904">                .map(</span>
+<span class="fc" id="L923">            a.getFirstName(),</span>
+<span class="fc" id="L924">            a.getMiddleName(),</span>
+<span class="fc" id="L925">            a.getLastName(),</span>
+<span class="fc" id="L926">            a.getMajor(),</span>
+<span class="fc" id="L927">            a.getGpaMajor(),</span>
+<span class="fc" id="L928">            a.getGpaOverall(),</span>
+<span class="fc" id="L929">            a.getYearInProgram(),</span>
+<span class="fc" id="L930">            a.getGraduationDate(),</span>
+<span class="fc" id="L931">            a.getPriorCoursework().stream()</span>
+<span class="fc" id="L932">                .map(</span>
                     p -&gt;
-<span class="fc" id="L906">                        new ApplicationsController.PriorCourseworkFields(</span>
-<span class="fc" id="L907">                            p.isUcsbCourse(),</span>
-<span class="fc" id="L908">                            p.getOtherSchool(),</span>
-<span class="fc" id="L909">                            p.getCourseNumber(),</span>
-<span class="fc" id="L910">                            p.getCourseTitle(),</span>
-<span class="fc" id="L911">                            p.getTerm(),</span>
-<span class="fc" id="L912">                            p.getGrade()))</span>
-<span class="fc" id="L913">                .toList(),</span>
-<span class="fc" id="L914">            a.getTopicProficiencies(),</span>
-<span class="fc" id="L915">            a.getInterests(),</span>
-<span class="fc" id="L916">            a.getPrevExperience(),</span>
-<span class="fc" id="L917">            a.getComments(),</span>
-<span class="fc" id="L918">            a.getFirstChoiceCourse(),</span>
-<span class="fc" id="L919">            a.getSecondChoiceCourse(),</span>
-<span class="fc" id="L920">            a.isAvailableForLecturesFirstChoice(),</span>
-<span class="fc" id="L921">            a.isAvailableForLecturesSecondChoice(),</span>
-<span class="fc" id="L922">            a.isAvailableForDiscussionFirstChoice(),</span>
-<span class="fc" id="L923">            a.isAvailableForDiscussionSecondChoice(),</span>
-<span class="fc" id="L924">            a.getAvailabilityCommentsFirstChoice(),</span>
-<span class="fc" id="L925">            a.getAvailabilityCommentsSecondChoice(),</span>
-<span class="fc" id="L926">            a.getCourseInterests(),</span>
-<span class="fc" id="L927">            a.getResidencyStatus(),</span>
-<span class="fc" id="L928">            a.getLanguageExam(),</span>
-<span class="fc" id="L929">            a.getLanguageExamDatePassed(),</span>
-<span class="fc" id="L930">            a.getClassLevel(),</span>
-<span class="fc" id="L931">            a.getVideoLink(),</span>
-<span class="fc" id="L932">            a.getPreviousServiceAsUla(),</span>
-<span class="fc" id="L933">            a.getPermNumber(),</span>
-<span class="fc" id="L934">            a.getBsMsStudent(),</span>
-<span class="fc" id="L935">            a.getStudentStatusNextQuarter(),</span>
-<span class="fc" id="L936">            a.getWantsTaEligibility(),</span>
-<span class="fc" id="L937">            a.getOtherCampusJob(),</span>
-<span class="fc" id="L938">            a.getPriorUcsbEmployment(),</span>
-<span class="fc" id="L939">            a.getEmployeeId(),</span>
-<span class="fc" id="L940">            a.getI9Appointment(),</span>
-<span class="fc" id="L941">            a.getTrainingCommitment(),</span>
-<span class="fc" id="L942">            a.getTrainingCommitmentExplanation(),</span>
-<span class="fc" id="L943">            a.getChangingMajor(),</span>
-<span class="fc" id="L944">            a.getNoticeVersionId(),</span>
-<span class="fc" id="L945">            a.isFirstQuarter()));</span>
+<span class="fc" id="L934">                        new ApplicationsController.PriorCourseworkFields(</span>
+<span class="fc" id="L935">                            p.isUcsbCourse(),</span>
+<span class="fc" id="L936">                            p.getOtherSchool(),</span>
+<span class="fc" id="L937">                            p.getCourseNumber(),</span>
+<span class="fc" id="L938">                            p.getCourseTitle(),</span>
+<span class="fc" id="L939">                            p.getTerm(),</span>
+<span class="fc" id="L940">                            p.getGrade()))</span>
+<span class="fc" id="L941">                .toList(),</span>
+<span class="fc" id="L942">            a.getTopicProficiencies(),</span>
+<span class="fc" id="L943">            a.getInterests(),</span>
+<span class="fc" id="L944">            a.getPrevExperience(),</span>
+<span class="fc" id="L945">            a.getComments(),</span>
+<span class="fc" id="L946">            a.getFirstChoiceCourse(),</span>
+<span class="fc" id="L947">            a.getSecondChoiceCourse(),</span>
+<span class="fc" id="L948">            a.isAvailableForLecturesFirstChoice(),</span>
+<span class="fc" id="L949">            a.isAvailableForLecturesSecondChoice(),</span>
+<span class="fc" id="L950">            a.isAvailableForDiscussionFirstChoice(),</span>
+<span class="fc" id="L951">            a.isAvailableForDiscussionSecondChoice(),</span>
+<span class="fc" id="L952">            a.getAvailabilityCommentsFirstChoice(),</span>
+<span class="fc" id="L953">            a.getAvailabilityCommentsSecondChoice(),</span>
+<span class="fc" id="L954">            a.getCourseInterests(),</span>
+<span class="fc" id="L955">            a.getResidencyStatus(),</span>
+<span class="fc" id="L956">            a.getLanguageExam(),</span>
+<span class="fc" id="L957">            a.getLanguageExamDatePassed(),</span>
+<span class="fc" id="L958">            a.getClassLevel(),</span>
+<span class="fc" id="L959">            a.getVideoLink(),</span>
+<span class="fc" id="L960">            a.getPreviousServiceAsUla(),</span>
+<span class="fc" id="L961">            a.getPermNumber(),</span>
+<span class="fc" id="L962">            a.getBsMsStudent(),</span>
+<span class="fc" id="L963">            a.getStudentStatusNextQuarter(),</span>
+<span class="fc" id="L964">            a.getWantsTaEligibility(),</span>
+<span class="fc" id="L965">            a.getOtherCampusJob(),</span>
+<span class="fc" id="L966">            a.getPriorUcsbEmployment(),</span>
+<span class="fc" id="L967">            a.getEmployeeId(),</span>
+<span class="fc" id="L968">            a.getI9Appointment(),</span>
+<span class="fc" id="L969">            a.getTrainingCommitment(),</span>
+<span class="fc" id="L970">            a.getTrainingCommitmentExplanation(),</span>
+<span class="fc" id="L971">            a.getChangingMajor(),</span>
+<span class="fc" id="L972">            a.getNoticeVersionId(),</span>
+<span class="fc" id="L973">            a.isFirstQuarter()));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

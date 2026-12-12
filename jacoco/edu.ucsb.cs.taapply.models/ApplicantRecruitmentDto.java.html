@@ -10,10 +10,11 @@ import java.time.LocalDateTime;
 /**
  * The recruitment fields applicants need, without faculty-only review lifecycle details. The hidden
  * flag (issue #496) is false for everything a student or instructor gets, since a hidden
- * recruitment is filtered out for them; an admin's own student section uses it to mark the
- * recruitment Hidden (issue #503).
+ * recruitment is filtered out for them. An admin gets hidden recruitments too, because the pages
+ * that show one application need the recruitment behind it; the flag is how the home page leaves
+ * them out of the admin's own Student section (issue #582).
  */
-<span class="fc" id="L16">public record ApplicantRecruitmentDto(</span>
+<span class="fc" id="L17">public record ApplicantRecruitmentDto(</span>
     Long id,
     String quarter,
     RecruitmentType type,
@@ -26,17 +27,17 @@ import java.time.LocalDateTime;
     boolean hidden) {
 
   public static ApplicantRecruitmentDto from(Recruitment recruitment) {
-<span class="fc" id="L29">    return new ApplicantRecruitmentDto(</span>
-<span class="fc" id="L30">        recruitment.getId(),</span>
-<span class="fc" id="L31">        recruitment.getQuarter(),</span>
-<span class="fc" id="L32">        recruitment.getType(),</span>
-<span class="fc" id="L33">        recruitment.getApplicationStatus(),</span>
-<span class="fc" id="L34">        recruitment.getTentativeOpeningDate(),</span>
-<span class="fc" id="L35">        recruitment.getPrimaryConsiderationDate(),</span>
-<span class="fc" id="L36">        recruitment.getActualOpeningDate(),</span>
-<span class="fc" id="L37">        recruitment.getActualClosingDate(),</span>
-<span class="fc" id="L38">        recruitment.getCourseDataLastUpdated(),</span>
-<span class="fc" id="L39">        RecruitmentVisibility.isHidden(recruitment));</span>
+<span class="fc" id="L30">    return new ApplicantRecruitmentDto(</span>
+<span class="fc" id="L31">        recruitment.getId(),</span>
+<span class="fc" id="L32">        recruitment.getQuarter(),</span>
+<span class="fc" id="L33">        recruitment.getType(),</span>
+<span class="fc" id="L34">        recruitment.getApplicationStatus(),</span>
+<span class="fc" id="L35">        recruitment.getTentativeOpeningDate(),</span>
+<span class="fc" id="L36">        recruitment.getPrimaryConsiderationDate(),</span>
+<span class="fc" id="L37">        recruitment.getActualOpeningDate(),</span>
+<span class="fc" id="L38">        recruitment.getActualClosingDate(),</span>
+<span class="fc" id="L39">        recruitment.getCourseDataLastUpdated(),</span>
+<span class="fc" id="L40">        RecruitmentVisibility.isHidden(recruitment));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

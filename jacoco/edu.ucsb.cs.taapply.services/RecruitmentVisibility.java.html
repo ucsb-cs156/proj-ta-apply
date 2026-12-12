@@ -6,18 +6,27 @@ import edu.ucsb.cs.taapply.entity.Recruitment;
  * Whether a recruitment is hidden from students and instructors (issue #496). An admin hides a
  * recruitment with the show/hide button on its card; while hidden it is left out of the lists that
  * feed the student and instructor home pages, its application form and its instructor pages are
- * refused to them, and new applications are not accepted. Admins see it everywhere as before.
+ * refused to them, and new applications are not accepted.
+ *
+ * &lt;p&gt;Since issue #582 it is hidden from hiring staff too: it is left out of their list, and its
+ * Soft Offer Results are refused to them.
+ *
+ * &lt;p&gt;An admin sees it in the Admin section as before and may still open its pages, but not in the
+ * Instructor, Hiring Staff and Student sections of their own home page (issue #582), which show
+ * what an instructor, hiring staff member or student would see: the instructor's list leaves it out
+ * for everyone, and the student's list ({@code ApplicantRecruitmentDto}) and the hiring staff's
+ * list carry the flag for the page to go by.
  */
 public final class RecruitmentVisibility {
 
-  /** The refusal a student or instructor gets for a hidden recruitment's pages. */
+  /** The refusal anyone but an admin gets for a hidden recruitment's pages. */
   public static final String HIDDEN = &quot;This recruitment is not currently available.&quot;;
 
   private RecruitmentVisibility() {}
 
   /** Whether the admin has hidden the recruitment; a recruitment with no value is shown. */
   public static boolean isHidden(Recruitment recruitment) {
-<span class="fc" id="L20">    return Boolean.TRUE.equals(recruitment.getHidden());</span>
+<span class="fc" id="L29">    return Boolean.TRUE.equals(recruitment.getHidden());</span>
   }
 
   /**
@@ -25,7 +34,7 @@ public final class RecruitmentVisibility {
    * an admin.
    */
   public static boolean visibleTo(Recruitment recruitment, boolean admin) {
-<span class="fc bfc" id="L28" title="All 4 branches covered.">    return admin || !isHidden(recruitment);</span>
+<span class="fc bfc" id="L37" title="All 4 branches covered.">    return admin || !isHidden(recruitment);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

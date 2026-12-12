@@ -74,21 +74,22 @@ import org.springframework.web.bind.annotation.RestController;
 
   /**
    * Every recruitment this user may see, most recent quarter first, TA before ULA within a quarter:
-   * a recruitment the admin has hidden (issue #496) is left out for everyone but an admin.
+   * a recruitment the admin has hidden (issue #496) is left out for everyone but an admin, whose
+   * copy is marked hidden so that the home page's Student section can leave it out (issue #582).
    */
   private List&lt;Recruitment&gt; all() {
-<span class="fc" id="L80">    boolean admin = isAdmin();</span>
-<span class="fc" id="L81">    return recruitmentRepository.findAllByOrderByQuarterDescTypeAsc().stream()</span>
-<span class="fc" id="L82">        .filter(r -&gt; RecruitmentVisibility.visibleTo(r, admin))</span>
-<span class="fc" id="L83">        .toList();</span>
+<span class="fc" id="L81">    boolean admin = isAdmin();</span>
+<span class="fc" id="L82">    return recruitmentRepository.findAllByOrderByQuarterDescTypeAsc().stream()</span>
+<span class="fc" id="L83">        .filter(r -&gt; RecruitmentVisibility.visibleTo(r, admin))</span>
+<span class="fc" id="L84">        .toList();</span>
   }
 
   /** The recruitment, or empty when it does not exist or this user may not see it (issue #496). */
   private Optional&lt;Recruitment&gt; visible(Long recruitmentId) {
-<span class="fc" id="L88">    boolean admin = isAdmin();</span>
-<span class="fc" id="L89">    return recruitmentRepository</span>
-<span class="fc" id="L90">        .findById(recruitmentId)</span>
-<span class="fc" id="L91">        .filter(r -&gt; RecruitmentVisibility.visibleTo(r, admin));</span>
+<span class="fc" id="L89">    boolean admin = isAdmin();</span>
+<span class="fc" id="L90">    return recruitmentRepository</span>
+<span class="fc" id="L91">        .findById(recruitmentId)</span>
+<span class="fc" id="L92">        .filter(r -&gt; RecruitmentVisibility.visibleTo(r, admin));</span>
   }
 
   @Operation(
@@ -97,10 +98,10 @@ import org.springframework.web.bind.annotation.RestController;
   @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
   @GetMapping(&quot;/open&quot;)
   public List&lt;ApplicantRecruitmentDto&gt; openRecruitments() {
-<span class="fc" id="L100">    return all().stream()</span>
-<span class="fc" id="L101">        .filter(applicationAccessService::acceptingApplications)</span>
-<span class="fc" id="L102">        .map(ApplicantRecruitmentDto::from)</span>
-<span class="fc" id="L103">        .toList();</span>
+<span class="fc" id="L101">    return all().stream()</span>
+<span class="fc" id="L102">        .filter(applicationAccessService::acceptingApplications)</span>
+<span class="fc" id="L103">        .map(ApplicantRecruitmentDto::from)</span>
+<span class="fc" id="L104">        .toList();</span>
   }
 
   @Operation(
@@ -111,10 +112,10 @@ import org.springframework.web.bind.annotation.RestController;
   public List&lt;ApplicantRecruitmentDto&gt; upcomingRecruitments() {
     // Never opened is the whole test: actualOpeningDate is stamped the first time a recruitment
     // opens and never cleared, so a null one has not opened yet and is necessarily still closed.
-<span class="fc" id="L114">    return all().stream()</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        .filter(r -&gt; r.getActualOpeningDate() == null)</span>
-<span class="fc" id="L116">        .map(ApplicantRecruitmentDto::from)</span>
-<span class="fc" id="L117">        .toList();</span>
+<span class="fc" id="L115">    return all().stream()</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        .filter(r -&gt; r.getActualOpeningDate() == null)</span>
+<span class="fc" id="L117">        .map(ApplicantRecruitmentDto::from)</span>
+<span class="fc" id="L118">        .toList();</span>
   }
 
   @Operation(
@@ -126,13 +127,13 @@ import org.springframework.web.bind.annotation.RestController;
     // Both conditions matter: a reopened recruitment keeps the closing date of its earlier round,
     // so having closed once is not enough; it has to be closed now.
     // Already sorted most recent quarter first, so the first match of each type is the one to show.
-<span class="fc" id="L129">    Set&lt;RecruitmentType&gt; seen = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L130">    return all().stream()</span>
-<span class="fc bfc" id="L131" title="All 2 branches covered.">        .filter(r -&gt; r.getApplicationStatus() == ApplicationStatus.CLOSED)</span>
-<span class="fc bfc" id="L132" title="All 2 branches covered.">        .filter(r -&gt; r.getActualClosingDate() != null)</span>
-<span class="fc" id="L133">        .filter(r -&gt; seen.add(r.getType()))</span>
-<span class="fc" id="L134">        .map(ApplicantRecruitmentDto::from)</span>
-<span class="fc" id="L135">        .toList();</span>
+<span class="fc" id="L130">    Set&lt;RecruitmentType&gt; seen = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L131">    return all().stream()</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        .filter(r -&gt; r.getApplicationStatus() == ApplicationStatus.CLOSED)</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        .filter(r -&gt; r.getActualClosingDate() != null)</span>
+<span class="fc" id="L134">        .filter(r -&gt; seen.add(r.getType()))</span>
+<span class="fc" id="L135">        .map(ApplicantRecruitmentDto::from)</span>
+<span class="fc" id="L136">        .toList();</span>
   }
 
   @Operation(
@@ -143,7 +144,7 @@ import org.springframework.web.bind.annotation.RestController;
   @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
   @GetMapping(&quot;/applicable&quot;)
   public List&lt;ApplicantRecruitmentDto&gt; applicableRecruitments() {
-<span class="fc" id="L146">    return all().stream().map(ApplicantRecruitmentDto::from).toList();</span>
+<span class="fc" id="L147">    return all().stream().map(ApplicantRecruitmentDto::from).toList();</span>
   }
 
   @Operation(
@@ -158,16 +159,16 @@ import org.springframework.web.bind.annotation.RestController;
   public List&lt;String&gt; courseChoices(
       @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId) {
 
-<span class="fc bfc" id="L161" title="All 2 branches covered.">    if (visible(recruitmentId).isEmpty()) {</span>
-<span class="fc" id="L162">      return List.of();</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">    if (visible(recruitmentId).isEmpty()) {</span>
+<span class="fc" id="L163">      return List.of();</span>
     }
 
-<span class="fc" id="L165">    return recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
-<span class="fc" id="L166">        .filter(RecruitmentCourse::isOnOffer)</span>
-<span class="fc" id="L167">        .map(c -&gt; c.getCourseId())</span>
-<span class="fc" id="L168">        .distinct()</span>
-<span class="fc" id="L169">        .sorted()</span>
-<span class="fc" id="L170">        .toList();</span>
+<span class="fc" id="L166">    return recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
+<span class="fc" id="L167">        .filter(RecruitmentCourse::isOnOffer)</span>
+<span class="fc" id="L168">        .map(c -&gt; c.getCourseId())</span>
+<span class="fc" id="L169">        .distinct()</span>
+<span class="fc" id="L170">        .sorted()</span>
+<span class="fc" id="L171">        .toList();</span>
   }
 
   @Operation(
@@ -182,10 +183,10 @@ import org.springframework.web.bind.annotation.RestController;
   public Map&lt;String, String&gt; courseInstructors(
       @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId) {
 
-<span class="fc bfc" id="L185" title="All 2 branches covered.">    if (visible(recruitmentId).isEmpty()) {</span>
-<span class="fc" id="L186">      return Map.of();</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">    if (visible(recruitmentId).isEmpty()) {</span>
+<span class="fc" id="L187">      return Map.of();</span>
     }
-<span class="fc" id="L188">    return instructorsByCourse(recruitmentCourseRepository.findByRecruitmentId(recruitmentId));</span>
+<span class="fc" id="L189">    return instructorsByCourse(recruitmentCourseRepository.findByRecruitmentId(recruitmentId));</span>
   }
 
   /**
@@ -193,17 +194,17 @@ import org.springframework.web.bind.annotation.RestController;
    * by course too, so the JSON is stable.
    */
   static Map&lt;String, String&gt; instructorsByCourse(List&lt;RecruitmentCourse&gt; rows) {
-<span class="fc" id="L196">    Map&lt;String, TreeSet&lt;String&gt;&gt; names = new TreeMap&lt;&gt;();</span>
-<span class="fc bfc" id="L197" title="All 2 branches covered.">    for (RecruitmentCourse row : rows) {</span>
-<span class="fc bfc" id="L198" title="All 2 branches covered.">      String instructor = row.getInstructor() == null ? &quot;&quot; : row.getInstructor().strip();</span>
-<span class="fc bfc" id="L199" title="All 4 branches covered.">      if (row.isRemoved() || instructor.isEmpty()) {</span>
-<span class="fc" id="L200">        continue;</span>
+<span class="fc" id="L197">    Map&lt;String, TreeSet&lt;String&gt;&gt; names = new TreeMap&lt;&gt;();</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">    for (RecruitmentCourse row : rows) {</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">      String instructor = row.getInstructor() == null ? &quot;&quot; : row.getInstructor().strip();</span>
+<span class="fc bfc" id="L200" title="All 4 branches covered.">      if (row.isRemoved() || instructor.isEmpty()) {</span>
+<span class="fc" id="L201">        continue;</span>
       }
-<span class="fc" id="L202">      names.computeIfAbsent(row.getCourseId(), k -&gt; new TreeSet&lt;&gt;()).add(instructor);</span>
-<span class="fc" id="L203">    }</span>
-<span class="fc" id="L204">    Map&lt;String, String&gt; result = new TreeMap&lt;&gt;();</span>
-<span class="fc" id="L205">    names.forEach((courseId, set) -&gt; result.put(courseId, String.join(&quot;, &quot;, set)));</span>
-<span class="fc" id="L206">    return result;</span>
+<span class="fc" id="L203">      names.computeIfAbsent(row.getCourseId(), k -&gt; new TreeSet&lt;&gt;()).add(instructor);</span>
+<span class="fc" id="L204">    }</span>
+<span class="fc" id="L205">    Map&lt;String, String&gt; result = new TreeMap&lt;&gt;();</span>
+<span class="fc" id="L206">    names.forEach((courseId, set) -&gt; result.put(courseId, String.join(&quot;, &quot;, set)));</span>
+<span class="fc" id="L207">    return result;</span>
   }
 
   @Operation(
@@ -222,30 +223,30 @@ import org.springframework.web.bind.annotation.RestController;
           String courseId)
       throws Exception {
 
-<span class="fc" id="L225">    Recruitment recruitment =</span>
-<span class="fc" id="L226">        visible(recruitmentId)</span>
-<span class="fc" id="L227">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L226">    Recruitment recruitment =</span>
+<span class="fc" id="L227">        visible(recruitmentId)</span>
+<span class="fc" id="L228">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
 
     // Any one lecture's enroll code finds the whole offering, every section included, so the
     // lowest is as good as any and keeps the request the same from one call to the next.
-<span class="fc" id="L231">    Optional&lt;String&gt; enrollCode =</span>
-<span class="fc" id="L232">        recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
-<span class="fc bfc" id="L233" title="All 4 branches covered.">            .filter(c -&gt; c.isOnOffer() &amp;&amp; courseId.equals(c.getCourseId()))</span>
-<span class="fc" id="L234">            .map(RecruitmentCourse::getEnrollCode)</span>
-<span class="fc" id="L235">            .sorted()</span>
-<span class="fc" id="L236">            .findFirst();</span>
-<span class="fc bfc" id="L237" title="All 2 branches covered.">    if (enrollCode.isEmpty()) {</span>
-<span class="fc" id="L238">      return CourseSections.none(courseId, recruitment.getQuarter());</span>
+<span class="fc" id="L232">    Optional&lt;String&gt; enrollCode =</span>
+<span class="fc" id="L233">        recruitmentCourseRepository.findByRecruitmentId(recruitmentId).stream()</span>
+<span class="fc bfc" id="L234" title="All 4 branches covered.">            .filter(c -&gt; c.isOnOffer() &amp;&amp; courseId.equals(c.getCourseId()))</span>
+<span class="fc" id="L235">            .map(RecruitmentCourse::getEnrollCode)</span>
+<span class="fc" id="L236">            .sorted()</span>
+<span class="fc" id="L237">            .findFirst();</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">    if (enrollCode.isEmpty()) {</span>
+<span class="fc" id="L239">      return CourseSections.none(courseId, recruitment.getQuarter());</span>
     }
 
-<span class="fc" id="L241">    return CourseSections.from(</span>
+<span class="fc" id="L242">    return CourseSections.from(</span>
         courseId,
-<span class="fc" id="L243">        recruitment.getQuarter(),</span>
-<span class="fc" id="L244">        ucsbCurriculumService.getOffering(recruitment.getQuarter(), enrollCode.get()));</span>
+<span class="fc" id="L244">        recruitment.getQuarter(),</span>
+<span class="fc" id="L245">        ucsbCurriculumService.getOffering(recruitment.getQuarter(), enrollCode.get()));</span>
   }
 
   private static List&lt;String&gt; sorted(Stream&lt;String&gt; names) {
-<span class="fc" id="L248">    return names.sorted(String.CASE_INSENSITIVE_ORDER).toList();</span>
+<span class="fc" id="L249">    return names.sorted(String.CASE_INSENSITIVE_ORDER).toList();</span>
   }
 
   @Operation(
@@ -257,30 +258,30 @@ import org.springframework.web.bind.annotation.RestController;
   @GetMapping(&quot;/options&quot;)
   public ApplicationOptions applicationOptions(
       @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId) {
-<span class="fc" id="L260">    Recruitment recruitment =</span>
-<span class="fc" id="L261">        visible(recruitmentId)</span>
-<span class="fc" id="L262">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L261">    Recruitment recruitment =</span>
+<span class="fc" id="L262">        visible(recruitmentId)</span>
+<span class="fc" id="L263">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
 
-<span class="fc bfc" id="L264" title="All 2 branches covered.">    if (recruitment.getType() == RecruitmentType.TA) {</span>
-<span class="fc" id="L265">      return new ApplicationOptions(</span>
-<span class="fc" id="L266">          sorted(</span>
-<span class="fc" id="L267">              StreamSupport.stream(taMajorRepository.findAll().spliterator(), false)</span>
-<span class="fc" id="L268">                  .map(TaMajor::getName)),</span>
-<span class="fc" id="L269">          sorted(</span>
-<span class="fc" id="L270">              StreamSupport.stream(taTopicRepository.findAll().spliterator(), false)</span>
-<span class="fc" id="L271">                  .map(TaTopic::getName)),</span>
-<span class="fc" id="L272">          List.of());</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">    if (recruitment.getType() == RecruitmentType.TA) {</span>
+<span class="fc" id="L266">      return new ApplicationOptions(</span>
+<span class="fc" id="L267">          sorted(</span>
+<span class="fc" id="L268">              StreamSupport.stream(taMajorRepository.findAll().spliterator(), false)</span>
+<span class="fc" id="L269">                  .map(TaMajor::getName)),</span>
+<span class="fc" id="L270">          sorted(</span>
+<span class="fc" id="L271">              StreamSupport.stream(taTopicRepository.findAll().spliterator(), false)</span>
+<span class="fc" id="L272">                  .map(TaTopic::getName)),</span>
+<span class="fc" id="L273">          List.of());</span>
     }
-<span class="fc" id="L274">    return new ApplicationOptions(</span>
-<span class="fc" id="L275">        sorted(</span>
-<span class="fc" id="L276">            StreamSupport.stream(ulaMajorRepository.findAll().spliterator(), false)</span>
-<span class="fc" id="L277">                .map(UlaMajor::getName)),</span>
-<span class="fc" id="L278">        sorted(</span>
-<span class="fc" id="L279">            StreamSupport.stream(ulaTopicRepository.findAll().spliterator(), false)</span>
-<span class="fc" id="L280">                .map(UlaTopic::getName)),</span>
-<span class="fc" id="L281">        sorted(</span>
-<span class="fc" id="L282">            StreamSupport.stream(ulaInterestRepository.findAll().spliterator(), false)</span>
-<span class="fc" id="L283">                .map(UlaInterest::getName)));</span>
+<span class="fc" id="L275">    return new ApplicationOptions(</span>
+<span class="fc" id="L276">        sorted(</span>
+<span class="fc" id="L277">            StreamSupport.stream(ulaMajorRepository.findAll().spliterator(), false)</span>
+<span class="fc" id="L278">                .map(UlaMajor::getName)),</span>
+<span class="fc" id="L279">        sorted(</span>
+<span class="fc" id="L280">            StreamSupport.stream(ulaTopicRepository.findAll().spliterator(), false)</span>
+<span class="fc" id="L281">                .map(UlaTopic::getName)),</span>
+<span class="fc" id="L282">        sorted(</span>
+<span class="fc" id="L283">            StreamSupport.stream(ulaInterestRepository.findAll().spliterator(), false)</span>
+<span class="fc" id="L284">                .map(UlaInterest::getName)));</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
