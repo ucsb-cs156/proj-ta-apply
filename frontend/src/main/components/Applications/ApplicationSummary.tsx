@@ -333,7 +333,7 @@ export default function ApplicationSummary({
           </div>
         ))}
       </dl>
-      <h3 className="h6 mt-3">Prior Coursework</h3>
+      <h2 className="h6 mt-3">Prior Coursework</h2>
       {coursework.length === 0 ? (
         <p
           className="text-muted small"

@@ -95,7 +95,7 @@ const ourTableFixtures = {
           } else if (status === "Single") {
             statusStyle = { color: "blue" };
           } else if (status === "Complicated") {
-            statusStyle = { color: "orange" };
+            statusStyle = { color: "#c75000" };
           }
 
           return <span style={statusStyle}>{status}</span>;

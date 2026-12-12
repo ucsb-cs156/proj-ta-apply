@@ -7,7 +7,7 @@ import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import AxiosMockAdapter from "axios-mock-adapter";
 import axios from "axios";
 
-function renderNavbar(currentUser, systemInfo) {
+function renderNavbar(currentUser, systemInfo, currentUrl) {
   const queryClient = new QueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
@@ -16,6 +16,7 @@ function renderNavbar(currentUser, systemInfo) {
           currentUser={currentUser}
           systemInfo={systemInfo}
           doLogout={() => {}}
+          currentUrl={currentUrl}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -41,6 +42,24 @@ describe("AppNavbar tests", () => {
       value: originalLocation,
     });
   });
+
+  test.each(["http://localhost:3000", "http://127.0.0.1:3000"])(
+    "renders one named navigation landmark with the warning for %s",
+    (currentUrl) => {
+      renderNavbar(
+        currentUserFixtures.notLoggedIn,
+        systemInfoFixtures.showingNeither,
+        currentUrl,
+      );
+
+      expect(screen.getAllByRole("navigation")).toHaveLength(1);
+      expect(screen.getByRole("navigation", { name: "Main" })).toBe(
+        screen.getByTestId("AppNavbar"),
+      );
+      expect(screen.getByTestId("AppNavbarLocalhost").tagName).toBe("DIV");
+      expect(screen.getByText(currentUrl)).toBeInTheDocument();
+    },
+  );
 
   test("clicking Log In navigates to the systemInfo oauthLogin url", () => {
     renderNavbar(currentUserFixtures.notLoggedIn, {

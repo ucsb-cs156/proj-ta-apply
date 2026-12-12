@@ -11,7 +11,7 @@ describe("TestOnlyBanner tests", () => {
     // The colour is the whole point: nothing else in the app is orange.
     expect(banner).toHaveStyle({
       backgroundColor: "#ff6f00",
-      color: "#ffffff",
+      color: "#212529",
     });
     // jsdom does not resolve rem/em units, so check the declared values directly.
     expect(banner.style.fontSize).toBe("1.25rem");

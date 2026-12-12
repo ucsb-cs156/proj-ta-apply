@@ -53,7 +53,7 @@ describe("NoticeAgreement tests", () => {
     ).toBeInTheDocument();
     // Markdown became HTML: a heading, bold text and a list.
     const content = screen.getByTestId("N-content");
-    expect(content.querySelector("h1")).toHaveTextContent("TA Terms");
+    expect(content.querySelector("h3")).toHaveTextContent("TA Terms");
     expect(content.querySelector("strong")).toHaveTextContent("whole");
     expect(content.querySelectorAll("li")).toHaveLength(2);
     expect(screen.getByTestId("N-version")).toHaveTextContent(

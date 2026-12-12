@@ -32,6 +32,13 @@ describe("AdminDeveloperPage tests", () => {
   test("renders developer information with backend links", () => {
     renderPage(systemInfoFixtures.showingNeither);
 
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.getByRole("main")).toBe(
+      screen.getByTestId("BasicLayout-main-content"),
+    );
+    expect(screen.getByRole("main")).toContainElement(
+      screen.getByRole("heading", { name: "Developer Information" }),
+    );
     expect(screen.getByText("Developer Information")).toBeInTheDocument();
     expect(screen.getByText("Current Deployed Branch")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Swagger" })).toBeInTheDocument();

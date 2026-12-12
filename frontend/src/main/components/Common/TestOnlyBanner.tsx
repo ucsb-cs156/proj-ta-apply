@@ -11,7 +11,7 @@ export default function TestOnlyBanner(): React.JSX.Element {
       className="text-center fw-bold py-2"
       style={{
         backgroundColor: "#ff6f00",
-        color: "#ffffff",
+        color: "#212529",
         fontSize: "1.25rem",
         letterSpacing: "0.05em",
       }}

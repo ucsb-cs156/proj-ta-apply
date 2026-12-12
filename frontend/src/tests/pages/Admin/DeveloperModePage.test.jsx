@@ -160,6 +160,7 @@ describe("DeveloperModePage tests", () => {
       "The Developer Mode switch is not available on this instance: it was started without ENABLE_DEVELOPER_MODE=true. That is the right setting for production.",
     );
     expect(alert).toHaveClass("alert-secondary");
+    expect(alert.querySelector("code")).toHaveClass("text-dark");
     expect(
       screen.queryByTestId("DeveloperModePage-switch"),
     ).not.toBeInTheDocument();
