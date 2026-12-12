@@ -230,7 +230,9 @@ public class AppSettingsWebIT extends WebTestCase {
     page.getByTestId(card + "-editor").locator(".CodeMirror").click();
     page.keyboard().press("ControlOrMeta+a");
     page.keyboard().type("## Hold on");
-    assertThat(page.getByTestId(card + "-preview").locator("h2")).hasText("Hold on");
+    // In the settings preview a Markdown "##" heading is shown as an h4, two levels under the
+    // card's h2 (issue #544); the assignments page below shows the notice's headings as written.
+    assertThat(page.getByTestId(card + "-preview").locator("h4")).hasText("Hold on");
     page.getByTestId(card + "-save-button").click();
     assertThat(
             page.getByText(
