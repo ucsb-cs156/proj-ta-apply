@@ -4,12 +4,25 @@ import "bootstrap/dist/css/bootstrap.css";
 import "../src/index.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
+import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
 
 const preview = {
   // msw-storybook-addon 3: the loader creates and starts the MSW worker itself; stories keep
   // supplying their handlers via `parameters.msw`.
-  loaders: [mswLoader()],
+  // The address of the service worker is relative, because on GitHub Pages the Storybook is in
+  // a subfolder of the site. By default it is loaded from the root of the site, and then no
+  // story works there.
+  loaders: [
+    mswLoader(async () => {
+      const worker = setupWorker();
+      await worker.start({
+        onUnhandledRequest: "bypass",
+        serviceWorker: { url: "./mockServiceWorker.js" },
+      });
+      return worker;
+    }),
+  ],
   parameters: {
     layout: "fullscreen",
     controls: {
