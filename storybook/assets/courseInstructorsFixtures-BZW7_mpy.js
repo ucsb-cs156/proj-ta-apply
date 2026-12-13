@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";var t;function n(){return(n=e((()=>{t={twoCourses:{"CMPSC     8":`GAUCHO C`,"CMPSC   156":`CONRAD P`},fourCourses:{"CMPSC     8":`GAUCHO C`,"CMPSC    16":`GAUCHO C, MIRZA D`,"CMPSC   130A":`SURI S`,"CMPSC   156":`CONRAD P`}}})))()}export{n,t};

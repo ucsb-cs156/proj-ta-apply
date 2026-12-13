@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";var t,n,r,i;function a(){return(a=e((()=>{t=`Soft Offer Notices`,n=[`Please proceed with a formal offer; I am likely to accept.`,`I would like to decline this offer.`],r=`/api/admin/softOfferNotices/all`,i=`/api/admin/softOfferNotices`})))()}export{a,t as i,r as n,i as r,n as t};
