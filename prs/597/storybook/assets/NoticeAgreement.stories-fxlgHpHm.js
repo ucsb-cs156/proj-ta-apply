@@ -1,0 +1,10 @@
+import{a as e,n as t}from"./rolldown-runtime-sJBDdmOt.js";import{t as n}from"./react-DlPsW1c0.js";import{t as r}from"./jsx-runtime-MKhVqBIO.js";import{n as i,t as a}from"./NoticeAgreement-4RJ4ccf5.js";import{n as o,t as s}from"./noticesFixtures-Bce7pOJL.js";var c,l,u,d,f,p,m,h;function g(){return(g=t((()=>{c=e(n(),1),i(),s(),l=r(),u={title:`components/Notices/NoticeAgreement`,component:a},d=e=>{let[t,n]=(0,c.useState)(e.agreed??!1);return(0,l.jsx)(a,{...e,agreed:t,onChange:n})},f=d.bind({}),f.args={notice:o.taV2,type:`TA`},p=d.bind({}),p.args={notice:o.taV2,type:`TA`,invalid:!0},m=d.bind({}),m.args={notice:o.ulaV1,type:`ULA`,agreed:!0,readOnly:!0},h=[`Unticked`,`Invalid`,`ReadOnly`],f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`args => {
+  const [agreed, setAgreed] = useState(args.agreed ?? false);
+  return <NoticeAgreement {...args} agreed={agreed} onChange={setAgreed} />;
+}`,...f.parameters?.docs?.source}}},p.parameters={...p.parameters,docs:{...p.parameters?.docs,source:{originalSource:`args => {
+  const [agreed, setAgreed] = useState(args.agreed ?? false);
+  return <NoticeAgreement {...args} agreed={agreed} onChange={setAgreed} />;
+}`,...p.parameters?.docs?.source},description:{story:`What an applicant sees after clicking Submit without ticking the box.`,...p.parameters?.docs?.description}}},m.parameters={...m.parameters,docs:{...m.parameters?.docs,source:{originalSource:`args => {
+  const [agreed, setAgreed] = useState(args.agreed ?? false);
+  return <NoticeAgreement {...args} agreed={agreed} onChange={setAgreed} />;
+}`,...m.parameters?.docs?.source},description:{story:`On a summary: the version agreed to, ticked, and not changeable.`,...m.parameters?.docs?.description}}}})))()}g();export{p as Invalid,m as ReadOnly,f as Unticked,h as __namedExportsOrder,u as default};

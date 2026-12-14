@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./react-DlPsW1c0.js";function n(e,t){let[n,i]=(0,r.useState)(()=>{let n=localStorage.getItem(e);return n===null?t:n===`open`});return[n,()=>{let t=!n;localStorage.setItem(e,t?`open`:`closed`),i(t)}]}var r;function i(){return(i=e((()=>{r=t()})))()}export{n,i as t};
