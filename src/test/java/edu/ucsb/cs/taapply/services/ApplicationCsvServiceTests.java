@@ -18,6 +18,7 @@ import edu.ucsb.cs.taapply.enums.TrainingCommitment;
 import java.io.StringReader;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -341,6 +342,75 @@ public class ApplicationCsvServiceTests {
         ",CS 31,,,",
         ApplicationCsvService.courses(
             List.of(PriorCoursework.builder().ucsbCourse(false).courseNumber("CS 31").build())));
+  }
+
+  // ---- issue #584: course ids in the fixed-width form that sorts in course order ----
+
+  @Test
+  public void a_course_id_is_written_in_the_fixed_width_form_however_it_is_stored() {
+    // As a person would type it, and as the course tables pad it.
+    assertEquals("CMPSC     8", ApplicationCsvService.courseId("CMPSC 8"));
+    assertEquals("CMPSC     8", ApplicationCsvService.courseId("CMPSC     8"));
+    assertEquals("CMPSC    16", ApplicationCsvService.courseId("  CMPSC 16  "));
+    assertEquals("CMPSC   130A", ApplicationCsvService.courseId("CMPSC 130A"));
+    assertEquals("CMPSC   190DD", ApplicationCsvService.courseId("CMPSC 190DD"));
+    // A subject of seven characters still has its space before the number.
+    assertEquals("CMPSCCS   1A", ApplicationCsvService.courseId("CMPSCCS 1A"));
+    // What is not a subject and a number is left alone, and nothing is an empty cell.
+    assertEquals("Not a course", ApplicationCsvService.courseId("Not a course"));
+    assertEquals("", ApplicationCsvService.courseId(""));
+    assertEquals("", ApplicationCsvService.courseId(null));
+  }
+
+  @Test
+  public void fixed_width_course_ids_sort_as_text_into_course_order() {
+    List<String> asTyped = List.of("CMPSC 130A", "CMPSC 16", "CMPSC 8", "CMPSC 5A", "CMPSC 156");
+    // As typed, a text sort puts 130A and 156 before 16, and 8 last.
+    assertEquals(
+        List.of("CMPSC 130A", "CMPSC 156", "CMPSC 16", "CMPSC 5A", "CMPSC 8"),
+        asTyped.stream().sorted().toList());
+    assertEquals(
+        List.of("CMPSC     5A", "CMPSC     8", "CMPSC    16", "CMPSC   130A", "CMPSC   156"),
+        asTyped.stream().map(ApplicationCsvService::courseId).sorted().toList());
+  }
+
+  @Test
+  public void the_choice_courses_and_course_interests_are_in_the_fixed_width_form()
+      throws Exception {
+    Application application =
+        Application.builder()
+            .id(9L)
+            .recruitmentId(1L)
+            .firstChoiceCourse("CMPSC 8")
+            .secondChoiceCourse("CMPSC 130A")
+            .courseInterests(
+                new HashMap<>(
+                    Map.of(
+                        "CMPSC 130B", CourseInterest.WOULD_CONSIDER,
+                        "CMPSC 16", CourseInterest.ENTHUSIASTIC,
+                        "CMPSC     9", CourseInterest.ENTHUSIASTIC)))
+            .build();
+
+    List<String[]> rows = rows(service.write(RecruitmentType.TA, List.of(application)));
+
+    List<String> headers = Arrays.asList(rows.get(0));
+    String[] row = rows.get(1);
+    assertEquals("CMPSC     8", row[headers.indexOf("firstChoiceCourse")]);
+    assertEquals("CMPSC   130A", row[headers.indexOf("secondChoiceCourse")]);
+    // In course order, which is the text order of the ids in this form.
+    assertEquals(
+        "CMPSC     9:ENTHUSIASTIC,CMPSC    16:ENTHUSIASTIC,CMPSC   130B:WOULD_CONSIDER",
+        row[headers.indexOf("courseInterests")]);
+  }
+
+  @Test
+  public void course_interests_with_no_courses_are_an_empty_cell() {
+    assertEquals("", ApplicationCsvService.courseInterests(null));
+    assertEquals("", ApplicationCsvService.courseInterests(Map.of()));
+    // A course with no interest on file keeps its place, with nothing after the colon.
+    Map<String, CourseInterest> unanswered = new HashMap<>();
+    unanswered.put("CMPSC 8", null);
+    assertEquals("CMPSC     8:", ApplicationCsvService.courseInterests(unanswered));
   }
 
   /** The availability columns are a ULA file's, between the choices and the course interests. */

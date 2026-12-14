@@ -54,8 +54,9 @@ public class AssignmentsController extends ApiController {
   @Operation(
       summary = "Download a recruitment's published assignments as CSV",
       description =
-          "The same table as the JSON endpoint, in the same layout, every cell quoted; refused the"
-              + " same way while the assignments are not published.")
+          "The same table as the JSON endpoint, in the same layout, every cell quoted, with the"
+              + " course in the fixed-width form that sorts in course order (issue #584); refused"
+              + " the same way while the assignments are not published.")
   @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')")
   @GetMapping(value = "/csv", produces = "text/csv")
   public ResponseEntity<String> csv(

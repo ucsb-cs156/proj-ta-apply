@@ -4,6 +4,18 @@ import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import { Accordion } from "react-bootstrap";
 import csvFixtures from "fixtures/csvFixtures";
 
+/**
+ * A course as the CSV downloads write it (issue #584), with its run of spaces shown as it is: the
+ * width is the point, and HTML would otherwise show the spaces as one.
+ */
+function PaddedCourse({ children }) {
+  return (
+    <code style={{ whiteSpace: "pre" }} data-testid="HelpCsvPage-padded-course">
+      {children}
+    </code>
+  );
+}
+
 export default function HelpCsvPage() {
   const location = useLocation();
 
@@ -230,22 +242,38 @@ export default function HelpCsvPage() {
           be moved from one deployment to another; the name columns are blank
           for an instructor who has not logged in yet.
         </p>
+        <p id="course-format" data-testid="courseFormatDescription">
+          Every download below that names a course writes it in one fixed-width
+          form, so that sorting the column in a spreadsheet puts the courses in
+          course order: the subject left-aligned in seven characters, a space,
+          the number right-aligned in three characters, then any letters that
+          follow the number, and no spaces after that. For example{" "}
+          <PaddedCourse>{"CMPSC     8"}</PaddedCourse>,{" "}
+          <PaddedCourse>{"CMPSC    16"}</PaddedCourse> and{" "}
+          <PaddedCourse>{"CMPSC   130A"}</PaddedCourse>. Sorted as text, those
+          stay in that order; written with single spaces,{" "}
+          <code>CMPSC 130A</code> would come before <code>CMPSC 16</code>, and{" "}
+          <code>CMPSC 8</code> last.
+        </p>
         <p data-testid="rankingsCsvDescription">
           <b>Download Rankings CSV</b> on a recruitment&apos;s card (once
           faculty reviews have been opened) saves the faculty rankings: the
           applicant identity columns for the recruitment&apos;s type, then{" "}
           <code>tentativeAssignment</code> (the lecture the admin has pencilled
-          the applicant into on the Assignments page, written as the
-          lecture&apos;s column heading, blank if none), then one column per
-          lecture, headed by the bare course number (<code>16</code>), or{" "}
-          <code>16 (section 0100)</code> when the recruitment has more than one
-          section of that course, holding that lecture&apos;s rank for the
-          applicant. Directly under the header come three planning rows labelled{" "}
-          <code>Allocation</code>, <code>Assigned</code> and{" "}
-          <code>Left to assign</code> in the first column, with each
-          lecture&apos;s numbers under its column and every other cell blank;
-          applicant rows follow. Test applications are left out; the full layout
-          is described on the For Admins help page.
+          the applicant into on the Assignments page, written as its course in
+          the fixed-width form above,{" "}
+          <PaddedCourse>{"CMPSC    16"}</PaddedCourse>, or{" "}
+          <PaddedCourse>{"CMPSC    16 (section 0100)"}</PaddedCourse> when the
+          recruitment has more than one section of that course; blank if none),
+          then one column per lecture, headed by the bare course number (
+          <code>16</code>), or <code>16 (section 0100)</code> when the
+          recruitment has more than one section of that course, holding that
+          lecture&apos;s rank for the applicant. Directly under the header come
+          three planning rows labelled <code>Allocation</code>,{" "}
+          <code>Assigned</code> and <code>Left to assign</code> in the first
+          column, with each lecture&apos;s numbers under its column and every
+          other cell blank; applicant rows follow. Test applications are left
+          out; the full layout is described on the For Admins help page.
         </p>
         <p data-testid="assignmentsTableCsvDescription">
           <b>Download CSV</b> on the admin Assignments page (beside the Columns
@@ -253,33 +281,35 @@ export default function HelpCsvPage() {
           quoted: the applicant columns headed as the table heads them (
           <code>First Name</code>, <code>Last Name</code>, <code>Email</code>,{" "}
           <code>Major</code> and so on for the recruitment&apos;s type), then{" "}
-          <code>Tentative Assignment</code> (the lecture&apos;s column heading,
-          blank if none), then one column per lecture on the page, headed as in
-          the rankings CSV (<code>16</code>, or <code>16 (section 0100)</code>{" "}
-          when the page has more than one section of that course), holding only
-          the rank that lecture&apos;s instructor gave the applicant, blank when
-          unranked. There are no Allocation, Assigned or To Assign rows, and no
-          planning rows; applicant rows follow the header directly, in the
-          table&apos;s unsorted order.
+          <code>Tentative Assignment</code> (the lecture&apos;s course, written
+          as in the rankings CSV; blank if none), then one column per lecture on
+          the page, headed as in the rankings CSV (<code>16</code>, or{" "}
+          <code>16 (section 0100)</code> when the page has more than one section
+          of that course), holding only the rank that lecture&apos;s instructor
+          gave the applicant, blank when unranked. There are no Allocation,
+          Assigned or To Assign rows, and no planning rows; applicant rows
+          follow the header directly, in the table&apos;s unsorted order.
         </p>
         <p data-testid="assignmentsCsvDescription">
           Once a recruitment&apos;s assignments are published, the assignments
-          page offers two downloads of the same table it shows, header row first
-          and every cell quoted. <b>Download CSV (row per course)</b> has{" "}
-          <code>Course</code> (for example <code>CMPSC 8</code>),{" "}
-          <code>Instructor</code>, <code>Instructor email</code> (
-          <code>Not mapped</code> when no single instructor record has that
-          catalog name), then one column per assigned person headed{" "}
-          <code>TA</code> or <code>ULA</code> holding{" "}
+          page offers downloads of the same table it shows, header row first and
+          every cell quoted. <b>Download CSV (row per course)</b> has{" "}
+          <code>Course</code> (in the fixed-width form above, for example{" "}
+          <PaddedCourse>{"CMPSC     8"}</PaddedCourse>), <code>Instructor</code>
+          , <code>Instructor email</code> (<code>Not mapped</code> when no
+          single instructor record has that catalog name), then one column per
+          assigned person headed <code>TA</code> or <code>ULA</code> holding{" "}
           <code>First Last (email)</code>; there are as many of those columns as
           the fullest course needs, and courses with nobody assigned are still
           listed. <b>Download CSV (row per student)</b> has{" "}
           <code>First name</code>, <code>Last name</code>, <code>Email</code>,{" "}
-          <code>Course assignment</code>, <code>Course instructor</code>,{" "}
-          <code>Course instructor email</code> and, for a ULA recruitment,{" "}
-          <code>First time ULA</code> (<code>yes</code> when the applicant
-          reported no previous quarters as a ULA). Only real, uncancelled
-          applicants with an assignment are included.
+          <code>Course assignment</code> (in the same form),{" "}
+          <code>Course instructor</code>, <code>Course instructor email</code>{" "}
+          and, for a ULA recruitment, <code>Previous ULA Quarters</code>. A ULA
+          recruitment also has <b>Download CSV (first time ULAs)</b>: the first
+          six of those columns, for the ULAs who reported no previous quarters
+          as a ULA. Only real, uncancelled applicants with an assignment are
+          included.
         </p>
         <p data-testid="downloadsSummary">
           Besides the App Settings lists described above, the{" "}
@@ -314,7 +344,11 @@ export default function HelpCsvPage() {
           ; <code>topicProficiencies</code>, <code>interests</code> and{" "}
           <code>courseInterests</code> hold <code>name:value</code> pairs
           separated by commas, in name order, for example{" "}
-          <code>C++:5,Java:4</code>.
+          <code>C++:5,Java:4</code>. <code>firstChoiceCourse</code>,{" "}
+          <code>secondChoiceCourse</code> and the courses of{" "}
+          <code>courseInterests</code> are in the fixed-width form above; the
+          course numbers in <code>priorCoursework</code> are as the applicant
+          typed them.
         </p>
       </div>
     </BasicLayout>

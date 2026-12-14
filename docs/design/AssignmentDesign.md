@@ -347,6 +347,50 @@ There should be buttons: [Download CSV (row per course)] [Download CSV (row per 
 
 
 
+## How the CSV downloads write a course (issue #584)
+
+A spreadsheet sorts a column of course ids as text, and as text `CMPSC 130A` comes before
+`CMPSC 16`, and `CMPSC 8` last. So every CSV download that names a course writes it in one
+fixed-width form, in which text order is course order: the subject left-aligned in seven
+characters, a space, the number's digits right-aligned in three, then any suffix letters, with
+no trailing spaces.
+
+```
+CMPSC     8
+CMPSC    16
+CMPSC   130A
+```
+
+This is the form the course tables already store (`UCSBCurriculumService.normalizeCourseId`).
+The downloads go through one function, `ApplicationCsvService.courseId`, which applies it to
+whatever is on file, so a course written with single spaces comes out the same. Text that is not
+a subject and a number is left as it is.
+
+| Download | Columns in this form |
+| --- | --- |
+| Published assignments, row per course | `Course` |
+| Published assignments, row per student, and first time ULAs | `Course assignment` |
+| Soft Offer Results | `Course assignment` |
+| Rankings CSV | `tentativeAssignment` |
+| Admin Assignments page | `Tentative Assignment` |
+| Applications | `firstChoiceCourse`, `secondChoiceCourse`, and the courses of `courseInterests` |
+
+Three things are deliberately unchanged:
+
+* The pages. The published assignments page and the Soft Offer Results page show the same rows
+  as their downloads but read `CMPSC 8`, as a person writes it; only the CSV differs
+  (`PublishedAssignmentsService.csv`, `SoftOffersService.resultsCsv`).
+* The lecture column headings of the rankings CSV and the admin Assignments CSV, which stay the
+  bare course number (`16`, or `16 (section 0100)`: issues #188 and #475). A heading is not
+  sorted. The tentative assignment cells beside them now name the same lecture as
+  `CMPSC    16`, or `CMPSC    16 (section 0100)`, with the section under the headings' rule
+  (`AssignmentsService.assignmentCells`).
+* `priorCoursework` in the applications download, whose course numbers are the applicant's own
+  text.
+
+Trailing spaces after the suffix are left off: they change nothing about the order, and a cell
+that ends in spaces is easy to mismatch in a lookup.
+
 ## Every other application column on demand (issue #574)
 
 The admin Assignments page's Columns menu offers, besides the identity columns the rankings CSV

@@ -26,6 +26,10 @@ import org.springframework.stereotype.Service;
  *
  * <p>Since issue #188 a course column is headed by the bare course number ("16"), with the section
  * added only when the recruitment has more than one section of that course ("16 (section 0100)").
+ *
+ * <p>Since issue #584 the {@code tentativeAssignment} column names the lecture by its whole course
+ * id, in the fixed-width form that sorts in course order ({@link ApplicationCsvService#courseId}),
+ * with the section added under the same rule.
  */
 @Service
 public class RankingsCsvService {
@@ -53,7 +57,11 @@ public class RankingsCsvService {
     courses.sort(AssignmentsService.BY_COURSE_SECTION_ENROLL);
     // Issue #188: the bare course number, with the section only where a course has several.
     Map<Long, String> labels = AssignmentsService.headings(courses);
-    columns.add(new Column("tentativeAssignment", a -> labels.get(a.getTentativeAssignmentId())));
+    // Issue #584: the tentative assignment names the lecture by its whole course id, in the form
+    // that sorts in course order; the lecture columns keep their bare headings.
+    Map<Long, String> assignmentCells = AssignmentsService.assignmentCells(courses);
+    columns.add(
+        new Column("tentativeAssignment", a -> assignmentCells.get(a.getTentativeAssignmentId())));
 
     List<Application> applications =
         applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitment.getId());

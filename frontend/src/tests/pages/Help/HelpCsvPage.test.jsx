@@ -92,7 +92,7 @@ describe("HelpCsvPage tests", () => {
 
     // Issue #179: the rankings CSV's tentativeAssignment column and planning rows.
     expect(screen.getByTestId("rankingsCsvDescription")).toHaveTextContent(
-      "Download Rankings CSV on a recruitment's card (once faculty reviews have been opened) saves the faculty rankings: the applicant identity columns for the recruitment's type, then tentativeAssignment",
+      "Download Rankings CSV on a recruitment's card (once faculty reviews have been opened) saves the faculty rankings: the applicant identity columns for the recruitment's type, then tentativeAssignment (the lecture the admin has pencilled the applicant into on the Assignments page, written as its course in the fixed-width form above, CMPSC 16, or CMPSC 16 (section 0100) when the recruitment has more than one section of that course; blank if none), then one column per lecture",
     );
     expect(screen.getByTestId("rankingsCsvDescription")).toHaveTextContent(
       "three planning rows labelled Allocation, Assigned and Left to assign in the first column, with each lecture's numbers under its column and every other cell blank; applicant rows follow.",
@@ -106,7 +106,7 @@ describe("HelpCsvPage tests", () => {
     expect(
       screen.getByTestId("assignmentsTableCsvDescription"),
     ).toHaveTextContent(
-      "Download CSV on the admin Assignments page (beside the Columns menu) saves the table shown there, header row first and every cell quoted: the applicant columns headed as the table heads them (First Name, Last Name, Email, Major and so on for the recruitment's type), then Tentative Assignment (the lecture's column heading, blank if none), then one column per lecture on the page, headed as in the rankings CSV (16, or 16 (section 0100) when the page has more than one section of that course), holding only the rank that lecture's instructor gave the applicant, blank when unranked. There are no Allocation, Assigned or To Assign rows, and no planning rows; applicant rows follow the header directly, in the table's unsorted order.",
+      "Download CSV on the admin Assignments page (beside the Columns menu) saves the table shown there, header row first and every cell quoted: the applicant columns headed as the table heads them (First Name, Last Name, Email, Major and so on for the recruitment's type), then Tentative Assignment (the lecture's course, written as in the rankings CSV; blank if none), then one column per lecture on the page, headed as in the rankings CSV (16, or 16 (section 0100) when the page has more than one section of that course), holding only the rank that lecture's instructor gave the applicant, blank when unranked. There are no Allocation, Assigned or To Assign rows, and no planning rows; applicant rows follow the header directly, in the table's unsorted order.",
     );
 
     expect(screen.getByTestId("downloadsSummary")).toHaveTextContent(
@@ -122,6 +122,53 @@ describe("HelpCsvPage tests", () => {
     expect(screen.getByTestId("applicationsCsvDescription")).toHaveTextContent(
       "permNumber, bsMsStudent",
     );
+    // Issue #584: which of its columns are in the fixed-width form, and which is not.
+    expect(screen.getByTestId("applicationsCsvDescription")).toHaveTextContent(
+      "for example C++:5,Java:4. firstChoiceCourse, secondChoiceCourse and the courses of courseInterests are in the fixed-width form above; the course numbers in priorCoursework are as the applicant typed them.",
+    );
+  });
+
+  // Issue #584: how every download writes a course, so that the column sorts in course order.
+  test("describes the fixed-width form of a course and shows its spaces as they are", async () => {
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <HelpCsvPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("heading", { level: 1 });
+
+    const description = screen.getByTestId("courseFormatDescription");
+    expect(description.id).toBe("course-format");
+    expect(description).toHaveTextContent(
+      "Every download below that names a course writes it in one fixed-width form, so that sorting the column in a spreadsheet puts the courses in course order: the subject left-aligned in seven characters, a space, the number right-aligned in three characters, then any letters that follow the number, and no spaces after that. For example CMPSC 8, CMPSC 16 and CMPSC 130A. Sorted as text, those stay in that order; written with single spaces, CMPSC 130A would come before CMPSC 16, and CMPSC 8 last.",
+    );
+    // It comes before the first download that names a course.
+    expect(
+      description.compareDocumentPosition(
+        screen.getByTestId("rankingsCsvDescription"),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // The examples keep their runs of spaces, in the text and on screen.
+    const examples = screen.getAllByTestId("HelpCsvPage-padded-course");
+    expect(examples.map((example) => example.textContent)).toEqual([
+      "CMPSC     8",
+      "CMPSC    16",
+      "CMPSC   130A",
+      "CMPSC    16",
+      "CMPSC    16 (section 0100)",
+      "CMPSC     8",
+    ]);
+    for (const example of examples) {
+      expect(example.tagName).toBe("CODE");
+      expect(example).toHaveStyle({ whiteSpace: "pre" });
+    }
+    // Sorted as text they are in course order, which is the point of the form.
+    const three = examples.slice(0, 3).map((example) => example.textContent);
+    expect([...three].reverse().sort()).toEqual(three);
   });
 
   test("documents the App Settings lists CSV shape, with an anchor the admin pages link to", async () => {
@@ -268,10 +315,10 @@ describe("HelpCsvPage tests", () => {
 
     const description = screen.getByTestId("assignmentsCsvDescription");
     expect(description).toHaveTextContent(
-      "Download CSV (row per course) has Course (for example CMPSC 8), Instructor, Instructor email (Not mapped when no single instructor record has that catalog name), then one column per assigned person headed TA or ULA holding First Last (email)",
+      "Download CSV (row per course) has Course (in the fixed-width form above, for example CMPSC 8), Instructor, Instructor email (Not mapped when no single instructor record has that catalog name), then one column per assigned person headed TA or ULA holding First Last (email)",
     );
     expect(description).toHaveTextContent(
-      "Download CSV (row per student) has First name, Last name, Email, Course assignment, Course instructor, Course instructor email and, for a ULA recruitment, First time ULA",
+      "Download CSV (row per student) has First name, Last name, Email, Course assignment (in the same form), Course instructor, Course instructor email and, for a ULA recruitment, Previous ULA Quarters. A ULA recruitment also has Download CSV (first time ULAs): the first six of those columns, for the ULAs who reported no previous quarters as a ULA. Only real, uncancelled applicants with an assignment are included.",
     );
     expect(
       description.compareDocumentPosition(

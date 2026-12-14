@@ -481,7 +481,8 @@ public class SoftOffersService {
   /**
    * The main results table as CSV for the financial office staff (issue #500): the CSV header row,
    * then a row per assigned ULA with the stored Funding and the staff's hiring progress (issue
-   * #509), blank where nothing has been saved.
+   * #509), blank where nothing has been saved. Course assignment is in the fixed-width form of
+   * {@link ApplicationCsvService#courseId} (issue #584).
    */
   public String resultsCsv(Recruitment recruitment) {
     Results results = results(recruitment);
@@ -489,7 +490,10 @@ public class SoftOffersService {
     CSVWriter writer = new CSVWriter(out);
     writer.writeNext(CSV_HEADERS.toArray(String[]::new));
     for (int i = 0; i < results.rows().size(); i++) {
-      List<String> row = results.rows().get(i);
+      List<String> row = new ArrayList<>(results.rows().get(i));
+      // Issue #584: the course in the downloads' fixed-width form, so the column sorts in course
+      // order; the page's row reads "CMPSC 8".
+      row.set(COURSE_COLUMN, ApplicationCsvService.courseId(row.get(COURSE_COLUMN)));
       HiringRecordDto hiring = results.hiring().get(results.applicationIds().get(i));
       writer.writeNext(
           csvRow(row, row.get(row.size() - 1), funding(hiring), staffCells(hiring))

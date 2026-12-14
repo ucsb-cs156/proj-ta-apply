@@ -381,8 +381,12 @@ public class PublishedAssignmentsServiceTests {
 
   // ---- csv ----
 
+  /**
+   * The CSV is the page's table but for the cell that names the course, which is in the fixed-width
+   * form that sorts in course order (issue #584).
+   */
   @Test
-  public void csv_is_the_same_table_with_every_cell_quoted() {
+  public void csv_is_the_same_table_with_every_cell_quoted_and_the_course_in_fixed_width_form() {
     when(assignmentsService.realApplications(7L))
         .thenReturn(List.of(person(1L, "Zed", "Brown", "zed@ucsb.edu", 10L, 0)));
 
@@ -391,16 +395,44 @@ public class PublishedAssignmentsServiceTests {
     assertEquals(
         "\"First name\",\"Last name\",\"Email\",\"Course assignment\",\"Course instructor\","
             + "\"Course instructor email\"\n"
-            + "\"Zed\",\"Brown\",\"zed@ucsb.edu\",\"CMPSC 8\",\"CONRAD P\",\"pconrad@ucsb.edu\"\n",
+            + "\"Zed\",\"Brown\",\"zed@ucsb.edu\",\"CMPSC     8\",\"CONRAD P\","
+            + "\"pconrad@ucsb.edu\"\n",
         csv);
 
     String byCourse = service.csv(recruitment(RecruitmentType.TA, true), "course", false);
     assertEquals(
         "\"Course\",\"Instructor\",\"Instructor email\",\"TA\"\n"
-            + "\"CMPSC 8\",\"CONRAD P\",\"pconrad@ucsb.edu\",\"Zed Brown (zed@ucsb.edu)\"\n"
-            + "\"CMPSC 16\",\"SMITH J\",\"Not mapped\",\"\"\n"
-            + "\"CMPSC 130A\",\"\",\"Not mapped\",\"\"\n",
+            + "\"CMPSC     8\",\"CONRAD P\",\"pconrad@ucsb.edu\",\"Zed Brown (zed@ucsb.edu)\"\n"
+            + "\"CMPSC    16\",\"SMITH J\",\"Not mapped\",\"\"\n"
+            + "\"CMPSC   130A\",\"\",\"Not mapped\",\"\"\n",
         byCourse);
+
+    // The page's own table still reads as a person would write the course.
+    assertEquals(
+        List.of("CMPSC 8", "CMPSC 16", "CMPSC 130A"),
+        service.table(recruitment(RecruitmentType.TA, true), "course", false).rows().stream()
+            .map(row -> row.get(0))
+            .toList());
+  }
+
+  /** Issue #584: the first-time ULA download writes the course the same way. */
+  @Test
+  public void csv_of_the_first_time_ula_layout_has_the_course_in_fixed_width_form() {
+    when(assignmentsService.realApplications(7L))
+        .thenReturn(
+            List.of(
+                person(1L, "Zed", "Brown", "zed@ucsb.edu", 30L, 0),
+                person(2L, "Ada", "Lovelace", "ada@ucsb.edu", 20L, null),
+                person(3L, "Old", "Hand", "old@ucsb.edu", 10L, 4)));
+
+    String csv = service.csv(recruitment(RecruitmentType.ULA, true), "first-time-ula", false);
+
+    assertEquals(
+        "\"First name\",\"Last name\",\"Email\",\"Course assignment\",\"Course instructor\","
+            + "\"Course instructor email\"\n"
+            + "\"Zed\",\"Brown\",\"zed@ucsb.edu\",\"CMPSC   130A\",\"\",\"Not mapped\"\n"
+            + "\"Ada\",\"Lovelace\",\"ada@ucsb.edu\",\"CMPSC    16\",\"SMITH J\",\"Not mapped\"\n",
+        csv);
   }
 
   @Test

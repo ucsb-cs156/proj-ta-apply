@@ -832,9 +832,11 @@ class SoftOffersServiceTests {
             + "\"In UCPath Date/Time\",\"I-9 Complete\",\"I-9 Complete Date/Time\","
             + "\"Staff Comments\"",
         lines[0].trim());
-    // Bob: no answer and no hiring record, so blanks throughout.
+    // Bob: no answer and no hiring record, so blanks throughout. Issue #584: Course assignment
+    // is in the fixed-width form that sorts in course order, where the page's row reads
+    // "CMPSC 156".
     assertEquals(
-        "\"Bob\",\"Builder\",\"bob@ucsb.edu\",\"\",\"2\",\"\",\"\",\"\",\"CMPSC 156\",\"\","
+        "\"Bob\",\"Builder\",\"bob@ucsb.edu\",\"\",\"2\",\"\",\"\",\"\",\"CMPSC   156\",\"\","
             + "\"CONRAD P\",\"Not mapped\",\"no\",\"\",\"\",\"\","
             + "\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"",
         lines[1].trim());
@@ -842,7 +844,7 @@ class SoftOffersServiceTests {
     // page words it, and the staff's comments quoted like the student's.
     assertEquals(
         "\"Ada\",\"Lovelace\",\"ada@ucsb.edu\",\"A123456\",\"0\",\"Spring 2027\",\"Not sure yet\","
-            + "\"12345678\",\"CMPSC 156\",\"TA\",\"CONRAD P\",\"Not mapped\",\"yes\","
+            + "\"12345678\",\"CMPSC   156\",\"TA\",\"CONRAD P\",\"Not mapped\",\"yes\","
             + "\"Proceed\",\"2026-11-21T08:05\",\"Yes, \"\"please\"\"\","
             + "\"Yes\",\"2026-11-21T08:05\",\"\",\"\",\"Not needed\",\"2026-11-22T09:00\","
             + "\"Yes\",\"2026-11-22T10:00\",\"\",\"\",\"Yes\",\"2026-11-23T11:00\",\"\",\"\","

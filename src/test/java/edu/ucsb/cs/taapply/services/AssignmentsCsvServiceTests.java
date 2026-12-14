@@ -42,7 +42,9 @@ class AssignmentsCsvServiceTests {
   @Test
   void csv_is_the_page_table_with_the_page_headings_and_ranks_only() {
     // Two sections of CMPSC 16 on the page, so they are headed with their sections; CMPSC 8 has
-    // one, so it is headed by the bare number. The order is the page's.
+    // one, so it is headed by the bare number. The order is the page's. Issue #584: the Tentative
+    // Assignment is the lecture's whole course id in the fixed-width form that sorts in course
+    // order, with the section where its heading has one.
     Assignments page =
         new Assignments(
             7L,
@@ -75,9 +77,10 @@ class AssignmentsCsvServiceTests {
     assertEquals(
         "\"First Name\",\"Last Name\",\"Email\",\"Class Level\",\"Tentative Assignment\","
             + "\"8\",\"16 (section 0100)\",\"16 (section 0200)\"\n"
-            + "\"Ada\",\"Lovelace\",\"ada@ucsb.edu\",\"PHD\",\"8\",\"1\",\"\",\"2\"\n"
+            + "\"Ada\",\"Lovelace\",\"ada@ucsb.edu\",\"PHD\",\"CMPSC     8\",\"1\",\"\",\"2\"\n"
             + "\"Grace\",\"Hopper\",\"grace@ucsb.edu\",\"PHD\",\"\",\"\",\"\",\"\"\n"
-            + "\"Alan\",\"Turing\",\"alan@ucsb.edu\",\"PHD\",\"16 (section 0100)\",\"\",\"1\",\"\"\n",
+            + "\"Alan\",\"Turing\",\"alan@ucsb.edu\",\"PHD\",\"CMPSC    16 (section 0100)\","
+            + "\"\",\"1\",\"\"\n",
         csv);
   }
 

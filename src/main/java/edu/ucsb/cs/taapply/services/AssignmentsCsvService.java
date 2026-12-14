@@ -15,7 +15,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * The admin Assignments page's table as a CSV (issue #475): the same applicants in the same order,
- * the identity columns headed as the page heads them, the Tentative Assignment, then one column per
+ * the identity columns headed as the page heads them, the Tentative Assignment (the lecture's
+ * course id in the fixed-width form that sorts in course order, issue #584), then one column per
  * lecture holding the rank its instructor gave the applicant (blank when unranked). A lecture
  * column is headed by the bare course number, with the section only when the page has more than one
  * section of that course, as the rankings CSV heads its columns; the allocation, assigned and To
@@ -53,18 +54,21 @@ public class AssignmentsCsvService {
     // The headings need only what the page's summaries carry: the section rule looks at the
     // lectures on the page, so a removed lecture the page leaves out does not force a section
     // onto the heading of the one still offered.
-    Map<Long, String> headings =
-        AssignmentsService.headings(
-            page.courses().stream()
-                .map(
-                    (CourseSummary course) ->
-                        RecruitmentCourse.builder()
-                            .id(course.id())
-                            .courseId(course.courseId())
-                            .section(course.section())
-                            .enrollCode(course.enrollCode())
-                            .build())
-                .toList());
+    List<RecruitmentCourse> lectures =
+        page.courses().stream()
+            .map(
+                (CourseSummary course) ->
+                    RecruitmentCourse.builder()
+                        .id(course.id())
+                        .courseId(course.courseId())
+                        .section(course.section())
+                        .enrollCode(course.enrollCode())
+                        .build())
+            .toList();
+    Map<Long, String> headings = AssignmentsService.headings(lectures);
+    // Issue #584: the Tentative Assignment names the lecture by its whole course id, in the form
+    // that sorts in course order; the lecture columns keep their bare headings.
+    Map<Long, String> assignmentCells = AssignmentsService.assignmentCells(lectures);
 
     List<String> header = new ArrayList<>();
     for (String identity : page.identityHeaders()) {
@@ -83,7 +87,7 @@ public class AssignmentsCsvService {
       for (String identity : page.identityHeaders()) {
         cells.add(ApplicationCsvService.text(row.identity().get(identity)));
       }
-      cells.add(ApplicationCsvService.text(headings.get(row.tentativeAssignment())));
+      cells.add(ApplicationCsvService.text(assignmentCells.get(row.tentativeAssignment())));
       for (CourseSummary course : page.courses()) {
         cells.add(ApplicationCsvService.text(row.rankings().get(course.id())));
       }

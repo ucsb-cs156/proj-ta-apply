@@ -623,11 +623,13 @@ public class ApplicationsSubmittedWebIT extends ApplicationsWebTestCase {
             + "\"In UCPath Date/Time\",\"I-9 Complete\",\"I-9 Complete Date/Time\","
             + "\"Staff Comments\"",
         lines.get(0));
+    // Issue #584: the course in the fixed-width form that sorts in course order.
     org.junit.jupiter.api.Assertions.assertTrue(
         lines
             .get(1)
             .startsWith(
-                "\"Chris\",\"Gaucho\",\"cgaucho@ucsb.edu\",\"\",\"\",\"\",\"\",\"\",\"CMPSC 156\",\"\","),
+                "\"Chris\",\"Gaucho\",\"cgaucho@ucsb.edu\",\"\",\"\",\"\",\"\",\"\","
+                    + "\"CMPSC   156\",\"\","),
         lines.get(1));
     org.junit.jupiter.api.Assertions.assertTrue(lines.get(1).contains("\"Proceed\""), lines.get(1));
   }

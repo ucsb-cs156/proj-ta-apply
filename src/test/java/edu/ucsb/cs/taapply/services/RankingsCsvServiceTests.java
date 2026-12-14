@@ -223,7 +223,7 @@ class RankingsCsvServiceTests {
                 "PHD",
                 "2",
                 "Spring 2027",
-                "16 (section 0100, enroll 101)",
+                "CMPSC    16 (section 0100, enroll 101)",
                 "2",
                 "5",
                 "9",
@@ -250,7 +250,7 @@ class RankingsCsvServiceTests {
                 "MS",
                 "2",
                 "Spring 2027",
-                "16 (section 0100, enroll 100)",
+                "CMPSC    16 (section 0100, enroll 100)",
                 "",
                 "",
                 "",
@@ -263,7 +263,7 @@ class RankingsCsvServiceTests {
                 "PHD",
                 "2",
                 "Spring 2027",
-                "16 (section 0100, enroll 100)",
+                "CMPSC    16 (section 0100, enroll 100)",
                 "",
                 "",
                 "",
@@ -301,6 +301,9 @@ class RankingsCsvServiceTests {
         .thenReturn(List.of(rank(10, 1, 12), rank(10, 2, null), rank(10, 3, 0)));
     String csv = service.write(recruitment(RecruitmentType.ULA));
     String label = "\"\"\"8\"\",\n星\"";
+    // Issue #584: the tentative assignment is the whole course id. One that is not a subject and
+    // a number is written as it is.
+    String assignment = "\"CMPSC \"\"8\"\",\n星\"";
     assertEquals(
         "\"firstName\",\"lastName\",\"email\",\"major\",\"yearInProgram\",\"graduationDate\","
             + "\"gpaMajor\",\"gpaOverall\",\"previousServiceAsUla\",\"tentativeAssignment\","
@@ -311,7 +314,7 @@ class RankingsCsvServiceTests {
             + "\"Left to assign\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"-1\"\n"
             + "\"Zoë, \"\"星\"\"\nAda\",\"O’Connor\",\"a1@ucsb.edu\",\"Computer, Science\","
             + "\"2\",\"Spring 2027\",\"3.75\",\"3.5\",\"2\","
-            + label
+            + assignment
             + ",\"12\"\n"
             + "\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\n"
             + "\"\",\"\",\"\",\"\",\"\",\"\",\"0.0\",\"0.0\",\"0\",\"\",\"0\"\n",
@@ -329,11 +332,39 @@ class RankingsCsvServiceTests {
                 "3.75",
                 "3.5",
                 "2",
-                "\"8\",\n星",
+                "CMPSC \"8\",\n星",
                 "12"),
             List.of("", "", "", "", "", "", "", "", "", "", ""),
             List.of("", "", "", "", "", "", "0.0", "0.0", "0", "", "0")),
         parse(csv));
+  }
+
+  /** Issue #584: tentativeAssignment holds whole course ids, in the form that sorts as text. */
+  @Test
+  void tentative_assignment_is_the_course_id_in_the_fixed_width_form() throws Exception {
+    when(recruitmentCourseRepository.findByRecruitmentId(7L))
+        .thenReturn(
+            List.of(
+                course(10, "CMPSC   130A", "0100", "100"),
+                course(20, "CMPSC    16", "0100", "200"),
+                course(30, "CMPSC     8", "0100", "300")));
+    Application first = applicant(1);
+    first.setTentativeAssignmentId(10L);
+    Application second = applicant(2);
+    second.setTentativeAssignmentId(20L);
+    Application third = applicant(3);
+    third.setTentativeAssignmentId(30L);
+    when(applicationRepository.findByRecruitmentIdOrderByIdAsc(7L))
+        .thenReturn(List.of(first, second, third));
+
+    List<List<String>> csv = parse(service.write(recruitment(RecruitmentType.TA)));
+
+    int column = TA_IDENTITY.indexOf("tentativeAssignment");
+    // The lecture columns keep their bare headings (issue #188).
+    assertEquals(List.of("8", "16", "130A"), csv.get(0).subList(column + 1, column + 4));
+    assertEquals(
+        List.of("CMPSC   130A", "CMPSC    16", "CMPSC     8"),
+        csv.subList(4, 7).stream().map(row -> row.get(column)).toList());
   }
 
   @Test
