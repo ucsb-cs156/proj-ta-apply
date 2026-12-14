@@ -222,7 +222,8 @@ public class SoftOfferHiringWebIT extends WebTestCase {
     List<String> row = csvCells(lines.get(1));
     assertEquals(header.size(), row.size());
     assertEquals("Chris", row.get(header.indexOf("First name")));
-    assertEquals("CMPSC 156", row.get(header.indexOf("Course assignment")));
+    // Issue #584: the course in the fixed-width form that sorts in course order.
+    assertEquals("CMPSC   156", row.get(header.indexOf("Course assignment")));
     assertEquals("sub0", row.get(header.indexOf("Funding")));
     assertEquals(header.indexOf("Course assignment") + 1, header.indexOf("Funding"));
     assertEquals("Yes", row.get(header.indexOf("Formal Offer Sent")));

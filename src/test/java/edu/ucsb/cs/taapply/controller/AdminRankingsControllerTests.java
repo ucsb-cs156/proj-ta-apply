@@ -170,7 +170,9 @@ class AdminRankingsControllerTests extends ControllerTestCase {
               List.of("Assigned", "", "", "", "", "", "", "", "1"),
               List.of("Left to assign", "", "", "", "", "", "", "", "-1"),
               List.of("Zoë,\"星\"\nAda", "雪", "a@ucsb.edu", "CS", "MS", "1", "Spring 2027", "", "3"),
-              List.of("", "", "unranked@ucsb.edu", "", "", "", "", "16", "")),
+              // Issue #584: the tentative assignment is the whole course id, in the form that
+              // sorts in course order; the lecture's column keeps its bare heading.
+              List.of("", "", "unranked@ucsb.edu", "", "", "", "", "CMPSC    16", "")),
           reader.readAll().stream().map(Arrays::asList).toList());
     }
     verify(applicationRepository).findByRecruitmentIdOrderByIdAsc(7L);

@@ -20,9 +20,11 @@ import org.springframework.stereotype.Service;
  * <p>Every answer is a column. The one-to-many answers are folded into a single column each: the
  * prior courses as the course fields separated by commas and the courses by semicolons; the topic
  * ratings, interests and course interests as {@code name:value} pairs separated by commas (e.g.
- * {@code C++:5,Java:4}), in name order. The columns differ by form type: a TA file has the
- * residency, language exam and class level columns, a ULA file the video link, previous service,
- * availability and interests columns.
+ * {@code C++:5,Java:4}), in name order. The first and second choice courses, and the courses of the
+ * course interests, are written in the fixed-width form of {@link #courseId} (issue #584); the
+ * course numbers of the prior courses are the applicant's own text and are left as typed. The
+ * columns differ by form type: a TA file has the residency, language exam and class level columns,
+ * a ULA file the video link, previous service, availability and interests columns.
  */
 @Service
 public class ApplicationCsvService {
@@ -76,8 +78,8 @@ public class ApplicationCsvService {
           new Column("priorCoursework", a -> courses(a.getPriorCoursework())),
           new Column("topicProficiencies", a -> pairs(a.getTopicProficiencies())),
           new Column("prevExperience", Application::getPrevExperience),
-          new Column("firstChoiceCourse", Application::getFirstChoiceCourse),
-          new Column("secondChoiceCourse", Application::getSecondChoiceCourse));
+          new Column("firstChoiceCourse", a -> courseId(a.getFirstChoiceCourse())),
+          new Column("secondChoiceCourse", a -> courseId(a.getSecondChoiceCourse())));
 
   /** Only the ULA form asks about availability (issue #76), so only a ULA file has the columns. */
   private static final List<Column> AVAILABILITY =
@@ -100,7 +102,7 @@ public class ApplicationCsvService {
 
   private static final List<Column> AFTER_TYPE =
       List.of(
-          new Column("courseInterests", a -> pairs(a.getCourseInterests())),
+          new Column("courseInterests", a -> courseInterests(a.getCourseInterests())),
           new Column("comments", Application::getComments),
           new Column("postApplicationComments", Application::getPostApplicationComments),
           new Column("adminComments", Application::getAdminComments),
@@ -144,6 +146,42 @@ public class ApplicationCsvService {
   /** Null reads as an empty cell; everything else as its usual string form. */
   static String text(Object value) {
     return value == null ? "" : String.valueOf(value);
+  }
+
+  /**
+   * A course id as every CSV download writes it (issue #584): the subject left-aligned in seven
+   * characters, a space, the number's digits right-aligned in three, then any suffix letters, with
+   * no trailing spaces. Both "CMPSC 8" and the course table's own padded form come out as the first
+   * line below:
+   *
+   * <pre>
+   * CMPSC     8
+   * CMPSC    16
+   * CMPSC   130A
+   * </pre>
+   *
+   * <p>Written this way, a spreadsheet's ordinary text sort of the column is course order: 8, then
+   * 16, then 130A. The form is {@link UCSBCurriculumService#normalizeCourseId}'s, the one the
+   * course tables store. Text that is not a subject and a number is left as it is, and null is an
+   * empty cell.
+   */
+  public static String courseId(String courseId) {
+    return UCSBCurriculumService.normalizeCourseId(text(courseId));
+  }
+
+  /**
+   * The course interests as {@code courseId:interest} pairs separated by commas, each course id in
+   * the form of {@link #courseId} and the pairs in the order of those ids, which is course order.
+   */
+  static String courseInterests(Map<String, ?> interests) {
+    if (interests == null) {
+      return "";
+    }
+    return interests.entrySet().stream()
+        .map(e -> Map.entry(courseId(e.getKey()), text(e.getValue())))
+        .sorted(Map.Entry.comparingByKey())
+        .map(e -> e.getKey() + ":" + e.getValue())
+        .collect(Collectors.joining(","));
   }
 
   /**

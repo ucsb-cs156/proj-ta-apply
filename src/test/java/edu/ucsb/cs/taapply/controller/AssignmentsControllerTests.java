@@ -71,7 +71,7 @@ public class AssignmentsControllerTests extends ControllerTestCase {
 
   private static final String CSV =
       "\"Course\",\"Instructor\",\"Instructor email\",\"TA\"\n"
-          + "\"CMPSC 8\",\"CONRAD P\",\"pconrad@ucsb.edu\",\"Ada Lovelace (ada@ucsb.edu)\"\n";
+          + "\"CMPSC     8\",\"CONRAD P\",\"pconrad@ucsb.edu\",\"Ada Lovelace (ada@ucsb.edu)\"\n";
 
   // ---- GET /api/assignments ----
 

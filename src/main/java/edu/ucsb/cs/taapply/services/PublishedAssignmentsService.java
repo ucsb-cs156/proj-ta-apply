@@ -16,6 +16,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,10 +26,12 @@ import org.springframework.stereotype.Service;
  * The published assignments of a recruitment (issue #180), as the read-only page and its CSV
  * downloads show them: one row per course with the people assigned to it, one row per TA or ULA
  * with their course, or one row per first-time ULA. Both come as a header row and text rows, so the
- * page and the CSV are the same table. The rows of the first two are in course order (course id,
- * section, enrollment code; issue #581), the people of a course by name; the first-time ULAs are by
- * name. Only real, uncancelled applications with a tentative assignment take part. Until the admin
- * publishes, only admins get the table (issue #471); everyone else is told it is not published yet.
+ * page and the CSV are the same table, but for how the course is written: "CMPSC 8" on the page,
+ * the fixed-width form that sorts in course order in the CSV (issue #584). The rows of the first
+ * two are in course order (course id, section, enrollment code; issue #581), the people of a course
+ * by name; the first-time ULAs are by name. Only real, uncancelled applications with a tentative
+ * assignment take part. Until the admin publishes, only admins get the table (issue #471); everyone
+ * else is told it is not published yet.
  */
 @Service
 public class PublishedAssignmentsService {
@@ -82,6 +85,19 @@ public class PublishedAssignmentsService {
    *     assignments are not published and the caller is not an admin
    */
   public Table table(Recruitment recruitment, String layout, boolean admin) {
+    return table(recruitment, layout, admin, PublishedAssignmentsService::courseNumber);
+  }
+
+  /**
+   * {@link #table(Recruitment, String, boolean)} with the cell that names a course written by
+   * {@code courseCell}: the page's reads "CMPSC 8", the CSV's is in the fixed-width form that sorts
+   * in course order (issue #584).
+   */
+  private Table table(
+      Recruitment recruitment,
+      String layout,
+      boolean admin,
+      Function<RecruitmentCourse, String> courseCell) {
     boolean firstTimeUlaLayout = LAYOUT_FIRST_TIME_ULA.equals(layout);
     if (!LAYOUT_COURSE.equals(layout) && !LAYOUT_STUDENT.equals(layout) && !firstTimeUlaLayout) {
       throw new IllegalArgumentException("layout must be course, student, or first-time-ula");
@@ -127,7 +143,7 @@ public class PublishedAssignmentsService {
         }
         width = Math.max(width, people.size());
         List<String> row = new ArrayList<>();
-        row.add(courseNumber(course));
+        row.add(courseCell.apply(course));
         row.add(ApplicationCsvService.text(course.getInstructor()));
         row.add(emailFor(course, emails));
         for (Application person : people) {
@@ -180,7 +196,7 @@ public class PublishedAssignmentsService {
         row.add(ApplicationCsvService.text(person.getFirstName()));
         row.add(ApplicationCsvService.text(person.getLastName()));
         row.add(ApplicationCsvService.text(person.getEmail()));
-        row.add(courseNumber(course));
+        row.add(courseCell.apply(course));
         row.add(ApplicationCsvService.text(course.getInstructor()));
         row.add(emailFor(course, emails));
         if (ula && !firstTimeUlaLayout) {
@@ -222,9 +238,19 @@ public class PublishedAssignmentsService {
         .orElse(null);
   }
 
-  /** The table as CSV: the header row, then the rows, every cell quoted; see {@link #table}. */
+  /**
+   * The table as CSV: the header row, then the rows, every cell quoted; see {@link #table}. The
+   * rows are the page's except for the cell that names the course, which is in the downloads'
+   * fixed-width form ({@link ApplicationCsvService#courseId}, issue #584), so that sorting the
+   * column in a spreadsheet puts the courses in order.
+   */
   public String csv(Recruitment recruitment, String layout, boolean admin) {
-    Table table = table(recruitment, layout, admin);
+    Table table =
+        table(
+            recruitment,
+            layout,
+            admin,
+            course -> ApplicationCsvService.courseId(course.getCourseId()));
     StringWriter out = new StringWriter();
     CSVWriter writer = new CSVWriter(out);
     writer.writeNext(table.headers().toArray(String[]::new));

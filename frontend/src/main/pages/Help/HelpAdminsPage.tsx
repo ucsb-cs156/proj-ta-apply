@@ -78,8 +78,9 @@ export default function HelpAdminsPage(): React.JSX.Element {
         <p data-testid="HelpAdminsPage-rankings-csv-planning">
           The file also carries the planning from the Assignments page: a{" "}
           <code>tentativeAssignment</code> column after the identity columns
-          (the lecture each applicant is pencilled into, blank if none), and
-          three rows directly under the header, labelled{" "}
+          (the lecture each applicant is pencilled into, written as subject and
+          number in the fixed-width form that sorts in course order; blank if
+          none), and three rows directly under the header, labelled{" "}
           <strong>Allocation</strong>, <strong>Assigned</strong> and{" "}
           <strong>Left to assign</strong> in the first column, with the numbers
           under each lecture&apos;s column.
@@ -177,15 +178,16 @@ export default function HelpAdminsPage(): React.JSX.Element {
           <strong>Download CSV</strong>, beside the Columns menu, saves the
           table as a spreadsheet-ready file: the same applicants in the same
           order, with the applicant columns headed as the table heads them, the{" "}
-          <strong>Tentative Assignment</strong> (the lecture&apos;s column
-          heading, blank if none), then one column per lecture holding the rank
-          its instructor gave the applicant, blank when unranked. Each lecture
-          column is headed by the bare course number (16), with the section
-          added only when the recruitment has more than one section of that
-          course (16 (section 0100)), as in the rankings CSV. The Allocation,
-          Assigned and To Assign counts are not in the file, and columns hidden
-          on the page are still in it. It differs from{" "}
-          <Link to="#rankings-csv">Download Rankings CSV</Link> on the
+          <strong>Tentative Assignment</strong> (the lecture&apos;s subject and
+          number, in the fixed-width form that sorts in course order, with the
+          section where its column heading has one; blank if none), then one
+          column per lecture holding the rank its instructor gave the applicant,
+          blank when unranked. Each lecture column is headed by the bare course
+          number (16), with the section added only when the recruitment has more
+          than one section of that course (16 (section 0100)), as in the
+          rankings CSV. The Allocation, Assigned and To Assign counts are not in
+          the file, and columns hidden on the page are still in it. It differs
+          from <Link to="#rankings-csv">Download Rankings CSV</Link> on the
           recruitment card, which keeps every section ever offered and the three
           planning rows.
         </p>
@@ -285,10 +287,16 @@ export default function HelpAdminsPage(): React.JSX.Element {
           (email)&rdquo;) or <em>One Row per TA/ULA</em> (name, email, course,
           instructor, instructor email and, for ULAs, their previous ULA quarter
           count). Both are in course order, the people of a course by last name,
-          and so are their CSV downloads. ULA recruitments also offer{" "}
-          <em>One Row per first time ULA</em>, in name order. The page has
-          buttons to copy the instructor or student emails in the current view,
-          as well as <em>Download CSV (row per course)</em>,{" "}
+          and so are their CSV downloads, which write the course in a
+          fixed-width form so that sorting the column in a spreadsheet keeps
+          that order (see{" "}
+          <Link to="/help/csv#course-format">
+            how the downloads write a course
+          </Link>
+          ). ULA recruitments also offer <em>One Row per first time ULA</em>, in
+          name order. The page has buttons to copy the instructor or student
+          emails in the current view, as well as{" "}
+          <em>Download CSV (row per course)</em>,{" "}
           <em>Download CSV (row per student)</em> and, for ULA recruitments,{" "}
           <em>Download CSV (first time ULAs)</em>. Only real, uncancelled
           applicants with an assignment appear; an instructor whose catalog name
@@ -1138,17 +1146,17 @@ export default function HelpAdminsPage(): React.JSX.Element {
             admins and hiring staff may both make them. Sorting a stamped column
             puts the unticked (or blank) rows together and orders the rest by
             their time; New Hire form sorts by its value, then its time. The CSV
-            is laid out for that staff: it always has those five, the{" "}
-            <em>Funding</em> column after Course assignment with the chosen
-            abbreviation, the comments headed <em>Student Comments</em>, and the
-            hiring-tracking columns at the end with their values: a checkbox as
-            Yes or blank, and each stamped field followed by its Date/Time
-            column. The Comments column can be dragged, by the handle at the
-            right edge of its heading, between 200px and 80% of the
-            window&apos;s width. Admins and{" "}
-            <a href="#hiring-staff">hiring staff</a> only: the page holds the
-            applicants&apos; comments. Soft offers are optional and not a step
-            of the diagram.
+            is laid out for that staff: it always has those five, Course
+            assignment in the fixed-width form that sorts in course order, the{" "}
+            <em>Funding</em> column after it with the chosen abbreviation, the
+            comments headed <em>Student Comments</em>, and the hiring-tracking
+            columns at the end with their values: a checkbox as Yes or blank,
+            and each stamped field followed by its Date/Time column. The
+            Comments column can be dragged, by the handle at the right edge of
+            its heading, between 200px and 80% of the window&apos;s width.
+            Admins and <a href="#hiring-staff">hiring staff</a> only: the page
+            holds the applicants&apos; comments. Soft offers are optional and
+            not a step of the diagram.
           </li>
           <li id="change-history" data-testid="HelpAdminsPage-change-history">
             <strong>Change History.</strong> Every change to the recruitment

@@ -91,6 +91,24 @@ public class AssignmentsService {
    * same course and section.
    */
   public static Map<Long, String> headings(List<RecruitmentCourse> courses) {
+    return labels(courses, course -> courseNumber(course.getCourseId()));
+  }
+
+  /**
+   * What the Tentative Assignment column of the rankings CSV and of the Assignments page's CSV
+   * holds for each section (issue #584), keyed by recruitment course id: as {@link #headings}, but
+   * starting with the whole course id in the downloads' fixed-width form ({@link
+   * ApplicationCsvService#courseId}) in place of the bare number, so that sorting the column puts
+   * the courses in order. The section, and the enrollment code, follow under the same rule as in a
+   * heading.
+   */
+  public static Map<Long, String> assignmentCells(List<RecruitmentCourse> courses) {
+    return labels(courses, course -> ApplicationCsvService.courseId(course.getCourseId()));
+  }
+
+  /** {@link #headings}, with each section's course named by {@code name}. */
+  private static Map<Long, String> labels(
+      List<RecruitmentCourse> courses, Function<RecruitmentCourse, String> name) {
     Map<String, Integer> byNumber = new HashMap<>();
     Map<String, Integer> byNumberAndSection = new HashMap<>();
     for (RecruitmentCourse course : courses) {
@@ -100,7 +118,7 @@ public class AssignmentsService {
     Map<Long, String> headings = new HashMap<>();
     for (RecruitmentCourse course : courses) {
       String number = courseNumber(course.getCourseId());
-      String heading = number;
+      String heading = name.apply(course);
       if (byNumber.get(number) > 1) {
         String enroll =
             byNumberAndSection.get(numberAndSection(course)) > 1
@@ -108,7 +126,7 @@ public class AssignmentsService {
                 : "";
         heading =
             "%s (section %s%s)"
-                .formatted(number, ApplicationCsvService.text(course.getSection()), enroll);
+                .formatted(heading, ApplicationCsvService.text(course.getSection()), enroll);
       }
       headings.put(course.getId(), heading);
     }

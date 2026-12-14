@@ -132,7 +132,8 @@ table has arrived, and for an instructor refused before publishing), and the lin
 heading that named the type is removed. Both main layouts open in course order (course id,
 section, enrollment code): one row per course always was, and one row per TA/ULA, formerly by
 last name, now is too, the people of a course by last name; the CSV of each layout is the same
-table, so it has the same order. The first-time ULA layout stays in name order. The column that
+table, so it has the same order (since issue #584 it writes the course in the fixed-width form
+that sorts in course order, where the page reads "CMPSC 8": see AssignmentDesign.md). The first-time ULA layout stays in name order. The column that
 names the course ("Course", or "Course assignment") is a set 180px wide (class
 `assignments-course-column` in `index.css`), room for the longest course number on one line, in
 place of a share of the page's width that depended on the other columns; its horizontal padding

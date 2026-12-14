@@ -126,7 +126,8 @@ class RankingsCsvPersistenceTests {
               List.of("Left to assign", "", "", "", "", "", "", "", "1", "0"),
               List.of("", "", "first@ucsb.edu", "", "", "", "", "", "3", ""),
               List.of("", "", "unranked@ucsb.edu", "", "", "", "", "", "", ""),
-              List.of("", "", "last@ucsb.edu", "", "", "", "", "16 (section 0100)", "3", "8")),
+              List.of(
+                  "", "", "last@ucsb.edu", "", "", "", "", "CMPSC    16 (section 0100)", "3", "8")),
           reader.readAll().stream().map(Arrays::asList).toList());
     }
     assertEquals(csv, service.write(selected));

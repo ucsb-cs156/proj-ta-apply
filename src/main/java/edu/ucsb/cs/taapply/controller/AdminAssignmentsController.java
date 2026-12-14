@@ -74,7 +74,9 @@ public class AdminAssignmentsController extends ApiController {
       summary = "The Assignments page's table as CSV",
       description =
           "The same applicants and columns as the page (issue #475): the identity columns headed"
-              + " as the page heads them, the Tentative Assignment, then one column per lecture"
+              + " as the page heads them, the Tentative Assignment (the lecture's course id in the"
+              + " fixed-width form that sorts in course order, issue #584), then one column per"
+              + " lecture"
               + " headed by the bare course number (with the section only when the page has more"
               + " than one section of that course) holding the rank its instructor gave, blank"
               + " when unranked. No allocation, assigned or To Assign counts. 404 for a"

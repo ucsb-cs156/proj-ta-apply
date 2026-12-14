@@ -264,6 +264,59 @@ class AssignmentsServiceTests {
             List.of(course(1, null, "0100", "1", 0), course(2, "CMPSC", "0200", "2", 0))));
   }
 
+  // ---- what the CSVs' Tentative Assignment column holds (issue #584) ----
+
+  @Test
+  void an_assignment_cell_is_the_whole_course_id_in_the_fixed_width_form() {
+    // Ids as the course tables pad them and as a person would type them read alike.
+    Map<Long, String> cells =
+        AssignmentsService.assignmentCells(
+            List.of(
+                course(1, "CMPSC    16", "0100", "100", 0),
+                course(2, "CMPSC 5A", "0100", "200", 0),
+                course(3, "  CMPSC   130A ", null, null, 0),
+                course(4, "CMPSC 8", "0100", "300", 0)));
+    assertEquals(
+        Map.of(1L, "CMPSC    16", 2L, "CMPSC     5A", 3L, "CMPSC   130A", 4L, "CMPSC     8"),
+        cells);
+    // Sorted as text, the cells are in course order, which the bare numbers are not.
+    assertEquals(
+        List.of("CMPSC     5A", "CMPSC     8", "CMPSC    16", "CMPSC   130A"),
+        cells.values().stream().sorted().toList());
+  }
+
+  @Test
+  void an_assignment_cell_names_the_section_under_the_headings_rule() {
+    Map<Long, String> cells =
+        AssignmentsService.assignmentCells(
+            List.of(
+                course(1, "CMPSC    16", "0100", "100", 0),
+                course(2, "CMPSC    16", "0100", "101", 0),
+                course(3, "CMPSC    16", "0200", "200", 0),
+                course(4, "CMPSC    24", "0100", "300", 0)));
+    assertEquals(
+        Map.of(
+            1L, "CMPSC    16 (section 0100, enroll 100)",
+            2L, "CMPSC    16 (section 0100, enroll 101)",
+            3L, "CMPSC    16 (section 0200)",
+            4L, "CMPSC    24"),
+        cells);
+  }
+
+  @Test
+  void an_assignment_cell_of_an_odd_or_missing_course_id_is_the_id_as_it_is() {
+    assertEquals(Map.of(), AssignmentsService.assignmentCells(List.of()));
+    assertEquals(
+        Map.of(1L, "", 2L, "CMPSC \"8\",\n星"),
+        AssignmentsService.assignmentCells(
+            List.of(course(1, null, null, null, 0), course(2, "CMPSC \"8\",\n星", "0100", "2", 0))));
+    // Neither has a number, so they count as two sections of one course, as their headings do.
+    assertEquals(
+        Map.of(1L, " (section 0100)", 2L, "CMPSC (section 0200)"),
+        AssignmentsService.assignmentCells(
+            List.of(course(1, null, "0100", "1", 0), course(2, "CMPSC", "0200", "2", 0))));
+  }
+
   // ---- real applications and counts ----
 
   @Test
