@@ -208,3 +208,12 @@ changed. A story that needs another moment calls `MockDate.set` in its own `befo
 after the project's. The `MultipleTabsModal` stories call `MockDate.reset()` instead: that modal
 ignores Enter for a moment after it appears, timed with `Date.now()`, and on a frozen clock the
 moment would never end. It shows no date.
+
+The student dashboard and logged-in home page stories run at another moment (issue #599): noon
+Pacific on Monday, February 9, 2026, `THREE_RECRUITMENTS_NOW` in `recruitmentsFixtures.js`. Their
+fixture, `threeRecruitments`, describes that moment: S26 TA not yet open, W26 ULA open with faculty
+ranking until February 15, and W26 TA closed on February 1 and still current. In December 2026 the
+S26 TA countdown read "any day now" and W26 TA had moved to Past Recruitments. Both story files set
+the moment in their own `beforeEach`. `ApplicationPage: ClosedAndViewOnly` uses the same closed
+recruitment but stays at December 2026, because it is view-only only once the six months for
+post-application comments are over.

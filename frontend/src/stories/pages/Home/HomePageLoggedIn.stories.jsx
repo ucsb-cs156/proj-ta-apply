@@ -1,15 +1,19 @@
 import React from "react";
 import { HttpResponse, http } from "msw";
+import MockDate from "mockdate";
 import HomePageLoggedIn from "main/pages/Home/HomePageLoggedIn";
 import applicationsFixtures from "fixtures/applicationsFixtures";
 import draftApplicationsFixtures from "fixtures/draftApplicationsFixtures";
-import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
+import recruitmentsFixtures, {
+  THREE_RECRUITMENTS_NOW,
+} from "fixtures/recruitmentsFixtures";
 import instructorRecruitmentsFixtures from "fixtures/instructorRecruitmentsFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
 import { systemInfoFixtures } from "fixtures/systemInfoFixtures";
 import { recruitmentStepsHandler } from "../../recruitmentStepsHandlers";
 
-// S26 TA not yet opened; W26 ULA open; W26 TA closed on 2026-02-01.
+// S26 TA not yet opened; W26 ULA open; W26 TA closed on 2026-02-01. So it is on February 9, 2026,
+// the moment these stories run at (issue #599).
 const three = recruitmentsFixtures.threeRecruitments;
 
 const handlers = (user, backend = {}) => [
@@ -67,6 +71,9 @@ const handlers = (user, backend = {}) => [
 export default {
   title: "pages/Home/HomePageLoggedIn",
   component: HomePageLoggedIn,
+  beforeEach() {
+    MockDate.set(THREE_RECRUITMENTS_NOW);
+  },
 };
 
 const Template = () => <HomePageLoggedIn />;
