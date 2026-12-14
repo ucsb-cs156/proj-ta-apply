@@ -184,3 +184,27 @@ all of them, and leaves room.
   daylight saving boundaries, midnight, New Year and the "today" defaults; and, once the server
   names another zone, every reading in that zone. `systemInfo.test.jsx`: the hook hands the zone on.
 - `noScatteredTime.test.ts`: nothing but `pacificTime.ts` formats a time or reads the clock.
+
+## Storybook runs at one fixed moment (issue #596)
+
+A story whose component reads "now" through `pacificTime.ts` showed something different each day,
+and Chromatic reported a visual change that no code had made: the Release Soft Offers modal proposes
+a deadline five days from today, so its stories moved by a day every day. Rendering every story at
+three different clock times found 26 such stories:
+
+- the soft offer deadline in `ReleaseSoftOffersModal`;
+- the preview quarter (the one after today's) in the notice editors and the TA and ULA App Settings
+  pages;
+- the list of terms, which ends at today's quarter, in the prior coursework modals;
+- the student dashboard and the student, admin and instructor home pages, where an upcoming
+  recruitment counts down to its opening, and a recruitment that closed moves to Past Recruitments;
+- a closed application, which takes post-application comments for six months after closing.
+
+So every story now runs at noon Pacific on Monday, December 14, 2026.
+`frontend/.storybook/preview.jsx` sets that moment with
+[mockdate](https://www.npmjs.com/package/mockdate) in a project-wide `beforeEach`, as the Storybook
+documentation shows for mocking the date, and resets it when the story is torn down. No component
+changed. A story that needs another moment calls `MockDate.set` in its own `beforeEach`, which runs
+after the project's. The `MultipleTabsModal` stories call `MockDate.reset()` instead: that modal
+ignores Enter for a moment after it appears, timed with `Date.now()`, and on a frozen clock the
+moment would never end. It shows no date.
