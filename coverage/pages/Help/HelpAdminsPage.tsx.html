@@ -1717,7 +1717,15 @@
 <a name='L1652'></a><a href='#L1652'>1652</a>
 <a name='L1653'></a><a href='#L1653'>1653</a>
 <a name='L1654'></a><a href='#L1654'>1654</a>
-<a name='L1655'></a><a href='#L1655'>1655</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1655'></a><a href='#L1655'>1655</a>
+<a name='L1656'></a><a href='#L1656'>1656</a>
+<a name='L1657'></a><a href='#L1657'>1657</a>
+<a name='L1658'></a><a href='#L1658'>1658</a>
+<a name='L1659'></a><a href='#L1659'>1659</a>
+<a name='L1660'></a><a href='#L1660'>1660</a>
+<a name='L1661'></a><a href='#L1661'>1661</a>
+<a name='L1662'></a><a href='#L1662'>1662</a>
+<a name='L1663'></a><a href='#L1663'>1663</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1743,6 +1751,14 @@
 <span class="cline-any cline-yes">31x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -3451,8 +3467,9 @@ export default function HelpAdminsPage(): React.JSX.Element {
         &lt;p data-testid="HelpAdminsPage-rankings-csv-planning"&gt;
           The file also carries the planning from the Assignments page: a{" "}
           &lt;code&gt;tentativeAssignment&lt;/code&gt; column after the identity columns
-          (the lecture each applicant is pencilled into, blank if none), and
-          three rows directly under the header, labelled{" "}
+          (the lecture each applicant is pencilled into, written as subject and
+          number in the fixed-width form that sorts in course order; blank if
+          none), and three rows directly under the header, labelled{" "}
           &lt;strong&gt;Allocation&lt;/strong&gt;, &lt;strong&gt;Assigned&lt;/strong&gt; and{" "}
           &lt;strong&gt;Left to assign&lt;/strong&gt; in the first column, with the numbers
           under each lecture&amp;apos;s column.
@@ -3550,15 +3567,16 @@ export default function HelpAdminsPage(): React.JSX.Element {
           &lt;strong&gt;Download CSV&lt;/strong&gt;, beside the Columns menu, saves the
           table as a spreadsheet-ready file: the same applicants in the same
           order, with the applicant columns headed as the table heads them, the{" "}
-          &lt;strong&gt;Tentative Assignment&lt;/strong&gt; (the lecture&amp;apos;s column
-          heading, blank if none), then one column per lecture holding the rank
-          its instructor gave the applicant, blank when unranked. Each lecture
-          column is headed by the bare course number (16), with the section
-          added only when the recruitment has more than one section of that
-          course (16 (section 0100)), as in the rankings CSV. The Allocation,
-          Assigned and To Assign counts are not in the file, and columns hidden
-          on the page are still in it. It differs from{" "}
-          &lt;Link to="#rankings-csv"&gt;Download Rankings CSV&lt;/Link&gt; on the
+          &lt;strong&gt;Tentative Assignment&lt;/strong&gt; (the lecture&amp;apos;s subject and
+          number, in the fixed-width form that sorts in course order, with the
+          section where its column heading has one; blank if none), then one
+          column per lecture holding the rank its instructor gave the applicant,
+          blank when unranked. Each lecture column is headed by the bare course
+          number (16), with the section added only when the recruitment has more
+          than one section of that course (16 (section 0100)), as in the
+          rankings CSV. The Allocation, Assigned and To Assign counts are not in
+          the file, and columns hidden on the page are still in it. It differs
+          from &lt;Link to="#rankings-csv"&gt;Download Rankings CSV&lt;/Link&gt; on the
           recruitment card, which keeps every section ever offered and the three
           planning rows.
         &lt;/p&gt;
@@ -3658,10 +3676,16 @@ export default function HelpAdminsPage(): React.JSX.Element {
           (email)&amp;rdquo;) or &lt;em&gt;One Row per TA/ULA&lt;/em&gt; (name, email, course,
           instructor, instructor email and, for ULAs, their previous ULA quarter
           count). Both are in course order, the people of a course by last name,
-          and so are their CSV downloads. ULA recruitments also offer{" "}
-          &lt;em&gt;One Row per first time ULA&lt;/em&gt;, in name order. The page has
-          buttons to copy the instructor or student emails in the current view,
-          as well as &lt;em&gt;Download CSV (row per course)&lt;/em&gt;,{" "}
+          and so are their CSV downloads, which write the course in a
+          fixed-width form so that sorting the column in a spreadsheet keeps
+          that order (see{" "}
+          &lt;Link to="/help/csv#course-format"&gt;
+            how the downloads write a course
+          &lt;/Link&gt;
+          ). ULA recruitments also offer &lt;em&gt;One Row per first time ULA&lt;/em&gt;, in
+          name order. The page has buttons to copy the instructor or student
+          emails in the current view, as well as{" "}
+          &lt;em&gt;Download CSV (row per course)&lt;/em&gt;,{" "}
           &lt;em&gt;Download CSV (row per student)&lt;/em&gt; and, for ULA recruitments,{" "}
           &lt;em&gt;Download CSV (first time ULAs)&lt;/em&gt;. Only real, uncancelled
           applicants with an assignment appear; an instructor whose catalog name
@@ -4511,17 +4535,17 @@ export default function HelpAdminsPage(): React.JSX.Element {
             admins and hiring staff may both make them. Sorting a stamped column
             puts the unticked (or blank) rows together and orders the rest by
             their time; New Hire form sorts by its value, then its time. The CSV
-            is laid out for that staff: it always has those five, the{" "}
-            &lt;em&gt;Funding&lt;/em&gt; column after Course assignment with the chosen
-            abbreviation, the comments headed &lt;em&gt;Student Comments&lt;/em&gt;, and the
-            hiring-tracking columns at the end with their values: a checkbox as
-            Yes or blank, and each stamped field followed by its Date/Time
-            column. The Comments column can be dragged, by the handle at the
-            right edge of its heading, between 200px and 80% of the
-            window&amp;apos;s width. Admins and{" "}
-            &lt;a href="#hiring-staff"&gt;hiring staff&lt;/a&gt; only: the page holds the
-            applicants&amp;apos; comments. Soft offers are optional and not a step
-            of the diagram.
+            is laid out for that staff: it always has those five, Course
+            assignment in the fixed-width form that sorts in course order, the{" "}
+            &lt;em&gt;Funding&lt;/em&gt; column after it with the chosen abbreviation, the
+            comments headed &lt;em&gt;Student Comments&lt;/em&gt;, and the hiring-tracking
+            columns at the end with their values: a checkbox as Yes or blank,
+            and each stamped field followed by its Date/Time column. The
+            Comments column can be dragged, by the handle at the right edge of
+            its heading, between 200px and 80% of the window&amp;apos;s width.
+            Admins and &lt;a href="#hiring-staff"&gt;hiring staff&lt;/a&gt; only: the page
+            holds the applicants&amp;apos; comments. Soft offers are optional and
+            not a step of the diagram.
           &lt;/li&gt;
           &lt;li id="change-history" data-testid="HelpAdminsPage-change-history"&gt;
             &lt;strong&gt;Change History.&lt;/strong&gt; Every change to the recruitment
@@ -5032,7 +5056,7 @@ export default function HelpAdminsPage(): React.JSX.Element {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-13T19:55:39.253Z
+                at 2026-12-14T16:42:13.234Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
