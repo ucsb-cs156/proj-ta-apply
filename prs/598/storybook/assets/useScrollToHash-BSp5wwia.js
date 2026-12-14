@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./react-DlPsW1c0.js";import{c as n,s as r}from"./iframe-BSleT-Ae.js";function i(){let e=n();(0,a.useEffect)(()=>{if(!e.hash)return;let t=document.getElementById(e.hash.slice(1));t&&t.scrollIntoView()},[e.hash])}var a;function o(){return(o=e((()=>{a=t(),r()})))()}export{i as n,o as t};
