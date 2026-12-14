@@ -481,101 +481,105 @@ import org.springframework.stereotype.Service;
   /**
    * The main results table as CSV for the financial office staff (issue #500): the CSV header row,
    * then a row per assigned ULA with the stored Funding and the staff's hiring progress (issue
-   * #509), blank where nothing has been saved.
+   * #509), blank where nothing has been saved. Course assignment is in the fixed-width form of
+   * {@link ApplicationCsvService#courseId} (issue #584).
    */
   public String resultsCsv(Recruitment recruitment) {
-<span class="fc" id="L487">    Results results = results(recruitment);</span>
-<span class="fc" id="L488">    StringWriter out = new StringWriter();</span>
-<span class="fc" id="L489">    CSVWriter writer = new CSVWriter(out);</span>
-<span class="fc" id="L490">    writer.writeNext(CSV_HEADERS.toArray(String[]::new));</span>
-<span class="fc bfc" id="L491" title="All 2 branches covered.">    for (int i = 0; i &lt; results.rows().size(); i++) {</span>
-<span class="fc" id="L492">      List&lt;String&gt; row = results.rows().get(i);</span>
-<span class="fc" id="L493">      HiringRecordDto hiring = results.hiring().get(results.applicationIds().get(i));</span>
-<span class="fc" id="L494">      writer.writeNext(</span>
-<span class="fc" id="L495">          csvRow(row, row.get(row.size() - 1), funding(hiring), staffCells(hiring))</span>
-<span class="fc" id="L496">              .toArray(String[]::new));</span>
+<span class="fc" id="L488">    Results results = results(recruitment);</span>
+<span class="fc" id="L489">    StringWriter out = new StringWriter();</span>
+<span class="fc" id="L490">    CSVWriter writer = new CSVWriter(out);</span>
+<span class="fc" id="L491">    writer.writeNext(CSV_HEADERS.toArray(String[]::new));</span>
+<span class="fc bfc" id="L492" title="All 2 branches covered.">    for (int i = 0; i &lt; results.rows().size(); i++) {</span>
+<span class="fc" id="L493">      List&lt;String&gt; row = new ArrayList&lt;&gt;(results.rows().get(i));</span>
+      // Issue #584: the course in the downloads' fixed-width form, so the column sorts in course
+      // order; the page's row reads &quot;CMPSC 8&quot;.
+<span class="fc" id="L496">      row.set(COURSE_COLUMN, ApplicationCsvService.courseId(row.get(COURSE_COLUMN)));</span>
+<span class="fc" id="L497">      HiringRecordDto hiring = results.hiring().get(results.applicationIds().get(i));</span>
+<span class="fc" id="L498">      writer.writeNext(</span>
+<span class="fc" id="L499">          csvRow(row, row.get(row.size() - 1), funding(hiring), staffCells(hiring))</span>
+<span class="fc" id="L500">              .toArray(String[]::new));</span>
     }
-<span class="fc" id="L498">    return out.toString();</span>
+<span class="fc" id="L502">    return out.toString();</span>
   }
 
   private static String status(SoftOfferResponse answer) {
-<span class="fc bfc" id="L502" title="All 2 branches covered.">    return answer.getDecision() == SoftOfferDecision.PROCEED ? PROCEED : DECLINED;</span>
+<span class="fc bfc" id="L506" title="All 2 branches covered.">    return answer.getDecision() == SoftOfferDecision.PROCEED ? PROCEED : DECLINED;</span>
   }
 
   /** &quot;2026-11-21T08:05&quot;, with &quot; (late)&quot; when after the deadline. */
   private static String stamp(SoftOfferResponse answer, LocalDateTime deadline) {
-<span class="fc" id="L507">    String text = ApplicationCsvService.text(answer.getRespondedAt());</span>
-<span class="fc bfc" id="L508" title="All 2 branches covered.">    boolean late =</span>
+<span class="fc" id="L511">    String text = ApplicationCsvService.text(answer.getRespondedAt());</span>
+<span class="fc bfc" id="L512" title="All 2 branches covered.">    boolean late =</span>
         deadline != null
-<span class="fc bfc" id="L510" title="All 2 branches covered.">            &amp;&amp; answer.getRespondedAt() != null</span>
-<span class="fc bfc" id="L511" title="All 2 branches covered.">            &amp;&amp; answer.getRespondedAt().isAfter(deadline);</span>
-<span class="fc bfc" id="L512" title="All 2 branches covered.">    return late ? text + LATE : text;</span>
+<span class="fc bfc" id="L514" title="All 2 branches covered.">            &amp;&amp; answer.getRespondedAt() != null</span>
+<span class="fc bfc" id="L515" title="All 2 branches covered.">            &amp;&amp; answer.getRespondedAt().isAfter(deadline);</span>
+<span class="fc bfc" id="L516" title="All 2 branches covered.">    return late ? text + LATE : text;</span>
   }
 
   /** The lecture an answer was for, by number, or &quot;lecture N&quot; when it is no longer on file. */
   private static String lectureName(
       SoftOfferResponse answer, Map&lt;Long, RecruitmentCourse&gt; courses) {
-<span class="fc" id="L518">    RecruitmentCourse course = courses.get(answer.getRecruitmentCourseId());</span>
-<span class="fc bfc" id="L519" title="All 2 branches covered.">    return course == null</span>
-<span class="fc" id="L520">        ? &quot;lecture &quot; + answer.getRecruitmentCourseId()</span>
-<span class="fc" id="L521">        : PublishedAssignmentsService.courseNumber(course);</span>
+<span class="fc" id="L522">    RecruitmentCourse course = courses.get(answer.getRecruitmentCourseId());</span>
+<span class="fc bfc" id="L523" title="All 2 branches covered.">    return course == null</span>
+<span class="fc" id="L524">        ? &quot;lecture &quot; + answer.getRecruitmentCourseId()</span>
+<span class="fc" id="L525">        : PublishedAssignmentsService.courseNumber(course);</span>
   }
 
   private static String instructorEmail(RecruitmentCourse course, Map&lt;String, String&gt; emails) {
-<span class="fc bfc" id="L525" title="All 2 branches covered.">    String email = course.getInstructor() == null ? null : emails.get(course.getInstructor());</span>
-<span class="fc bfc" id="L526" title="All 2 branches covered.">    return email == null ? PublishedAssignmentsService.NOT_MAPPED : email;</span>
+<span class="fc bfc" id="L529" title="All 2 branches covered.">    String email = course.getInstructor() == null ? null : emails.get(course.getInstructor());</span>
+<span class="fc bfc" id="L530" title="All 2 branches covered.">    return email == null ? PublishedAssignmentsService.NOT_MAPPED : email;</span>
   }
 
   private SoftOfferDto.Notice currentNotice() {
-<span class="fc" id="L530">    return softOfferNoticeVersionRepository</span>
-<span class="fc" id="L531">        .findFirstByOrderByIdDesc()</span>
-<span class="fc" id="L532">        .map(this::notice)</span>
-<span class="fc" id="L533">        .orElse(null);</span>
+<span class="fc" id="L534">    return softOfferNoticeVersionRepository</span>
+<span class="fc" id="L535">        .findFirstByOrderByIdDesc()</span>
+<span class="fc" id="L536">        .map(this::notice)</span>
+<span class="fc" id="L537">        .orElse(null);</span>
   }
 
   private SoftOfferDto.Notice notice(SoftOfferNoticeVersion version) {
-<span class="fc" id="L537">    return new SoftOfferDto.Notice(version.getId(), version.getContent());</span>
+<span class="fc" id="L541">    return new SoftOfferDto.Notice(version.getId(), version.getContent());</span>
   }
 
   private SoftOfferDto describe(
       Offer offer, Map&lt;String, String&gt; emails, SoftOfferDto.Notice notice) {
-<span class="fc" id="L542">    Recruitment recruitment = offer.recruitment();</span>
-<span class="fc" id="L543">    RecruitmentCourse course = offer.course();</span>
-<span class="fc" id="L544">    Application application = offer.application();</span>
+<span class="fc" id="L546">    Recruitment recruitment = offer.recruitment();</span>
+<span class="fc" id="L547">    RecruitmentCourse course = offer.course();</span>
+<span class="fc" id="L548">    Application application = offer.application();</span>
     // The stored meeting time reads &quot;09:30 - 10:45&quot;.
-<span class="fc bfc" id="L546" title="All 2 branches covered.">    String time = course.getTime() == null ? &quot;&quot; : course.getTime();</span>
+<span class="fc bfc" id="L550" title="All 2 branches covered.">    String time = course.getTime() == null ? &quot;&quot; : course.getTime();</span>
     // split always yields at least one part, so the start is parts[0] and the end, if any,
     // parts[1].
-<span class="fc" id="L549">    String[] parts = time.split(&quot; - &quot;, 2);</span>
-<span class="fc bfc" id="L550" title="All 2 branches covered.">    String begin = parts[0].isBlank() ? null : parts[0].strip();</span>
-<span class="fc bfc" id="L551" title="All 4 branches covered.">    String end = parts.length == 2 &amp;&amp; !parts[1].isBlank() ? parts[1].strip() : null;</span>
-<span class="fc" id="L552">    SoftOfferDto.Course courseDto =</span>
+<span class="fc" id="L553">    String[] parts = time.split(&quot; - &quot;, 2);</span>
+<span class="fc bfc" id="L554" title="All 2 branches covered.">    String begin = parts[0].isBlank() ? null : parts[0].strip();</span>
+<span class="fc bfc" id="L555" title="All 4 branches covered.">    String end = parts.length == 2 &amp;&amp; !parts[1].isBlank() ? parts[1].strip() : null;</span>
+<span class="fc" id="L556">    SoftOfferDto.Course courseDto =</span>
         new SoftOfferDto.Course(
-<span class="fc" id="L554">            course.getId(),</span>
-<span class="fc" id="L555">            PublishedAssignmentsService.courseNumber(course),</span>
-<span class="fc" id="L556">            course.getSection(),</span>
-<span class="fc" id="L557">            course.getTitle(),</span>
-<span class="fc" id="L558">            course.getInstructor(),</span>
-<span class="fc bfc" id="L559" title="All 2 branches covered.">            course.getInstructor() == null ? null : emails.get(course.getInstructor()),</span>
-<span class="fc" id="L560">            course.getDays(),</span>
+<span class="fc" id="L558">            course.getId(),</span>
+<span class="fc" id="L559">            PublishedAssignmentsService.courseNumber(course),</span>
+<span class="fc" id="L560">            course.getSection(),</span>
+<span class="fc" id="L561">            course.getTitle(),</span>
+<span class="fc" id="L562">            course.getInstructor(),</span>
+<span class="fc bfc" id="L563" title="All 2 branches covered.">            course.getInstructor() == null ? null : emails.get(course.getInstructor()),</span>
+<span class="fc" id="L564">            course.getDays(),</span>
             begin,
             end);
-<span class="fc" id="L563">    SoftOfferDto.Response response =</span>
+<span class="fc" id="L567">    SoftOfferDto.Response response =</span>
         softOfferResponseRepository
-<span class="fc" id="L565">            .findByApplicationIdAndRecruitmentCourseId(application.getId(), course.getId())</span>
-<span class="fc" id="L566">            .map(</span>
+<span class="fc" id="L569">            .findByApplicationIdAndRecruitmentCourseId(application.getId(), course.getId())</span>
+<span class="fc" id="L570">            .map(</span>
                 r -&gt;
-<span class="fc" id="L568">                    new SoftOfferDto.Response(r.getDecision(), r.getComments(), r.getRespondedAt()))</span>
-<span class="fc" id="L569">            .orElse(null);</span>
-<span class="fc" id="L570">    return new SoftOfferDto(</span>
-<span class="fc" id="L571">        recruitment.getId(),</span>
-<span class="fc" id="L572">        recruitment.getQuarter(),</span>
-<span class="fc" id="L573">        application.getId(),</span>
-<span class="fc" id="L574">        recruitment.getSoftOffersReleasedAt(),</span>
-<span class="fc" id="L575">        recruitment.getSoftOfferDeadline(),</span>
+<span class="fc" id="L572">                    new SoftOfferDto.Response(r.getDecision(), r.getComments(), r.getRespondedAt()))</span>
+<span class="fc" id="L573">            .orElse(null);</span>
+<span class="fc" id="L574">    return new SoftOfferDto(</span>
+<span class="fc" id="L575">        recruitment.getId(),</span>
+<span class="fc" id="L576">        recruitment.getQuarter(),</span>
+<span class="fc" id="L577">        application.getId(),</span>
+<span class="fc" id="L578">        recruitment.getSoftOffersReleasedAt(),</span>
+<span class="fc" id="L579">        recruitment.getSoftOfferDeadline(),</span>
         notice,
         courseDto,
-<span class="fc" id="L578">        sectionsOf(recruitment.getQuarter(), course),</span>
+<span class="fc" id="L582">        sectionsOf(recruitment.getQuarter(), course),</span>
         response);
   }
 
@@ -588,44 +592,44 @@ import org.springframework.stereotype.Service;
   List&lt;SoftOfferDto.Meeting&gt; sectionsOf(String quarter, RecruitmentCourse course) {
     UcsbCourseOffering offering;
     try {
-<span class="fc" id="L591">      offering = ucsbCurriculumService.getOffering(quarter, course.getEnrollCode());</span>
-<span class="fc" id="L592">    } catch (Exception e) {</span>
-<span class="fc" id="L593">      log.warn(</span>
-<span class="fc" id="L594">          &quot;Soft offer: no sections for {} ({}): {}&quot;, course.getCourseId(), quarter, e.toString());</span>
-<span class="fc" id="L595">      return null;</span>
-<span class="fc" id="L596">    }</span>
-<span class="fc" id="L597">    String lecture = course.getSection();</span>
+<span class="fc" id="L595">      offering = ucsbCurriculumService.getOffering(quarter, course.getEnrollCode());</span>
+<span class="fc" id="L596">    } catch (Exception e) {</span>
+<span class="fc" id="L597">      log.warn(</span>
+<span class="fc" id="L598">          &quot;Soft offer: no sections for {} ({}): {}&quot;, course.getCourseId(), quarter, e.toString());</span>
+<span class="fc" id="L599">      return null;</span>
+<span class="fc" id="L600">    }</span>
+<span class="fc" id="L601">    String lecture = course.getSection();</span>
     // A lecture number shorter than two digits cannot say which sections are its own.
-<span class="fc bfc" id="L599" title="All 4 branches covered.">    String prefix = lecture != null &amp;&amp; lecture.length() &gt;= 2 ? lecture.substring(0, 2) : null;</span>
+<span class="fc bfc" id="L603" title="All 4 branches covered.">    String prefix = lecture != null &amp;&amp; lecture.length() &gt;= 2 ? lecture.substring(0, 2) : null;</span>
     List&lt;UcsbSection&gt; sections =
-<span class="fc bfc" id="L601" title="All 2 branches covered.">        offering.getClassSections() == null ? List.&lt;UcsbSection&gt;of() : offering.getClassSections();</span>
-<span class="fc" id="L602">    List&lt;SoftOfferDto.Meeting&gt; meetings = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L603">    sections.stream()</span>
-<span class="fc bfc" id="L604" title="All 2 branches covered.">        .filter(section -&gt; !section.isPrimary())</span>
-<span class="fc" id="L605">        .filter(</span>
+<span class="fc bfc" id="L605" title="All 2 branches covered.">        offering.getClassSections() == null ? List.&lt;UcsbSection&gt;of() : offering.getClassSections();</span>
+<span class="fc" id="L606">    List&lt;SoftOfferDto.Meeting&gt; meetings = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L607">    sections.stream()</span>
+<span class="fc bfc" id="L608" title="All 2 branches covered.">        .filter(section -&gt; !section.isPrimary())</span>
+<span class="fc" id="L609">        .filter(</span>
             section -&gt;
-<span class="fc bfc" id="L607" title="All 2 branches covered.">                prefix == null</span>
-<span class="fc bfc" id="L608" title="All 4 branches covered.">                    || (section.getSection() != null &amp;&amp; section.getSection().startsWith(prefix)))</span>
-<span class="fc" id="L609">        .sorted(</span>
-<span class="fc" id="L610">            Comparator.comparing(</span>
-<span class="fc" id="L611">                UcsbSection::getSection, Comparator.nullsFirst(Comparator.naturalOrder())))</span>
-<span class="fc" id="L612">        .forEach(</span>
+<span class="fc bfc" id="L611" title="All 2 branches covered.">                prefix == null</span>
+<span class="fc bfc" id="L612" title="All 4 branches covered.">                    || (section.getSection() != null &amp;&amp; section.getSection().startsWith(prefix)))</span>
+<span class="fc" id="L613">        .sorted(</span>
+<span class="fc" id="L614">            Comparator.comparing(</span>
+<span class="fc" id="L615">                UcsbSection::getSection, Comparator.nullsFirst(Comparator.naturalOrder())))</span>
+<span class="fc" id="L616">        .forEach(</span>
             section -&gt; {
-<span class="fc" id="L614">              List&lt;UcsbTimeLocation&gt; locations = section.getTimeLocations();</span>
-<span class="fc bfc" id="L615" title="All 4 branches covered.">              if (locations == null || locations.isEmpty()) {</span>
-<span class="fc" id="L616">                meetings.add(new SoftOfferDto.Meeting(section.getSection(), null, null, null));</span>
-<span class="fc" id="L617">                return;</span>
+<span class="fc" id="L618">              List&lt;UcsbTimeLocation&gt; locations = section.getTimeLocations();</span>
+<span class="fc bfc" id="L619" title="All 4 branches covered.">              if (locations == null || locations.isEmpty()) {</span>
+<span class="fc" id="L620">                meetings.add(new SoftOfferDto.Meeting(section.getSection(), null, null, null));</span>
+<span class="fc" id="L621">                return;</span>
               }
-<span class="fc bfc" id="L619" title="All 2 branches covered.">              for (UcsbTimeLocation location : locations) {</span>
-<span class="fc" id="L620">                meetings.add(</span>
+<span class="fc bfc" id="L623" title="All 2 branches covered.">              for (UcsbTimeLocation location : locations) {</span>
+<span class="fc" id="L624">                meetings.add(</span>
                     new SoftOfferDto.Meeting(
-<span class="fc" id="L622">                        section.getSection(),</span>
-<span class="fc" id="L623">                        location.getDays(),</span>
-<span class="fc" id="L624">                        location.getBeginTime(),</span>
-<span class="fc" id="L625">                        location.getEndTime()));</span>
-<span class="fc" id="L626">              }</span>
-<span class="fc" id="L627">            });</span>
-<span class="fc" id="L628">    return meetings;</span>
+<span class="fc" id="L626">                        section.getSection(),</span>
+<span class="fc" id="L627">                        location.getDays(),</span>
+<span class="fc" id="L628">                        location.getBeginTime(),</span>
+<span class="fc" id="L629">                        location.getEndTime()));</span>
+<span class="fc" id="L630">              }</span>
+<span class="fc" id="L631">            });</span>
+<span class="fc" id="L632">    return meetings;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

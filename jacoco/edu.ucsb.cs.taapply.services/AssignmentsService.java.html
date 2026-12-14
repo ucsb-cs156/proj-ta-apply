@@ -91,34 +91,52 @@ import org.springframework.stereotype.Service;
    * same course and section.
    */
   public static Map&lt;Long, String&gt; headings(List&lt;RecruitmentCourse&gt; courses) {
-<span class="fc" id="L94">    Map&lt;String, Integer&gt; byNumber = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L95">    Map&lt;String, Integer&gt; byNumberAndSection = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
-<span class="fc" id="L97">      byNumber.merge(courseNumber(course.getCourseId()), 1, Integer::sum);</span>
-<span class="fc" id="L98">      byNumberAndSection.merge(numberAndSection(course), 1, Integer::sum);</span>
-<span class="fc" id="L99">    }</span>
-<span class="fc" id="L100">    Map&lt;Long, String&gt; headings = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
-<span class="fc" id="L102">      String number = courseNumber(course.getCourseId());</span>
-<span class="fc" id="L103">      String heading = number;</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">      if (byNumber.get(number) &gt; 1) {</span>
+<span class="fc" id="L94">    return labels(courses, course -&gt; courseNumber(course.getCourseId()));</span>
+  }
+
+  /**
+   * What the Tentative Assignment column of the rankings CSV and of the Assignments page's CSV
+   * holds for each section (issue #584), keyed by recruitment course id: as {@link #headings}, but
+   * starting with the whole course id in the downloads' fixed-width form ({@link
+   * ApplicationCsvService#courseId}) in place of the bare number, so that sorting the column puts
+   * the courses in order. The section, and the enrollment code, follow under the same rule as in a
+   * heading.
+   */
+  public static Map&lt;Long, String&gt; assignmentCells(List&lt;RecruitmentCourse&gt; courses) {
+<span class="fc" id="L106">    return labels(courses, course -&gt; ApplicationCsvService.courseId(course.getCourseId()));</span>
+  }
+
+  /** {@link #headings}, with each section's course named by {@code name}. */
+  private static Map&lt;Long, String&gt; labels(
+      List&lt;RecruitmentCourse&gt; courses, Function&lt;RecruitmentCourse, String&gt; name) {
+<span class="fc" id="L112">    Map&lt;String, Integer&gt; byNumber = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L113">    Map&lt;String, Integer&gt; byNumberAndSection = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
+<span class="fc" id="L115">      byNumber.merge(courseNumber(course.getCourseId()), 1, Integer::sum);</span>
+<span class="fc" id="L116">      byNumberAndSection.merge(numberAndSection(course), 1, Integer::sum);</span>
+<span class="fc" id="L117">    }</span>
+<span class="fc" id="L118">    Map&lt;Long, String&gt; headings = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
+<span class="fc" id="L120">      String number = courseNumber(course.getCourseId());</span>
+<span class="fc" id="L121">      String heading = name.apply(course);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">      if (byNumber.get(number) &gt; 1) {</span>
         String enroll =
-<span class="fc bfc" id="L106" title="All 2 branches covered.">            byNumberAndSection.get(numberAndSection(course)) &gt; 1</span>
-<span class="fc" id="L107">                ? &quot;, enroll &quot; + ApplicationCsvService.text(course.getEnrollCode())</span>
-<span class="fc" id="L108">                : &quot;&quot;;</span>
-<span class="fc" id="L109">        heading =</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            byNumberAndSection.get(numberAndSection(course)) &gt; 1</span>
+<span class="fc" id="L125">                ? &quot;, enroll &quot; + ApplicationCsvService.text(course.getEnrollCode())</span>
+<span class="fc" id="L126">                : &quot;&quot;;</span>
+<span class="fc" id="L127">        heading =</span>
             &quot;%s (section %s%s)&quot;
-<span class="fc" id="L111">                .formatted(number, ApplicationCsvService.text(course.getSection()), enroll);</span>
+<span class="fc" id="L129">                .formatted(heading, ApplicationCsvService.text(course.getSection()), enroll);</span>
       }
-<span class="fc" id="L113">      headings.put(course.getId(), heading);</span>
-<span class="fc" id="L114">    }</span>
-<span class="fc" id="L115">    return headings;</span>
+<span class="fc" id="L131">      headings.put(course.getId(), heading);</span>
+<span class="fc" id="L132">    }</span>
+<span class="fc" id="L133">    return headings;</span>
   }
 
   private static String numberAndSection(RecruitmentCourse course) {
-<span class="fc" id="L119">    return courseNumber(course.getCourseId())</span>
+<span class="fc" id="L137">    return courseNumber(course.getCourseId())</span>
         + &quot;\u0000&quot;
-<span class="fc" id="L121">        + ApplicationCsvService.text(course.getSection());</span>
+<span class="fc" id="L139">        + ApplicationCsvService.text(course.getSection());</span>
   }
 
   /**
@@ -126,7 +144,7 @@ import org.springframework.stereotype.Service;
    * assigned to it, and how many places are left (negative when over-assigned). {@code historical}
    * marks a section no longer on offer (removed, stale or cancelled) that is kept for its rankings.
    */
-<span class="fc" id="L129">  public record CourseSummary(</span>
+<span class="fc" id="L147">  public record CourseSummary(</span>
       Long id,
       String courseId,
       String section,
@@ -141,7 +159,7 @@ import org.springframework.stereotype.Service;
    * tentatively assigned recruitment course id, or null; and each section's rank, keyed by
    * recruitment course id, only for sections that ranked them.
    */
-<span class="fc" id="L144">  public record AssignmentRow(</span>
+<span class="fc" id="L162">  public record AssignmentRow(</span>
       Long applicationId,
       Map&lt;String, String&gt; identity,
       Long tentativeAssignment,
@@ -153,7 +171,7 @@ import org.springframework.stereotype.Service;
    * what became of someone they expected to find among the candidates. Test applications are left
    * out.
    */
-<span class="fc" id="L156">  public record CancelledApplication(</span>
+<span class="fc" id="L174">  public record CancelledApplication(</span>
       Long applicationId,
       String firstName,
       String lastName,
@@ -174,19 +192,19 @@ import org.springframework.stereotype.Service;
    * answer, never stored).
    */
   public static String preference(Application application, String courseId) {
-<span class="fc bfc" id="L177" title="All 2 branches covered.">    if (courseId.equals(application.getFirstChoiceCourse())) return FIRST_CHOICE;</span>
-<span class="fc bfc" id="L178" title="All 2 branches covered.">    if (courseId.equals(application.getSecondChoiceCourse())) return SECOND_CHOICE;</span>
-<span class="fc" id="L179">    CourseInterest interest = application.getCourseInterests().get(courseId);</span>
-<span class="fc bfc" id="L180" title="All 2 branches covered.">    if (interest == CourseInterest.ENTHUSIASTIC) return ENTHUSIASTIC;</span>
-<span class="fc bfc" id="L181" title="All 2 branches covered.">    if (interest == CourseInterest.WOULD_CONSIDER) return WOULD_CONSIDER;</span>
-<span class="fc" id="L182">    return null;</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">    if (courseId.equals(application.getFirstChoiceCourse())) return FIRST_CHOICE;</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">    if (courseId.equals(application.getSecondChoiceCourse())) return SECOND_CHOICE;</span>
+<span class="fc" id="L197">    CourseInterest interest = application.getCourseInterests().get(courseId);</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">    if (interest == CourseInterest.ENTHUSIASTIC) return ENTHUSIASTIC;</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">    if (interest == CourseInterest.WOULD_CONSIDER) return WOULD_CONSIDER;</span>
+<span class="fc" id="L200">    return null;</span>
   }
 
   /**
    * Everything the admin Assignments page needs for one recruitment. {@code version} is the
    * recruitment's assignments version (issue #280), which a tentative assignment sends back.
    */
-<span class="fc" id="L189">  public record Assignments(</span>
+<span class="fc" id="L207">  public record Assignments(</span>
       Long recruitmentId,
       RecruitmentType type,
       List&lt;String&gt; identityHeaders,
@@ -200,65 +218,65 @@ import org.springframework.stereotype.Service;
    * they were created.
    */
   public List&lt;Application&gt; realApplications(Long recruitmentId) {
-<span class="fc" id="L203">    return real(</span>
-<span class="fc" id="L204">        applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId),</span>
-<span class="fc" id="L205">        developerModeService.isOn());</span>
+<span class="fc" id="L221">    return real(</span>
+<span class="fc" id="L222">        applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId),</span>
+<span class="fc" id="L223">        developerModeService.isOn());</span>
   }
 
   /** Whether any real application of the recruitment has been tentatively assigned (issue #237). */
   public boolean anyAssigned(Long recruitmentId) {
-<span class="fc" id="L210">    return realApplications(recruitmentId).stream()</span>
-<span class="fc bfc" id="L211" title="All 2 branches covered.">        .anyMatch(a -&gt; a.getTentativeAssignmentId() != null);</span>
+<span class="fc" id="L228">    return realApplications(recruitmentId).stream()</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        .anyMatch(a -&gt; a.getTentativeAssignmentId() != null);</span>
   }
 
   /**
    * The given applications that count and were not cancelled; see {@link ApplicationVisibility}.
    */
   public static List&lt;Application&gt; real(List&lt;Application&gt; applications, boolean developerModeOn) {
-<span class="fc" id="L218">    return ApplicationVisibility.real(applications, developerModeOn);</span>
+<span class="fc" id="L236">    return ApplicationVisibility.real(applications, developerModeOn);</span>
   }
 
   /** The applications to a recruitment that the applicant cancelled, oldest first. */
   public List&lt;CancelledApplication&gt; cancelledApplications(Long recruitmentId) {
-<span class="fc" id="L223">    return cancelled(</span>
-<span class="fc" id="L224">        applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId),</span>
-<span class="fc" id="L225">        developerModeService.isOn());</span>
+<span class="fc" id="L241">    return cancelled(</span>
+<span class="fc" id="L242">        applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitmentId),</span>
+<span class="fc" id="L243">        developerModeService.isOn());</span>
   }
 
   /** The cancelled ones among the given applications that count. */
   public static List&lt;CancelledApplication&gt; cancelled(
       List&lt;Application&gt; applications, boolean developerModeOn) {
-<span class="fc" id="L231">    return ApplicationVisibility.cancelled(applications, developerModeOn).stream()</span>
-<span class="fc" id="L232">        .map(</span>
+<span class="fc" id="L249">    return ApplicationVisibility.cancelled(applications, developerModeOn).stream()</span>
+<span class="fc" id="L250">        .map(</span>
             a -&gt;
-<span class="fc" id="L234">                new CancelledApplication(</span>
-<span class="fc" id="L235">                    a.getId(),</span>
-<span class="fc" id="L236">                    a.getFirstName(),</span>
-<span class="fc" id="L237">                    a.getLastName(),</span>
-<span class="fc" id="L238">                    a.getEmail(),</span>
-<span class="fc" id="L239">                    a.getCancellationReason()))</span>
-<span class="fc" id="L240">        .toList();</span>
+<span class="fc" id="L252">                new CancelledApplication(</span>
+<span class="fc" id="L253">                    a.getId(),</span>
+<span class="fc" id="L254">                    a.getFirstName(),</span>
+<span class="fc" id="L255">                    a.getLastName(),</span>
+<span class="fc" id="L256">                    a.getEmail(),</span>
+<span class="fc" id="L257">                    a.getCancellationReason()))</span>
+<span class="fc" id="L258">        .toList();</span>
   }
 
   /** How many of the given applications are tentatively assigned to each recruitment course. */
   public static Map&lt;Long, Integer&gt; assignedCounts(List&lt;Application&gt; applications) {
-<span class="fc" id="L245">    Map&lt;Long, Integer&gt; counts = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L246" title="All 2 branches covered.">    for (Application application : applications) {</span>
-<span class="fc bfc" id="L247" title="All 2 branches covered.">      if (application.getTentativeAssignmentId() != null) {</span>
-<span class="fc" id="L248">        counts.merge(application.getTentativeAssignmentId(), 1, Integer::sum);</span>
+<span class="fc" id="L263">    Map&lt;Long, Integer&gt; counts = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">    for (Application application : applications) {</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">      if (application.getTentativeAssignmentId() != null) {</span>
+<span class="fc" id="L266">        counts.merge(application.getTentativeAssignmentId(), 1, Integer::sum);</span>
       }
-<span class="fc" id="L250">    }</span>
-<span class="fc" id="L251">    return counts;</span>
+<span class="fc" id="L268">    }</span>
+<span class="fc" id="L269">    return counts;</span>
   }
 
   /** The ranks one section gave, keyed by application id. */
   public Map&lt;Long, Integer&gt; ranksFor(RecruitmentCourse course) {
-<span class="fc" id="L256">    Map&lt;Long, Integer&gt; ranks = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L274">    Map&lt;Long, Integer&gt; ranks = new HashMap&lt;&gt;();</span>
     for (CandidateRanking ranking :
-<span class="fc bfc" id="L258" title="All 2 branches covered.">        candidateRankingRepository.findByRecruitmentCourseId(course.getId())) {</span>
-<span class="fc" id="L259">      ranks.put(ranking.getApplicationId(), ranking.getRank());</span>
-<span class="fc" id="L260">    }</span>
-<span class="fc" id="L261">    return ranks;</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        candidateRankingRepository.findByRecruitmentCourseId(course.getId())) {</span>
+<span class="fc" id="L277">      ranks.put(ranking.getApplicationId(), ranking.getRank());</span>
+<span class="fc" id="L278">    }</span>
+<span class="fc" id="L279">    return ranks;</span>
   }
 
   /**
@@ -267,76 +285,76 @@ import org.springframework.stereotype.Service;
    * faculty entered disappears from view.
    */
   public Assignments assignments(Recruitment recruitment) {
-<span class="fc" id="L270">    List&lt;IdentityColumn&gt; identity = identityColumns(recruitment.getType());</span>
-<span class="fc" id="L271">    List&lt;Application&gt; applications = realApplications(recruitment.getId());</span>
-<span class="fc" id="L272">    Map&lt;Long, Integer&gt; assigned = assignedCounts(applications);</span>
+<span class="fc" id="L288">    List&lt;IdentityColumn&gt; identity = identityColumns(recruitment.getType());</span>
+<span class="fc" id="L289">    List&lt;Application&gt; applications = realApplications(recruitment.getId());</span>
+<span class="fc" id="L290">    Map&lt;Long, Integer&gt; assigned = assignedCounts(applications);</span>
 
-<span class="fc" id="L274">    List&lt;RecruitmentCourse&gt; courses =</span>
-<span class="fc" id="L275">        new ArrayList&lt;&gt;(recruitmentCourseRepository.findByRecruitmentId(recruitment.getId()));</span>
-<span class="fc" id="L276">    courses.sort(BY_COURSE_SECTION_ENROLL);</span>
+<span class="fc" id="L292">    List&lt;RecruitmentCourse&gt; courses =</span>
+<span class="fc" id="L293">        new ArrayList&lt;&gt;(recruitmentCourseRepository.findByRecruitmentId(recruitment.getId()));</span>
+<span class="fc" id="L294">    courses.sort(BY_COURSE_SECTION_ENROLL);</span>
 
-<span class="fc" id="L278">    List&lt;CourseSummary&gt; summaries = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L279">    Map&lt;Long, Map&lt;Long, Integer&gt;&gt; ranksByCourse = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L280">    Map&lt;Long, String&gt; courseIds = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L281" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
-<span class="fc" id="L282">      Map&lt;Long, Integer&gt; ranks = ranksFor(course);</span>
-<span class="fc" id="L283">      int count = assigned.getOrDefault(course.getId(), 0);</span>
-<span class="fc bfc" id="L284" title="All 6 branches covered.">      if (course.isRemoved() &amp;&amp; ranks.isEmpty() &amp;&amp; count == 0) {</span>
-<span class="fc" id="L285">        continue;</span>
+<span class="fc" id="L296">    List&lt;CourseSummary&gt; summaries = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L297">    Map&lt;Long, Map&lt;Long, Integer&gt;&gt; ranksByCourse = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L298">    Map&lt;Long, String&gt; courseIds = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">    for (RecruitmentCourse course : courses) {</span>
+<span class="fc" id="L300">      Map&lt;Long, Integer&gt; ranks = ranksFor(course);</span>
+<span class="fc" id="L301">      int count = assigned.getOrDefault(course.getId(), 0);</span>
+<span class="fc bfc" id="L302" title="All 6 branches covered.">      if (course.isRemoved() &amp;&amp; ranks.isEmpty() &amp;&amp; count == 0) {</span>
+<span class="fc" id="L303">        continue;</span>
       }
-<span class="fc" id="L287">      ranksByCourse.put(course.getId(), ranks);</span>
-<span class="fc" id="L288">      courseIds.put(course.getId(), course.getCourseId());</span>
-<span class="fc" id="L289">      summaries.add(</span>
+<span class="fc" id="L305">      ranksByCourse.put(course.getId(), ranks);</span>
+<span class="fc" id="L306">      courseIds.put(course.getId(), course.getCourseId());</span>
+<span class="fc" id="L307">      summaries.add(</span>
           new CourseSummary(
-<span class="fc" id="L291">              course.getId(),</span>
-<span class="fc" id="L292">              course.getCourseId(),</span>
-<span class="fc" id="L293">              course.getSection(),</span>
-<span class="fc" id="L294">              course.getEnrollCode(),</span>
-<span class="fc" id="L295">              course.getAllocation(),</span>
+<span class="fc" id="L309">              course.getId(),</span>
+<span class="fc" id="L310">              course.getCourseId(),</span>
+<span class="fc" id="L311">              course.getSection(),</span>
+<span class="fc" id="L312">              course.getEnrollCode(),</span>
+<span class="fc" id="L313">              course.getAllocation(),</span>
               count,
-<span class="fc" id="L297">              course.getAllocation() - count,</span>
-<span class="fc bfc" id="L298" title="All 2 branches covered.">              !course.isOnOffer()));</span>
-<span class="fc" id="L299">    }</span>
+<span class="fc" id="L315">              course.getAllocation() - count,</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">              !course.isOnOffer()));</span>
+<span class="fc" id="L317">    }</span>
 
-<span class="fc" id="L301">    List&lt;AssignmentRow&gt; rows = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L302" title="All 2 branches covered.">    for (Application application : applications) {</span>
-<span class="fc" id="L303">      Map&lt;String, String&gt; fields = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L304" title="All 2 branches covered.">      for (IdentityColumn column : identity) {</span>
-<span class="fc" id="L305">        fields.put(column.header(), ApplicationCsvService.text(column.value().apply(application)));</span>
-<span class="fc" id="L306">      }</span>
-<span class="fc" id="L307">      Map&lt;Long, Integer&gt; rankings = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L308">      ranksByCourse.forEach(</span>
+<span class="fc" id="L319">    List&lt;AssignmentRow&gt; rows = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">    for (Application application : applications) {</span>
+<span class="fc" id="L321">      Map&lt;String, String&gt; fields = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L322" title="All 2 branches covered.">      for (IdentityColumn column : identity) {</span>
+<span class="fc" id="L323">        fields.put(column.header(), ApplicationCsvService.text(column.value().apply(application)));</span>
+<span class="fc" id="L324">      }</span>
+<span class="fc" id="L325">      Map&lt;Long, Integer&gt; rankings = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L326">      ranksByCourse.forEach(</span>
           (courseId, ranks) -&gt; {
-<span class="fc bfc" id="L310" title="All 2 branches covered.">            if (ranks.containsKey(application.getId())) {</span>
-<span class="fc" id="L311">              rankings.put(courseId, ranks.get(application.getId()));</span>
+<span class="fc bfc" id="L328" title="All 2 branches covered.">            if (ranks.containsKey(application.getId())) {</span>
+<span class="fc" id="L329">              rankings.put(courseId, ranks.get(application.getId()));</span>
             }
-<span class="fc" id="L313">          });</span>
+<span class="fc" id="L331">          });</span>
       // The applicant's interest in each listed section, for the colour of its cell (issue #199);
       // a section they marked nothing for is absent, meaning not interested.
-<span class="fc" id="L316">      Map&lt;Long, String&gt; preferences = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L317">      courseIds.forEach(</span>
+<span class="fc" id="L334">      Map&lt;Long, String&gt; preferences = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L335">      courseIds.forEach(</span>
           (id, courseId) -&gt; {
-<span class="fc" id="L319">            String preference = preference(application, courseId);</span>
-<span class="fc bfc" id="L320" title="All 2 branches covered.">            if (preference != null) {</span>
-<span class="fc" id="L321">              preferences.put(id, preference);</span>
+<span class="fc" id="L337">            String preference = preference(application, courseId);</span>
+<span class="fc bfc" id="L338" title="All 2 branches covered.">            if (preference != null) {</span>
+<span class="fc" id="L339">              preferences.put(id, preference);</span>
             }
-<span class="fc" id="L323">          });</span>
-<span class="fc" id="L324">      rows.add(</span>
+<span class="fc" id="L341">          });</span>
+<span class="fc" id="L342">      rows.add(</span>
           new AssignmentRow(
-<span class="fc" id="L326">              application.getId(),</span>
+<span class="fc" id="L344">              application.getId(),</span>
               fields,
-<span class="fc" id="L328">              application.getTentativeAssignmentId(),</span>
+<span class="fc" id="L346">              application.getTentativeAssignmentId(),</span>
               rankings,
               preferences));
-<span class="fc" id="L331">    }</span>
+<span class="fc" id="L349">    }</span>
 
-<span class="fc" id="L333">    return new Assignments(</span>
-<span class="fc" id="L334">        recruitment.getId(),</span>
-<span class="fc" id="L335">        recruitment.getType(),</span>
-<span class="fc" id="L336">        identity.stream().map(IdentityColumn::header).toList(),</span>
+<span class="fc" id="L351">    return new Assignments(</span>
+<span class="fc" id="L352">        recruitment.getId(),</span>
+<span class="fc" id="L353">        recruitment.getType(),</span>
+<span class="fc" id="L354">        identity.stream().map(IdentityColumn::header).toList(),</span>
         summaries,
         rows,
-<span class="fc" id="L339">        recruitment.getAssignmentsVersion());</span>
+<span class="fc" id="L357">        recruitment.getAssignmentsVersion());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

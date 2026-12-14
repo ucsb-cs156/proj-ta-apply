@@ -54,33 +54,34 @@ import org.springframework.web.bind.annotation.RestController;
   @Operation(
       summary = &quot;Download a recruitment's published assignments as CSV&quot;,
       description =
-          &quot;The same table as the JSON endpoint, in the same layout, every cell quoted; refused the&quot;
-              + &quot; same way while the assignments are not published.&quot;)
+          &quot;The same table as the JSON endpoint, in the same layout, every cell quoted, with the&quot;
+              + &quot; course in the fixed-width form that sorts in course order (issue #584); refused&quot;
+              + &quot; the same way while the assignments are not published.&quot;)
   @PreAuthorize(&quot;hasAnyRole('ROLE_ADMIN', 'ROLE_INSTRUCTOR')&quot;)
   @GetMapping(value = &quot;/csv&quot;, produces = &quot;text/csv&quot;)
   public ResponseEntity&lt;String&gt; csv(
       @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId,
       @Parameter(name = &quot;layout&quot;, description = &quot;course, student, or first-time-ula&quot;) @RequestParam
           String layout) {
-<span class="fc" id="L65">    String body = publishedAssignmentsService.csv(recruitmentOf(recruitmentId), layout, isAdmin());</span>
-<span class="fc" id="L66">    return ResponseEntity.ok()</span>
-<span class="fc" id="L67">        .header(</span>
+<span class="fc" id="L66">    String body = publishedAssignmentsService.csv(recruitmentOf(recruitmentId), layout, isAdmin());</span>
+<span class="fc" id="L67">    return ResponseEntity.ok()</span>
+<span class="fc" id="L68">        .header(</span>
             HttpHeaders.CONTENT_DISPOSITION,
-<span class="fc" id="L69">            &quot;attachment; filename=\&quot;assignments-%d-%s.csv\&quot;&quot;.formatted(recruitmentId, layout))</span>
-<span class="fc" id="L70">        .contentType(new MediaType(&quot;text&quot;, &quot;csv&quot;, StandardCharsets.UTF_8))</span>
-<span class="fc" id="L71">        .body(body);</span>
+<span class="fc" id="L70">            &quot;attachment; filename=\&quot;assignments-%d-%s.csv\&quot;&quot;.formatted(recruitmentId, layout))</span>
+<span class="fc" id="L71">        .contentType(new MediaType(&quot;text&quot;, &quot;csv&quot;, StandardCharsets.UTF_8))</span>
+<span class="fc" id="L72">        .body(body);</span>
   }
 
   /** The recruitment; refused to an instructor while the admin has hidden it (issue #496). */
   private Recruitment recruitmentOf(Long recruitmentId) {
-<span class="fc" id="L76">    Recruitment recruitment =</span>
+<span class="fc" id="L77">    Recruitment recruitment =</span>
         recruitmentRepository
-<span class="fc" id="L78">            .findById(recruitmentId)</span>
-<span class="fc" id="L79">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
-<span class="fc bfc" id="L80" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin())) {</span>
-<span class="fc" id="L81">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
+<span class="fc" id="L79">            .findById(recruitmentId)</span>
+<span class="fc" id="L80">            .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">    if (!RecruitmentVisibility.visibleTo(recruitment, isAdmin())) {</span>
+<span class="fc" id="L82">      throw new ForbiddenException(RecruitmentVisibility.HIDDEN);</span>
     }
-<span class="fc" id="L83">    return recruitment;</span>
+<span class="fc" id="L84">    return recruitment;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
