@@ -46,7 +46,7 @@ public class InstructorsControllerTests extends ControllerTestCase {
   @Test
   public void logged_out_users_cannot_post() throws Exception {
     mockMvc
-        .perform(post("/api/admin/instructors/post?email=test@ucsb.edu"))
+        .perform(post("/api/admin/instructors/post?email=test@ucsb.edu").with(csrf()))
         .andExpect(status().is(403));
   }
 
@@ -54,7 +54,7 @@ public class InstructorsControllerTests extends ControllerTestCase {
   @Test
   public void logged_in_users_cannot_post() throws Exception {
     mockMvc
-        .perform(post("/api/admin/instructors/post?email=test@ucsb.edu"))
+        .perform(post("/api/admin/instructors/post?email=test@ucsb.edu").with(csrf()))
         .andExpect(status().is(403));
   }
 
@@ -303,7 +303,8 @@ public class InstructorsControllerTests extends ControllerTestCase {
   @Test
   public void logged_out_users_cannot_delete() throws Exception {
     mockMvc
-        .perform(delete("/api/admin/instructors/delete").param("email", "test@ucsb.edu"))
+        .perform(
+            delete("/api/admin/instructors/delete").param("email", "test@ucsb.edu").with(csrf()))
         .andExpect(status().is(403));
   }
 
@@ -311,7 +312,8 @@ public class InstructorsControllerTests extends ControllerTestCase {
   @Test
   public void logged_in_users_cannot_delete() throws Exception {
     mockMvc
-        .perform(delete("/api/admin/instructors/delete").param("email", "test@ucsb.edu"))
+        .perform(
+            delete("/api/admin/instructors/delete").param("email", "test@ucsb.edu").with(csrf()))
         .andExpect(status().is(403));
   }
 

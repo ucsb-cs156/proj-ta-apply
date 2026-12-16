@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -133,12 +134,12 @@ public class RankingWarningControllerTests extends ControllerTestCase {
   }
 
   private ResultActions heartbeat(String course, String clientId) throws Exception {
-    var request = post(course + "/ranking/heartbeat");
+    var request = post(course + "/ranking/heartbeat").with(csrf());
     return mockMvc.perform(clientId == null ? request : request.header(CLIENT_ID, clientId));
   }
 
   private ResultActions leave(String course, String clientId) throws Exception {
-    var request = post(course + "/ranking/leave");
+    var request = post(course + "/ranking/leave").with(csrf());
     return mockMvc.perform(clientId == null ? request : request.header(CLIENT_ID, clientId));
   }
 
@@ -146,7 +147,8 @@ public class RankingWarningControllerTests extends ControllerTestCase {
     var request =
         put(course + "/candidates/30/rank?version=" + version)
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"rank\":1}");
+            .content("{\"rank\":1}")
+            .with(csrf());
     return mockMvc.perform(clientId == null ? request : request.header(CLIENT_ID, clientId));
   }
 
@@ -200,7 +202,8 @@ public class RankingWarningControllerTests extends ControllerTestCase {
         .perform(
             put(COURSE + "/candidates/30/rank?version=4")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":9}"))
+                .content("{\"rank\":9}")
+                .with(csrf()))
         .andExpect(status().isBadRequest());
 
     verify(rankingVersionService, never()).advance(anyLong(), anyInt());

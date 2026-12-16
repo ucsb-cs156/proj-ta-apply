@@ -55,13 +55,17 @@ public class AdminsControllerTests extends ControllerTestCase {
 
   @Test
   public void logged_out_users_cannot_post() throws Exception {
-    mockMvc.perform(post("/api/admin/post?email=test@ucsb.edu")).andExpect(status().is(403));
+    mockMvc
+        .perform(post("/api/admin/post?email=test@ucsb.edu").with(csrf()))
+        .andExpect(status().is(403));
   }
 
   @WithMockUser(roles = {"USER"})
   @Test
   public void logged_in_regular_users_cannot_post() throws Exception {
-    mockMvc.perform(post("/api/admin/post?email=test@ucsb.edu")).andExpect(status().is(403));
+    mockMvc
+        .perform(post("/api/admin/post?email=test@ucsb.edu").with(csrf()))
+        .andExpect(status().is(403));
   }
 
   // Authorization tests for get all
@@ -107,7 +111,7 @@ public class AdminsControllerTests extends ControllerTestCase {
   @Test
   public void logged_out_users_cannot_delete() throws Exception {
     mockMvc
-        .perform(delete("/api/admin/delete?email=someone@gmail.com"))
+        .perform(delete("/api/admin/delete?email=someone@gmail.com").with(csrf()))
         .andExpect(status().is(403));
   }
 
@@ -115,7 +119,7 @@ public class AdminsControllerTests extends ControllerTestCase {
   @Test
   public void logged_in_regular_users_cannot_delete() throws Exception {
     mockMvc
-        .perform(delete("/api/admin/delete?email=someone@gmail.com"))
+        .perform(delete("/api/admin/delete?email=someone@gmail.com").with(csrf()))
         .andExpect(status().is(403));
   }
 
