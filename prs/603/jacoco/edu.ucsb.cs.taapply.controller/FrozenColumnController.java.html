@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FrozenColumnController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">taapply</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs.taapply.controller</a> &gt; <span class="el_source">FrozenColumnController.java</span></div><h1>FrozenColumnController.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs.taapply.controller;
+
+import edu.ucsb.cs.taapply.entity.FrozenColumn;
+import edu.ucsb.cs.taapply.entity.Recruitment;
+import edu.ucsb.cs.taapply.errors.EntityNotFoundException;
+import edu.ucsb.cs.taapply.repository.FrozenColumnRepository;
+import edu.ucsb.cs.taapply.repository.RecruitmentRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * How far the columns of a recruitment's tables are frozen (issue #525): the column through which
+ * the table's columns, counted from its left edge, stay put while the rest scroll sideways. The
+ * frontend asks for the boundary when a page opens, sets it when an admin clicks a heading's
+ * &quot;freeze&quot; link and clears it on &quot;unfreeze&quot;; every call answers with the boundary as it now stands.
+ * It is kept per table and recruitment like the hidden columns ({@link HiddenColumnsController}),
+ * so it follows the admin across visits and browsers.
+ */
+@Tag(name = &quot;Frozen columns&quot;)
+@RequestMapping(&quot;/api/admin/frozencolumn&quot;)
+@RestController
+<span class="fc" id="L31">public class FrozenColumnController extends ApiController {</span>
+
+  /** The longest table key or column id a row holds: the length of both of its text columns. */
+  static final int MAX_ID_LENGTH = 64;
+
+  /**
+   * The answer of every call: the id of the rightmost frozen column, null when nothing is frozen.
+   */
+<span class="fc" id="L39">  public record FrozenThrough(String columnId) {}</span>
+
+  @Autowired FrozenColumnRepository frozenColumnRepository;
+  @Autowired RecruitmentRepository recruitmentRepository;
+
+  @Operation(
+      summary = &quot;The column through which one of a recruitment's tables is frozen&quot;,
+      description = &quot;columnId is null when the table has no frozen columns.&quot;)
+  @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+  @GetMapping(&quot;&quot;)
+  public FrozenThrough frozenThrough(
+      @Parameter(name = &quot;tableKey&quot;) @RequestParam String tableKey,
+      @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId) {
+<span class="fc" id="L52">    requireRecruitment(recruitmentId);</span>
+<span class="fc" id="L53">    return frozenColumnRepository</span>
+<span class="fc" id="L54">        .findByTableKeyAndRecruitmentId(tableKey, recruitmentId)</span>
+<span class="fc" id="L55">        .map(row -&gt; new FrozenThrough(row.getColumnId()))</span>
+<span class="fc" id="L56">        .orElseGet(() -&gt; new FrozenThrough(null));</span>
+  }
+
+  @Operation(
+      summary = &quot;Freeze one of a recruitment's tables from its left edge through a column&quot;,
+      description =
+          &quot;Replaces the boundary the table had, if any: a table has one boundary. Returns the&quot;
+              + &quot; boundary now in force. A blank tableKey or columnId, or one longer than 64&quot;
+              + &quot; characters, is refused with a 400.&quot;)
+  @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+  @PutMapping(&quot;&quot;)
+  public FrozenThrough freezeThrough(
+      @Parameter(name = &quot;tableKey&quot;) @RequestParam String tableKey,
+      @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId,
+      @Parameter(name = &quot;columnId&quot;, description = &quot;The rightmost column to freeze&quot;) @RequestParam
+          String columnId) {
+<span class="fc" id="L72">    requireStorable(&quot;tableKey&quot;, tableKey);</span>
+<span class="fc" id="L73">    requireStorable(&quot;columnId&quot;, columnId);</span>
+<span class="fc" id="L74">    requireRecruitment(recruitmentId);</span>
+<span class="fc" id="L75">    FrozenColumn row =</span>
+        frozenColumnRepository
+<span class="fc" id="L77">            .findByTableKeyAndRecruitmentId(tableKey, recruitmentId)</span>
+<span class="fc" id="L78">            .orElseGet(</span>
+                () -&gt;
+<span class="fc" id="L80">                    FrozenColumn.builder().tableKey(tableKey).recruitmentId(recruitmentId).build());</span>
+<span class="fc" id="L81">    row.setColumnId(columnId);</span>
+<span class="fc" id="L82">    frozenColumnRepository.save(row);</span>
+<span class="fc" id="L83">    return new FrozenThrough(columnId);</span>
+  }
+
+  @Operation(
+      summary = &quot;Unfreeze every column of one of a recruitment's tables&quot;,
+      description = &quot;Unfreezing a table with no frozen columns changes nothing.&quot;)
+  @PreAuthorize(&quot;hasRole('ROLE_ADMIN')&quot;)
+  @DeleteMapping(&quot;&quot;)
+  public FrozenThrough unfreeze(
+      @Parameter(name = &quot;tableKey&quot;) @RequestParam String tableKey,
+      @Parameter(name = &quot;recruitmentId&quot;) @RequestParam Long recruitmentId) {
+<span class="fc" id="L94">    requireRecruitment(recruitmentId);</span>
+<span class="fc" id="L95">    frozenColumnRepository</span>
+<span class="fc" id="L96">        .findByTableKeyAndRecruitmentId(tableKey, recruitmentId)</span>
+<span class="fc" id="L97">        .ifPresent(frozenColumnRepository::delete);</span>
+<span class="fc" id="L98">    return new FrozenThrough(null);</span>
+  }
+
+  /** A value the table can hold: not blank, and no longer than its column. */
+  private static void requireStorable(String name, String value) {
+<span class="fc bfc" id="L103" title="All 4 branches covered.">    if (value.isBlank() || value.length() &gt; MAX_ID_LENGTH) {</span>
+<span class="fc" id="L104">      throw new IllegalArgumentException(</span>
+<span class="fc" id="L105">          &quot;%s must be between 1 and %d characters&quot;.formatted(name, MAX_ID_LENGTH));</span>
+    }
+<span class="fc" id="L107">  }</span>
+
+  private void requireRecruitment(Long recruitmentId) {
+<span class="fc" id="L110">    recruitmentRepository</span>
+<span class="fc" id="L111">        .findById(recruitmentId)</span>
+<span class="fc" id="L112">        .orElseThrow(() -&gt; new EntityNotFoundException(Recruitment.class, recruitmentId));</span>
+<span class="fc" id="L113">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
