@@ -1,9 +1,16 @@
 import React from "react";
+import MockDate from "mockdate";
 import MultipleTabsModal from "main/concurrency/MultipleTabsModal";
 
 export default {
   title: "concurrency/MultipleTabsModal",
   component: MultipleTabsModal,
+  // The modal ignores Enter for a moment after it appears, timed with the clock, and on the fixed
+  // clock every other story runs on (issue #596) that moment would never end. It shows no date, so
+  // these stories run on the real clock.
+  beforeEach() {
+    MockDate.reset();
+  },
 };
 
 const you = { label: "me@example.org (Me)", samePerson: true };

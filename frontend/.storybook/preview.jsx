@@ -6,8 +6,21 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
+import MockDate from "mockdate";
+
+// Issue #596: every story runs at this moment, noon Pacific on Monday, December 14, 2026. Some
+// components show today's date or count from it (a deadline five days out, the quarter after
+// today's, the years in a course picker); on the real clock their stories changed from one day to
+// the next, and Chromatic reported a change that no code made. The moment is fixed with mockdate
+// in beforeEach, as the Storybook documentation shows, so no component needs to change; a story
+// that wants another moment calls MockDate.set in its own beforeEach, which runs after this one.
+const STORY_NOW = "2026-12-14T12:00:00-08:00";
 
 const preview = {
+  beforeEach() {
+    MockDate.set(STORY_NOW);
+    return () => MockDate.reset();
+  },
   // msw-storybook-addon 3: the loader creates and starts the MSW worker itself; stories keep
   // supplying their handlers via `parameters.msw`.
   // The address of the service worker is relative, because on GitHub Pages the Storybook is in
