@@ -1,3 +1,4 @@
 # The app's time zone is read from app.timeZone before any bean exists (issue #513)
 org.springframework.context.ApplicationContextInitializer=\
 edu.ucsb.cs.taapply.time.AppTimeInitializer
+org.springframework.boot.env.EnvironmentPostProcessor=edu.ucsb.cs.taapply.startup.QAProfileEnabler
