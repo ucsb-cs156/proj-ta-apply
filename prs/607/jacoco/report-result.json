@@ -1,0 +1,5 @@
+---
+report_result: failed
+report_written: false
+---
+{"result": "failed", "report_written": false, "score": null, "commit": "f04630db6e107ce8b485b90ac02ca435d8586246", "run": "https://github.com/ucsb-cs156/proj-ta-apply/actions/runs/49865304921"}
