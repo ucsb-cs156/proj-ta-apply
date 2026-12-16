@@ -339,6 +339,7 @@
             <!-- The trailing "*" (not ".*") is needed so this also excludes anonymous inner
                  classes, e.g. TaApplyApplication$1.class for the request-factory override. -->
             <exclude>**/${app.packagePath}/TaApplyApplication*</exclude>
+            <exclude>**/${app.packagePath}/startup/QAProfileEnabler.*</exclude>
           </excludes>
         </configuration>
         <executions>
@@ -442,6 +443,7 @@
             <param>${app.package}.services.wiremock.WiremockServiceDummy</param>
             <param>${app.package}.services.wiremock.WiremockServiceImpl</param>
             <param>${app.package}.utilities.Sleep</param>
+            <param>${app.package}.startup.QAProfileEnabler</param>
           </excludedClasses>
           <excludedTestClasses>
             <param>${app.package}.web.*</param>
