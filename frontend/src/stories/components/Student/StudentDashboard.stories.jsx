@@ -1,20 +1,27 @@
 import React from "react";
 import { HttpResponse, http } from "msw";
+import MockDate from "mockdate";
 import StudentDashboard from "main/components/Student/StudentDashboard";
 import CancelApplicationModals from "main/components/Student/CancelApplicationModals";
 import StudentRecruitmentCards from "main/components/Student/StudentRecruitmentCards";
 import applicationsFixtures from "fixtures/applicationsFixtures";
 import draftApplicationsFixtures from "fixtures/draftApplicationsFixtures";
-import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
+import recruitmentsFixtures, {
+  THREE_RECRUITMENTS_NOW,
+} from "fixtures/recruitmentsFixtures";
 import softOfferFixtures from "fixtures/softOfferFixtures";
 
-// S26 TA not yet opened; W26 ULA open; W26 TA closed on 2026-02-01.
+// S26 TA not yet opened; W26 ULA open; W26 TA closed on 2026-02-01. So it is on February 9, 2026,
+// the moment these stories run at (issue #599).
 const three = recruitmentsFixtures.threeRecruitments;
 const [, openUla, closedTa] = three;
 
 export default {
   title: "components/Student/StudentDashboard",
   component: StudentDashboard,
+  beforeEach() {
+    MockDate.set(THREE_RECRUITMENTS_NOW);
+  },
   parameters: {
     msw: {
       handlers: [

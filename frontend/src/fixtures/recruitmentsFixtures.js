@@ -89,4 +89,12 @@ recruitmentsFixtures.hiddenTa = {
   hidden: true,
 };
 
+/**
+ * Issue #599: the moment threeRecruitments describes, noon Pacific on Monday, February 9, 2026. S26
+ * TA has not opened yet (49 days to go), W26 ULA is open with faculty ranking until February 15, and
+ * W26 TA closed on February 1, so it is still current. Stories that show these recruitments to a
+ * student run at this moment rather than at the one every other story runs at (issue #596).
+ */
+export const THREE_RECRUITMENTS_NOW = "2026-02-09T12:00:00-08:00";
+
 export default recruitmentsFixtures;
