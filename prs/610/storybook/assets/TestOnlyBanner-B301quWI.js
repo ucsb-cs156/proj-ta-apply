@@ -1,0 +1,3 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";function n(){return(0,r.jsx)(`div`,{role:`alert`,"data-testid":`TestOnlyBanner`,className:`text-center fw-bold py-2`,style:{backgroundColor:`#ff6f00`,color:`#212529`,fontSize:`1.25rem`,letterSpacing:`0.05em`},children:`This is a test only`})}var r;function i(){return(i=e((()=>{r=t(),n.__docgenInfo={description:`The warning shown above an admin's preview of the application form. Deliberately loud: the
+form below it looks exactly like the real one, and the colour is the only thing that says
+otherwise. Orange is used nowhere else in the app.`,methods:[],displayName:`TestOnlyBanner`}})))()}export{i as n,n as t};

@@ -1,0 +1,11 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./react-DlPsW1c0.js";import{t as n}from"./jsx-runtime-MKhVqBIO.js";var r,i,a,o,s,c,l;function u(){return(u=e((()=>{r=t(),i=n(),a=(e,t)=>(0,i.jsxs)(`span`,{style:{fontSize:`80%`},children:[e,` `,(0,i.jsx)(`br`,{}),t]}),o=(e,t)=>(0,i.jsx)(`span`,{className:t,children:e.split(` `).map((e,t)=>(0,i.jsxs)(r.Fragment,{children:[t>0&&(0,i.jsxs)(i.Fragment,{children:[` `,(0,i.jsx)(`br`,{})]}),e]},e))}),s=(e,...t)=>(0,i.jsxs)(`span`,{title:[e,...t].join(` `),style:{display:`inline-block`,lineHeight:1.2},children:[e,t.map(e=>(0,i.jsxs)(r.Fragment,{children:[` `,(0,i.jsx)(`span`,{style:{display:`block`,fontSize:`70%`},children:e})]},e))]}),c={style:{width:`1%`,whiteSpace:`nowrap`}},l={style:{...c.style,textAlign:`right`}},a.__docgenInfo={description:`A heading on two lines in a smaller font (80% of the other headings), so a column is no wider
+than its values (issue #185). The space before the break keeps the heading's text whole for
+screen readers and tests.`,methods:[],displayName:`stacked`},o.__docgenInfo={description:`A heading with each word on its own line, all in the size of the given class in index.css
+(issue #427: the admin's Instructor Feedback table, "Diff" over "TA" over "Count"). The space
+before each break keeps the heading's text whole ("Diff TA Count") for screen readers and tests.`,methods:[],displayName:`stackedWords`},s.__docgenInfo={description:`A heading whose first word stays at the headings' full size with the rest of its words under it,
+each on its own line in a smaller font (issue #383): "TA" over "Allocation", or "TA" over
+"Unrounded" over "Allocation". The column is then no wider than its widest word, and the lead
+word (the type, TA or ULA) is what the eye picks out. The lines are blocks of their own so each
+is only as tall as its small text; the heading is an inline block so a sort caret still follows
+its last line. The space before each line keeps the heading's text whole ("TA Unrounded
+Allocation") for tests and screen readers, and the title repeats the whole phrase on hover.`,methods:[],displayName:`stackedLead`}})))()}export{s as a,a as i,l as n,o,c as r,u as t};
