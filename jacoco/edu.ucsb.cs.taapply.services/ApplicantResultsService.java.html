@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplicantResultsService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">taapply</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs.taapply.services</a> &gt; <span class="el_source">ApplicantResultsService.java</span></div><h1>ApplicantResultsService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs.taapply.services;
+
+import edu.ucsb.cs.taapply.entity.Application;
+import edu.ucsb.cs.taapply.entity.Recruitment;
+import edu.ucsb.cs.taapply.entity.RecruitmentCourse;
+import edu.ucsb.cs.taapply.enums.ApplicationReviewStatus;
+import edu.ucsb.cs.taapply.enums.RecruitmentType;
+import edu.ucsb.cs.taapply.models.ApplicantResultDto;
+import edu.ucsb.cs.taapply.repository.ApplicationRepository;
+import edu.ucsb.cs.taapply.repository.RecruitmentCourseRepository;
+import edu.ucsb.cs.taapply.repository.RecruitmentRepository;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+/**
+ * The outcomes applicants see once a recruitment's results are released (issue #609): for each live
+ * application, the position its applicant was offered or &quot;No offer&quot;; and, for the admin's Release
+ * Results modal, how many applicants will see each and one real example of each.
+ *
+ * &lt;p&gt;An application is offered a position when it is not hidden by an admin and its tentative
+ * assignment is a lecture of its recruitment: the same rule as the published assignments and soft
+ * offers, so what an applicant is told matches what instructors were shown. A cancelled application
+ * is told nothing; its card already says it was cancelled.
+ */
+@Service
+<span class="fc" id="L34">public class ApplicantResultsService {</span>
+
+  @Autowired ApplicationRepository applicationRepository;
+  @Autowired RecruitmentRepository recruitmentRepository;
+  @Autowired RecruitmentCourseRepository recruitmentCourseRepository;
+  @Autowired PublishedAssignmentsService publishedAssignmentsService;
+  @Autowired SoftOffersService softOffersService;
+  @Autowired DeveloperModeService developerModeService;
+
+  /** One real applicant whose outcome the Release Results modal shows as an example. */
+<span class="fc" id="L44">  public record Example(String name, String email, ApplicantResultDto result) {}</span>
+
+  /**
+   * What the Release Results modal shows (issue #609).
+   *
+   * @param released whether the results are released now, which decides whether the modal offers to
+   *     release them or to hide them again
+   * @param offeredCount the applicants who see the position they were offered
+   * @param notOfferedCount the applicants who see &quot;No offer&quot;
+   * @param offered an applicant who was offered a position, or null when none was
+   * @param notOffered an applicant who was not, or null when every applicant was
+   * @param instructorNotice the notice on the instructors' assignments page that releasing the
+   *     results takes down (or that hiding them brings back); null when it would not be shown
+   * @param blockedReason while not released, the first prerequisite of releasing that is not met;
+   *     null when there is none
+   */
+<span class="fc" id="L60">  public record Preview(</span>
+      Long recruitmentId,
+      RecruitmentType type,
+      boolean released,
+      LocalDateTime releasedAt,
+      int offeredCount,
+      int notOfferedCount,
+      Example offered,
+      Example notOffered,
+      String instructorNotice,
+      String blockedReason) {}
+
+  /**
+   * The signed-in applicant's outcomes, newest application first: one for each of their live
+   * applications whose recruitment's results are released and visible ({@link
+   * ApplicantResults#areVisible}).
+   */
+  public List&lt;ApplicantResultDto&gt; mine(String email) {
+<span class="fc" id="L78">    List&lt;ApplicantResultDto&gt; results = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L79">    Map&lt;Long, Optional&lt;Recruitment&gt;&gt; recruitments = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L80">    Map&lt;String, String&gt; emails = null;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">    for (Application application : applicationRepository.findByEmailOrderByIdDesc(email)) {</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">      if (application.getStatus() == ApplicationReviewStatus.CANCELLED) {</span>
+<span class="fc" id="L83">        continue;</span>
+      }
+<span class="fc" id="L85">      Optional&lt;Recruitment&gt; recruitment =</span>
+<span class="fc" id="L86">          recruitments.computeIfAbsent(</span>
+<span class="fc" id="L87">              application.getRecruitmentId(), recruitmentRepository::findById);</span>
+<span class="fc bfc" id="L88" title="All 4 branches covered.">      if (recruitment.isEmpty() || !ApplicantResults.areVisible(recruitment.get())) {</span>
+<span class="fc" id="L89">        continue;</span>
+      }
+<span class="fc" id="L91">      RecruitmentCourse course = offeredCourse(application, this::courseById);</span>
+<span class="fc bfc" id="L92" title="All 4 branches covered.">      if (course != null &amp;&amp; emails == null) {</span>
+        // Asked for once, and only when there is a position to describe.
+<span class="fc" id="L94">        emails = publishedAssignmentsService.emailsByCatalogName();</span>
+      }
+<span class="fc" id="L96">      results.add(resultOf(application, recruitment.get(), course, emails));</span>
+<span class="fc" id="L97">    }</span>
+<span class="fc" id="L98">    return results;</span>
+  }
+
+  /** What the Release Results modal shows for the recruitment. */
+  public Preview preview(Recruitment recruitment) {
+<span class="fc" id="L103">    Map&lt;Long, RecruitmentCourse&gt; courses =</span>
+<span class="fc" id="L104">        recruitmentCourseRepository.findByRecruitmentId(recruitment.getId()).stream()</span>
+<span class="fc" id="L105">            .collect(Collectors.toMap(RecruitmentCourse::getId, Function.identity()));</span>
+<span class="fc" id="L106">    boolean developerMode = developerModeService.isOn();</span>
+<span class="fc" id="L107">    List&lt;Application&gt; live =</span>
+<span class="fc" id="L108">        applicationRepository.findByRecruitmentIdOrderByIdAsc(recruitment.getId()).stream()</span>
+<span class="fc" id="L109">            .filter(a -&gt; ApplicationVisibility.isReal(a, developerMode))</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">            .filter(a -&gt; a.getStatus() != ApplicationReviewStatus.CANCELLED)</span>
+<span class="fc" id="L111">            .toList();</span>
+<span class="fc" id="L112">    List&lt;Application&gt; offered = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L113">    List&lt;Application&gt; notOffered = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">    for (Application application : live) {</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">      (offeredCourse(application, courses::get) == null ? notOffered : offered).add(application);</span>
+<span class="fc" id="L116">    }</span>
+    // The example of &quot;No offer&quot; is someone the admin will recognise from the Applications page:
+    // one not hidden, when there is such an applicant.
+<span class="fc" id="L119">    Application notOfferedExample =</span>
+<span class="fc" id="L120">        notOffered.stream()</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">            .filter(a -&gt; !a.isHidden())</span>
+<span class="fc" id="L122">            .findFirst()</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            .orElse(notOffered.isEmpty() ? null : notOffered.get(0));</span>
+    Map&lt;String, String&gt; emails =
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        offered.isEmpty() ? Map.of() : publishedAssignmentsService.emailsByCatalogName();</span>
+<span class="fc" id="L126">    boolean released = ApplicantResults.isReleased(recruitment);</span>
+<span class="fc" id="L127">    return new Preview(</span>
+<span class="fc" id="L128">        recruitment.getId(),</span>
+<span class="fc" id="L129">        recruitment.getType(),</span>
+        released,
+<span class="fc" id="L131">        recruitment.getResultsReleasedAt(),</span>
+<span class="fc" id="L132">        offered.size(),</span>
+<span class="fc" id="L133">        notOffered.size(),</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        offered.isEmpty()</span>
+<span class="fc" id="L135">            ? null</span>
+<span class="fc" id="L136">            : example(</span>
+<span class="fc" id="L137">                offered.get(0),</span>
+                recruitment,
+<span class="fc" id="L139">                courses.get(offered.get(0).getTentativeAssignmentId()),</span>
+                emails),
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        notOfferedExample == null ? null : example(notOfferedExample, recruitment, null, emails),</span>
+<span class="fc" id="L142">        publishedAssignmentsService.noticeUntilResults(recruitment),</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        released ? null : ApplicantResults.unmetPrerequisite(recruitment));</span>
+  }
+
+  private Example example(
+      Application application,
+      Recruitment recruitment,
+      RecruitmentCourse course,
+      Map&lt;String, String&gt; emails) {
+<span class="fc" id="L151">    return new Example(</span>
+<span class="fc" id="L152">        nameOf(application),</span>
+<span class="fc" id="L153">        application.getEmail(),</span>
+<span class="fc" id="L154">        resultOf(application, recruitment, course, emails));</span>
+  }
+
+  /** &quot;First Last&quot; as the applicant gave it, or their email when they gave no name. */
+  static String nameOf(Application application) {
+    String name =
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        ((application.getFirstName() == null ? &quot;&quot; : application.getFirstName())</span>
+                + &quot; &quot;
+<span class="fc bfc" id="L162" title="All 2 branches covered.">                + (application.getLastName() == null ? &quot;&quot; : application.getLastName()))</span>
+<span class="fc" id="L163">            .strip();</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">    return name.isEmpty() ? application.getEmail() : name;</span>
+  }
+
+  /**
+   * The lecture the application was offered, or null for no offer: a hidden application takes no
+   * part in assignments, and an assignment to a lecture of another recruitment (or to one no longer
+   * on file) is not an offer.
+   */
+  static RecruitmentCourse offeredCourse(
+      Application application, Function&lt;Long, RecruitmentCourse&gt; courseById) {
+<span class="fc bfc" id="L174" title="All 4 branches covered.">    if (application.isHidden() || application.getTentativeAssignmentId() == null) {</span>
+<span class="fc" id="L175">      return null;</span>
+    }
+<span class="fc" id="L177">    RecruitmentCourse course = courseById.apply(application.getTentativeAssignmentId());</span>
+<span class="fc bfc" id="L178" title="All 4 branches covered.">    return course != null &amp;&amp; application.getRecruitmentId().equals(course.getRecruitmentId())</span>
+<span class="fc" id="L179">        ? course</span>
+<span class="fc" id="L180">        : null;</span>
+  }
+
+  private RecruitmentCourse courseById(Long id) {
+<span class="fc" id="L184">    return recruitmentCourseRepository.findById(id).orElse(null);</span>
+  }
+
+  private ApplicantResultDto resultOf(
+      Application application,
+      Recruitment recruitment,
+      RecruitmentCourse course,
+      Map&lt;String, String&gt; emails) {
+<span class="fc" id="L192">    return new ApplicantResultDto(</span>
+<span class="fc" id="L193">        recruitment.getId(),</span>
+<span class="fc" id="L194">        recruitment.getQuarter(),</span>
+<span class="fc" id="L195">        recruitment.getType(),</span>
+<span class="fc" id="L196">        application.getId(),</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        recruitment.getResultsReleasedAt(),</span>
+        course != null,
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        course == null ? null : SoftOffersService.courseOf(course, emails),</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        course == null ? null : softOffersService.sectionsOf(recruitment.getQuarter(), course));</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * Where a recruitment stands in the nine steps of the Recruitment Steps flow (issue #231, design in
+ * Where a recruitment stands in the ten steps of the Recruitment Steps flow (issue #231, design in
  * docs/design/AdminUserInterfaceDesign.md): for each step whether it is done, the label shown along
  * the bottom of its box, and what its title opens (a page or one of the card's modals). The
  * response matches the types in {@code frontend/src/main/utils/recruitmentSteps.ts}, so the
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
  *
  * &lt;p&gt;Steps: 1 Create, 2 Open Applications, 3 Budget / Allocations, 4 Close Applications, 5 Release
  * Allocations, 6 Open Faculty Ranking, 7 Close Faculty Ranking, 8 Assign Candidates, 9 Release
- * Hiring Decisions.
+ * Hiring Decisions, 10 Release Results to Applicants (issue #609).
  */
 @Service
 <span class="fc" id="L32">public class RecruitmentStepsService {</span>
@@ -52,11 +52,12 @@ import org.springframework.stereotype.Service;
    *     buttons on the card
    * @param tentative step 9 only: hiring decisions are released but applications or faculty ranking
    *     have been reopened
-   * @param blockedReason step 9 only, while not released: the message naming the first prerequisite
-   *     of releasing hiring decisions that is not met (issue #237); null when all are
+   * @param blockedReason steps 9 and 10, while not released: the message naming the first
+   *     prerequisite of releasing hiring decisions (issue #237) or results (issue #609) that is not
+   *     met; null when all are
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
-<span class="fc" id="L59">  public record Step(</span>
+<span class="fc" id="L60">  public record Step(</span>
       int number,
       boolean done,
       String label,
@@ -82,7 +83,7 @@ import org.springframework.stereotype.Service;
    *     CourseTargetsService#REQUESTED_RANKINGS_PER_POSITION}, so the thermometer's label can name
    *     it without defining it a second time
    */
-<span class="fc" id="L85">  public record RankingProgress(</span>
+<span class="fc" id="L86">  public record RankingProgress(</span>
       int courses,
       int coursesWithMinimum,
       int coursesWithRequested,
@@ -92,86 +93,87 @@ import org.springframework.stereotype.Service;
    * @param rankingProgress null, and left out of the JSON, until faculty ranking has been opened
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
-<span class="fc" id="L95">  public record Steps(</span>
+<span class="fc" id="L96">  public record Steps(</span>
       Long recruitmentId,
       RecruitmentType type,
       List&lt;Step&gt; steps,
       RankingProgress rankingProgress) {}
 
-  /** The status of all nine steps of the recruitment, in order. */
+  /** The status of all ten steps of the recruitment, in order. */
   public Steps stepsFor(Recruitment recruitment) {
-<span class="fc" id="L103">    Long id = recruitment.getId();</span>
-<span class="fc" id="L104">    String courses = &quot;/admin/recruitments/&quot; + id + &quot;/courses&quot;;</span>
+<span class="fc" id="L104">    Long id = recruitment.getId();</span>
+<span class="fc" id="L105">    String courses = &quot;/admin/recruitments/&quot; + id + &quot;/courses&quot;;</span>
     // The allocations are set, and seen, on the quarter's Combined Allocation page (issue #358);
     // the other &quot;see&quot; links land on the view-only Courses page (issue #278).
-<span class="fc" id="L107">    String allocations = &quot;/admin/allocations/&quot; + qyy(recruitment.getQuarter());</span>
-<span class="fc bfc" id="L108" title="All 2 branches covered.">    boolean applicationsOpen = recruitment.getApplicationStatus() == ApplicationStatus.OPEN;</span>
-<span class="fc" id="L109">    boolean reviewsOpen = &quot;Open&quot;.equals(recruitment.getReviewStatus());</span>
-<span class="fc" id="L110">    int target = recruitment.getTotalHiringTarget();</span>
-<span class="fc" id="L111">    List&lt;RecruitmentCourse&gt; activeCourses =</span>
-<span class="fc" id="L112">        recruitmentCourseRepository.findByRecruitmentId(id).stream()</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">            .filter(course -&gt; !course.isRemoved())</span>
-<span class="fc" id="L114">            .toList();</span>
-<span class="fc" id="L115">    int allocated = activeCourses.stream().mapToInt(RecruitmentCourse::getAllocation).sum();</span>
-<span class="fc" id="L116">    List&lt;Application&gt; realApplications = assignmentsService.realApplications(id);</span>
-<span class="fc" id="L117">    int assigned =</span>
-<span class="fc" id="L118">        AssignmentsService.assignedCounts(realApplications).values().stream()</span>
-<span class="fc" id="L119">            .mapToInt(Integer::intValue)</span>
-<span class="fc" id="L120">            .sum();</span>
-<span class="fc" id="L121">    boolean published = Boolean.TRUE.equals(recruitment.getAssignmentsPublished());</span>
+<span class="fc" id="L108">    String allocations = &quot;/admin/allocations/&quot; + qyy(recruitment.getQuarter());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">    boolean applicationsOpen = recruitment.getApplicationStatus() == ApplicationStatus.OPEN;</span>
+<span class="fc" id="L110">    boolean reviewsOpen = &quot;Open&quot;.equals(recruitment.getReviewStatus());</span>
+<span class="fc" id="L111">    int target = recruitment.getTotalHiringTarget();</span>
+<span class="fc" id="L112">    List&lt;RecruitmentCourse&gt; activeCourses =</span>
+<span class="fc" id="L113">        recruitmentCourseRepository.findByRecruitmentId(id).stream()</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">            .filter(course -&gt; !course.isRemoved())</span>
+<span class="fc" id="L115">            .toList();</span>
+<span class="fc" id="L116">    int allocated = activeCourses.stream().mapToInt(RecruitmentCourse::getAllocation).sum();</span>
+<span class="fc" id="L117">    List&lt;Application&gt; realApplications = assignmentsService.realApplications(id);</span>
+<span class="fc" id="L118">    int assigned =</span>
+<span class="fc" id="L119">        AssignmentsService.assignedCounts(realApplications).values().stream()</span>
+<span class="fc" id="L120">            .mapToInt(Integer::intValue)</span>
+<span class="fc" id="L121">            .sum();</span>
+<span class="fc" id="L122">    boolean published = Boolean.TRUE.equals(recruitment.getAssignmentsPublished());</span>
+<span class="fc" id="L123">    boolean resultsReleased = ApplicantResults.isReleased(recruitment);</span>
 
-<span class="fc bfc" id="L123" title="All 2 branches covered.">    boolean opened = recruitment.getActualOpeningDate() != null;</span>
-<span class="fc bfc" id="L124" title="All 4 branches covered.">    boolean closed = recruitment.getActualClosingDate() != null &amp;&amp; !applicationsOpen;</span>
-<span class="fc bfc" id="L125" title="All 2 branches covered.">    boolean released = recruitment.getAllocationVisibility() != AllocationVisibility.ADMINS_ONLY;</span>
-<span class="fc bfc" id="L126" title="All 2 branches covered.">    boolean reviewOpened = recruitment.getFacultyReviewOpeningDate() != null;</span>
-<span class="fc" id="L127">    boolean reviewClosed = &quot;Closed&quot;.equals(recruitment.getReviewStatus());</span>
-<span class="fc bfc" id="L128" title="All 2 branches covered.">    boolean assignmentComplete = assigned &gt;= target;</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">    boolean opened = recruitment.getActualOpeningDate() != null;</span>
+<span class="fc bfc" id="L126" title="All 4 branches covered.">    boolean closed = recruitment.getActualClosingDate() != null &amp;&amp; !applicationsOpen;</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">    boolean released = recruitment.getAllocationVisibility() != AllocationVisibility.ADMINS_ONLY;</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">    boolean reviewOpened = recruitment.getFacultyReviewOpeningDate() != null;</span>
+<span class="fc" id="L129">    boolean reviewClosed = &quot;Closed&quot;.equals(recruitment.getReviewStatus());</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">    boolean assignmentComplete = assigned &gt;= target;</span>
 
-<span class="fc bfc" id="L130" title="All 2 branches covered.">    String applicationsAction = applicationsOpen ? &quot;closeApplications&quot; : &quot;openApplications&quot;;</span>
-<span class="fc bfc" id="L131" title="All 2 branches covered.">    String reviewsAction = reviewsOpen ? &quot;closeReviews&quot; : &quot;openReviews&quot;;</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">    String applicationsAction = applicationsOpen ? &quot;closeApplications&quot; : &quot;openApplications&quot;;</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">    String reviewsAction = reviewsOpen ? &quot;closeReviews&quot; : &quot;openReviews&quot;;</span>
 
-<span class="fc" id="L133">    String applications = &quot;/admin/recruitments/&quot; + id + &quot;/applications&quot;;</span>
-<span class="fc" id="L134">    String coursesCount = count(activeCourses.size(), &quot;course&quot;);</span>
-<span class="fc" id="L135">    String applicationsCount = count(realApplications.size(), &quot;application&quot;);</span>
-<span class="fc" id="L136">    String draftsCount =</span>
-<span class="fc" id="L137">        count(draftApplicationRepository.countByRecruitmentId(id), &quot;draft application&quot;);</span>
-<span class="fc" id="L138">    List&lt;Link&gt; seeDrafts =</span>
-<span class="fc" id="L139">        List.of(</span>
+<span class="fc" id="L135">    String applications = &quot;/admin/recruitments/&quot; + id + &quot;/applications&quot;;</span>
+<span class="fc" id="L136">    String coursesCount = count(activeCourses.size(), &quot;course&quot;);</span>
+<span class="fc" id="L137">    String applicationsCount = count(realApplications.size(), &quot;application&quot;);</span>
+<span class="fc" id="L138">    String draftsCount =</span>
+<span class="fc" id="L139">        count(draftApplicationRepository.countByRecruitmentId(id), &quot;draft application&quot;);</span>
+<span class="fc" id="L140">    List&lt;Link&gt; seeDrafts =</span>
+<span class="fc" id="L141">        List.of(</span>
             new Link(
                 &quot;(see draft applications)&quot;, &quot;/admin/recruitments/&quot; + id + &quot;/draft-applications&quot;));
-<span class="fc" id="L142">    List&lt;Link&gt; seeApplications = List.of(new Link(&quot;(see applications)&quot;, applications));</span>
-<span class="fc" id="L143">    List&lt;Link&gt; seeRankings = List.of(new Link(&quot;(see rankings)&quot;, courses));</span>
+<span class="fc" id="L144">    List&lt;Link&gt; seeApplications = List.of(new Link(&quot;(see applications)&quot;, applications));</span>
+<span class="fc" id="L145">    List&lt;Link&gt; seeRankings = List.of(new Link(&quot;(see rankings)&quot;, courses));</span>
     // Issue #317: the two assignment pages are told apart by name. Assignments are made on the
     // admin page (step 8, the same page its title opens); they are read, published or not, on the
     // recruitment's read-only assignments page (step 9).
-<span class="fc" id="L147">    String makeAssignments = &quot;/admin/recruitments/&quot; + id + &quot;/assignments&quot;;</span>
-<span class="fc" id="L148">    String viewAssignments = &quot;/recruitments/&quot; + id + &quot;/assignments&quot;;</span>
-<span class="fc" id="L149">    List&lt;Link&gt; makeAssignmentsLinks = List.of(new Link(&quot;Make Assignments&quot;, makeAssignments));</span>
-<span class="fc" id="L150">    List&lt;Link&gt; viewAssignmentsLinks = List.of(new Link(&quot;View Assignments&quot;, viewAssignments));</span>
+<span class="fc" id="L149">    String makeAssignments = &quot;/admin/recruitments/&quot; + id + &quot;/assignments&quot;;</span>
+<span class="fc" id="L150">    String viewAssignments = &quot;/recruitments/&quot; + id + &quot;/assignments&quot;;</span>
+<span class="fc" id="L151">    List&lt;Link&gt; makeAssignmentsLinks = List.of(new Link(&quot;Make Assignments&quot;, makeAssignments));</span>
+<span class="fc" id="L152">    List&lt;Link&gt; viewAssignmentsLinks = List.of(new Link(&quot;View Assignments&quot;, viewAssignments));</span>
 
-<span class="fc" id="L152">    return new Steps(</span>
+<span class="fc" id="L154">    return new Steps(</span>
         id,
-<span class="fc" id="L154">        recruitment.getType(),</span>
-<span class="fc" id="L155">        List.of(</span>
+<span class="fc" id="L156">        recruitment.getType(),</span>
+<span class="fc" id="L157">        List.of(</span>
             new Step(
                 1,
                 true,
-<span class="fc bfc" id="L159" title="All 2 branches covered.">                recruitment.getCreatedAt() == null</span>
-<span class="fc" id="L160">                    ? &quot;Created&quot;</span>
-<span class="fc" id="L161">                    : &quot;Created: &quot; + dateOf(recruitment.getCreatedAt()),</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">                recruitment.getCreatedAt() == null</span>
+<span class="fc" id="L162">                    ? &quot;Created&quot;</span>
+<span class="fc" id="L163">                    : &quot;Created: &quot; + dateOf(recruitment.getCreatedAt()),</span>
                 coursesCount,
                 null,
                 null,
                 null,
-<span class="fc" id="L166">                List.of(new Link(&quot;(see courses)&quot;, courses)),</span>
+<span class="fc" id="L168">                List.of(new Link(&quot;(see courses)&quot;, courses)),</span>
                 null,
                 null),
             new Step(
                 2,
                 opened,
-<span class="fc bfc" id="L172" title="All 2 branches covered.">                opened</span>
-<span class="fc" id="L173">                    ? &quot;Opened: &quot; + recruitment.getActualOpeningDate()</span>
-<span class="fc bfc" id="L174" title="All 2 branches covered.">                    : &quot;Tentative: &quot; + orNotSet(recruitment.getTentativeOpeningDate()),</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">                opened</span>
+<span class="fc" id="L175">                    ? &quot;Opened: &quot; + recruitment.getActualOpeningDate()</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">                    : &quot;Tentative: &quot; + orNotSet(recruitment.getTentativeOpeningDate()),</span>
                 draftsCount,
                 null,
                 applicationsAction,
@@ -186,8 +188,8 @@ import org.springframework.stereotype.Service;
                 null,
                 null,
                 null,
-<span class="fc" id="L189">                List.of(</span>
-<span class="fc" id="L190">                    new Link(&quot;Budget&quot;, &quot;/admin/budget/&quot; + qyy(recruitment.getQuarter())),</span>
+<span class="fc" id="L191">                List.of(</span>
+<span class="fc" id="L192">                    new Link(&quot;Budget&quot;, &quot;/admin/budget/&quot; + qyy(recruitment.getQuarter())),</span>
                     new Link(&quot;Allocations&quot;, allocations)),
                 null,
                 null,
@@ -195,9 +197,9 @@ import org.springframework.stereotype.Service;
             new Step(
                 4,
                 closed,
-<span class="fc bfc" id="L198" title="All 2 branches covered.">                closed</span>
-<span class="fc" id="L199">                    ? &quot;Closed: &quot; + recruitment.getActualClosingDate()</span>
-<span class="fc" id="L200">                    : &quot;Prim. Consid: &quot; + orNotSet(recruitment.getPrimaryConsiderationDate()),</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">                closed</span>
+<span class="fc" id="L201">                    ? &quot;Closed: &quot; + recruitment.getActualClosingDate()</span>
+<span class="fc" id="L202">                    : &quot;Prim. Consid: &quot; + orNotSet(recruitment.getPrimaryConsiderationDate()),</span>
                 applicationsCount,
                 null,
                 applicationsAction,
@@ -208,22 +210,22 @@ import org.springframework.stereotype.Service;
             new Step(
                 5,
                 released,
-<span class="fc bfc" id="L211" title="All 2 branches covered.">                released</span>
-<span class="fc" id="L212">                    ? &quot;Released&quot; + datedSuffix(recruitment.getAllocationsReleasedAt())</span>
-<span class="fc" id="L213">                    : &quot;Not released yet&quot;,</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">                released</span>
+<span class="fc" id="L214">                    ? &quot;Released&quot; + datedSuffix(recruitment.getAllocationsReleasedAt())</span>
+<span class="fc" id="L215">                    : &quot;Not released yet&quot;,</span>
                 null,
                 null,
                 &quot;allocationVisibility&quot;,
                 null,
-<span class="fc" id="L218">                List.of(new Link(&quot;(see allocations)&quot;, allocations)),</span>
+<span class="fc" id="L220">                List.of(new Link(&quot;(see allocations)&quot;, allocations)),</span>
                 null,
                 null),
             new Step(
                 6,
                 reviewOpened,
-<span class="fc bfc" id="L224" title="All 2 branches covered.">                reviewOpened</span>
-<span class="fc" id="L225">                    ? &quot;Opened: &quot; + recruitment.getFacultyReviewOpeningDate()</span>
-<span class="fc" id="L226">                    : &quot;Not opened yet&quot;,</span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">                reviewOpened</span>
+<span class="fc" id="L227">                    ? &quot;Opened: &quot; + recruitment.getFacultyReviewOpeningDate()</span>
+<span class="fc" id="L228">                    : &quot;Not opened yet&quot;,</span>
                 null,
                 null,
                 reviewsAction,
@@ -234,11 +236,11 @@ import org.springframework.stereotype.Service;
             new Step(
                 7,
                 reviewClosed,
-<span class="fc bfc" id="L237" title="All 2 branches covered.">                reviewClosed</span>
-<span class="fc" id="L238">                    ? &quot;Closed&quot; + datedSuffix(recruitment.getFacultyReviewClosedAt())</span>
-<span class="fc bfc" id="L239" title="All 2 branches covered.">                    : recruitment.getFacultyRankingDeadline() == null</span>
-<span class="fc" id="L240">                        ? &quot;Not closed yet&quot;</span>
-<span class="fc" id="L241">                        : &quot;Deadline: &quot; + recruitment.getFacultyRankingDeadline(),</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">                reviewClosed</span>
+<span class="fc" id="L240">                    ? &quot;Closed&quot; + datedSuffix(recruitment.getFacultyReviewClosedAt())</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">                    : recruitment.getFacultyRankingDeadline() == null</span>
+<span class="fc" id="L242">                        ? &quot;Not closed yet&quot;</span>
+<span class="fc" id="L243">                        : &quot;Deadline: &quot; + recruitment.getFacultyRankingDeadline(),</span>
                 null,
                 null,
                 reviewsAction,
@@ -249,9 +251,9 @@ import org.springframework.stereotype.Service;
             new Step(
                 8,
                 assignmentComplete,
-<span class="fc bfc" id="L252" title="All 2 branches covered.">                assignmentComplete</span>
-<span class="fc" id="L253">                    ? &quot;Assignment complete&quot;</span>
-<span class="fc" id="L254">                    : &quot;Still to assign: &quot; + (target - assigned),</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">                assignmentComplete</span>
+<span class="fc" id="L255">                    ? &quot;Assignment complete&quot;</span>
+<span class="fc" id="L256">                    : &quot;Still to assign: &quot; + (target - assigned),</span>
                 null,
                 makeAssignments,
                 null,
@@ -262,54 +264,69 @@ import org.springframework.stereotype.Service;
             new Step(
                 9,
                 published,
-<span class="fc bfc" id="L265" title="All 2 branches covered.">                published</span>
-<span class="fc" id="L266">                    ? &quot;Released&quot; + datedSuffix(recruitment.getAssignmentsPublishedAt())</span>
-<span class="fc" id="L267">                    : &quot;Not released yet&quot;,</span>
+<span class="fc bfc" id="L267" title="All 2 branches covered.">                published</span>
+<span class="fc" id="L268">                    ? &quot;Released&quot; + datedSuffix(recruitment.getAssignmentsPublishedAt())</span>
+<span class="fc" id="L269">                    : &quot;Not released yet&quot;,</span>
                 null,
-<span class="fc bfc" id="L269" title="All 2 branches covered.">                published ? viewAssignments : null,</span>
-<span class="fc bfc" id="L270" title="All 2 branches covered.">                published ? null : &quot;publishAssignments&quot;,</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">                published ? viewAssignments : null,</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">                published ? null : &quot;publishAssignments&quot;,</span>
                 null,
                 viewAssignmentsLinks,
-<span class="fc" id="L273">                HiringDecisions.isTentative(recruitment),</span>
-<span class="fc bfc" id="L274" title="All 4 branches covered.">                published ? null : HiringDecisions.unmetPrerequisite(recruitment, assigned &gt; 0))),</span>
-<span class="fc bfc" id="L275" title="All 2 branches covered.">        reviewOpened ? rankingProgress(id, activeCourses) : null);</span>
+<span class="fc" id="L275">                HiringDecisions.isTentative(recruitment),</span>
+<span class="fc bfc" id="L276" title="All 4 branches covered.">                published ? null : HiringDecisions.unmetPrerequisite(recruitment, assigned &gt; 0)),</span>
+            // Issue #609: the title opens the Release Results modal both ways, to release the
+            // outcomes or, once released, to hide them again.
+            new Step(
+                10,
+                resultsReleased,
+<span class="fc bfc" id="L282" title="All 2 branches covered.">                resultsReleased</span>
+<span class="fc" id="L283">                    ? &quot;Released&quot; + datedSuffix(recruitment.getResultsReleasedAt())</span>
+<span class="fc" id="L284">                    : &quot;Not released yet&quot;,</span>
+                null,
+                null,
+                &quot;releaseResults&quot;,
+                null,
+                null,
+                null,
+<span class="fc bfc" id="L291" title="All 2 branches covered.">                resultsReleased ? null : ApplicantResults.unmetPrerequisite(recruitment))),</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">        reviewOpened ? rankingProgress(id, activeCourses) : null);</span>
   }
 
   /** The thermometers' figures: the allocated courses, and how many of them are ranked enough. */
   private RankingProgress rankingProgress(Long id, List&lt;RecruitmentCourse&gt; activeCourses) {
-<span class="fc" id="L280">    List&lt;RecruitmentCourse&gt; allocated =</span>
-<span class="fc bfc" id="L281" title="All 2 branches covered.">        activeCourses.stream().filter(course -&gt; course.getAllocation() &gt; 0).toList();</span>
-<span class="fc" id="L282">    Collection&lt;CourseTargets&gt; targets = courseTargetsService.targetsFor(id, allocated).values();</span>
-<span class="fc" id="L283">    return new RankingProgress(</span>
-<span class="fc" id="L284">        allocated.size(),</span>
-<span class="fc bfc" id="L285" title="All 2 branches covered.">        countWhere(targets, t -&gt; t.rankedCount() &gt;= t.allocation()),</span>
-<span class="fc" id="L286">        countWhere(</span>
+<span class="fc" id="L297">    List&lt;RecruitmentCourse&gt; allocated =</span>
+<span class="fc bfc" id="L298" title="All 2 branches covered.">        activeCourses.stream().filter(course -&gt; course.getAllocation() &gt; 0).toList();</span>
+<span class="fc" id="L299">    Collection&lt;CourseTargets&gt; targets = courseTargetsService.targetsFor(id, allocated).values();</span>
+<span class="fc" id="L300">    return new RankingProgress(</span>
+<span class="fc" id="L301">        allocated.size(),</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">        countWhere(targets, t -&gt; t.rankedCount() &gt;= t.allocation()),</span>
+<span class="fc" id="L303">        countWhere(</span>
             targets,
-<span class="fc bfc" id="L288" title="All 2 branches covered.">            t -&gt; t.rankedCount() &gt;= CourseTargetsService.requestedRankings(t.allocation())),</span>
+<span class="fc bfc" id="L305" title="All 2 branches covered.">            t -&gt; t.rankedCount() &gt;= CourseTargetsService.requestedRankings(t.allocation())),</span>
         CourseTargetsService.REQUESTED_RANKINGS_PER_POSITION);
   }
 
   private static int countWhere(Collection&lt;CourseTargets&gt; targets, Predicate&lt;CourseTargets&gt; test) {
-<span class="fc" id="L293">    return (int) targets.stream().filter(test).count();</span>
+<span class="fc" id="L310">    return (int) targets.stream().filter(test).count();</span>
   }
 
   /** &quot;1 course&quot; or &quot;7 courses&quot;. */
   private static String count(long n, String noun) {
-<span class="fc bfc" id="L298" title="All 2 branches covered.">    return n + &quot; &quot; + noun + (n == 1 ? &quot;&quot; : &quot;s&quot;);</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">    return n + &quot; &quot; + noun + (n == 1 ? &quot;&quot; : &quot;s&quot;);</span>
   }
 
   /** &quot;Tentative: not set&quot; rather than &quot;Tentative: null&quot; for a date nobody entered. */
   private static String orNotSet(Object date) {
-<span class="fc bfc" id="L303" title="All 2 branches covered.">    return date == null ? &quot;not set&quot; : date.toString();</span>
+<span class="fc bfc" id="L320" title="All 2 branches covered.">    return date == null ? &quot;not set&quot; : date.toString();</span>
   }
 
   /** &quot;: 2026-02-03&quot; for a stamped date, or nothing for a legacy row that was never stamped. */
   private static String datedSuffix(LocalDateTime stamp) {
-<span class="fc bfc" id="L308" title="All 2 branches covered.">    return stamp == null ? &quot;&quot; : &quot;: &quot; + dateOf(stamp);</span>
+<span class="fc bfc" id="L325" title="All 2 branches covered.">    return stamp == null ? &quot;&quot; : &quot;: &quot; + dateOf(stamp);</span>
   }
 
   private static String dateOf(LocalDateTime stamp) {
-<span class="fc" id="L312">    return stamp.toLocalDate().toString();</span>
+<span class="fc" id="L329">    return stamp.toLocalDate().toString();</span>
   }
 
   /**
@@ -318,8 +335,8 @@ import org.springframework.stereotype.Service;
    * Allocation page links.
    */
   static String qyy(String yyyyq) {
-<span class="fc" id="L321">    String letters = &quot;WSMF&quot;;</span>
-<span class="fc" id="L322">    return letters.charAt(Character.digit(yyyyq.charAt(4), 10) - 1) + yyyyq.substring(2, 4);</span>
+<span class="fc" id="L338">    String letters = &quot;WSMF&quot;;</span>
+<span class="fc" id="L339">    return letters.charAt(Character.digit(yyyyq.charAt(4), 10) - 1) + yyyyq.substring(2, 4);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

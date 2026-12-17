@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplicantResultDto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">taapply</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs.taapply.models</a> &gt; <span class="el_source">ApplicantResultDto.java</span></div><h1>ApplicantResultDto.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs.taapply.models;
+
+import edu.ucsb.cs.taapply.enums.RecruitmentType;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * The outcome of one application as its applicant sees it once the recruitment's results are
+ * released (issue #609): either the position they were offered, or no offer.
+ *
+ * &lt;p&gt;Like {@link SoftOfferDto}, this is a deliberate exception to {@code Application}'s own JSON,
+ * which never carries the tentative assignment: the position is sent only while the results are
+ * released.
+ *
+ * @param releasedAt when the results were released
+ * @param offered whether the applicant was offered a position; false means &quot;No offer&quot;
+ * @param position the lecture they were offered, with its instructor and meeting time; null with no
+ *     offer
+ * @param sections the lecture's discussion sections, null with no offer or when the UCSB API could
+ *     not be reached
+ */
+<span class="fc" id="L22">public record ApplicantResultDto(</span>
+    Long recruitmentId,
+    String quarter,
+    RecruitmentType type,
+    Long applicationId,
+    LocalDateTime releasedAt,
+    boolean offered,
+    SoftOfferDto.Course position,
+    List&lt;SoftOfferDto.Meeting&gt; sections) {}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
