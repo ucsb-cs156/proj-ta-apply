@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApplicantResults.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">taapply</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs.taapply.services</a> &gt; <span class="el_source">ApplicantResults.java</span></div><h1>ApplicantResults.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs.taapply.services;
+
+import edu.ucsb.cs.taapply.entity.Recruitment;
+import edu.ucsb.cs.taapply.enums.RecruitmentType;
+
+/**
+ * The rules about releasing results to applicants (issue #609, step 10 of the Recruitment Steps):
+ * once released, each applicant sees either the position they were offered or &quot;No offer&quot;, in place
+ * of an application that seemed pending for ever. One place, like {@link HiringDecisions} and
+ * {@link SoftOffers}, so the release endpoint, the steps endpoint, the applicant's own results and
+ * the notice to instructors agree.
+ *
+ * &lt;p&gt;Either every applicant of a recruitment sees their outcome or none does. The release can be
+ * taken back (the outcomes hidden again), which puts everything back as it was.
+ */
+public final class ApplicantResults {
+
+  private ApplicantResults() {}
+
+  public static final String RELEASE_HIRING_DECISIONS_FIRST =
+      &quot;Release hiring decisions (step 9) before releasing results to applicants.&quot;;
+  public static final String RELEASE_SOFT_OFFERS_FIRST =
+      &quot;Release soft offers before releasing results to applicants.&quot;;
+
+  /** Whether the results have been released (and not hidden again since). */
+  public static boolean isReleased(Recruitment recruitment) {
+<span class="fc bfc" id="L27" title="All 2 branches covered.">    return recruitment.getResultsReleasedAt() != null;</span>
+  }
+
+  /**
+   * Whether the applicants see their outcome now: the results are released, the hiring decisions
+   * they rest on are still published, and the admin has not hidden the recruitment (issue #496).
+   */
+  public static boolean areVisible(Recruitment recruitment) {
+<span class="fc bfc" id="L35" title="All 2 branches covered.">    return isReleased(recruitment)</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        &amp;&amp; Boolean.TRUE.equals(recruitment.getAssignmentsPublished())</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        &amp;&amp; !RecruitmentVisibility.isHidden(recruitment);</span>
+  }
+
+  /**
+   * The first prerequisite of releasing the results that is not met, as the message to show, or
+   * null when all are: hiring decisions are released (step 9) and, for a ULA recruitment, soft
+   * offers are released too, since those are how its offered applicants are told.
+   */
+  public static String unmetPrerequisite(Recruitment recruitment) {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">    if (!Boolean.TRUE.equals(recruitment.getAssignmentsPublished())) {</span>
+<span class="fc" id="L47">      return RELEASE_HIRING_DECISIONS_FIRST;</span>
+    }
+<span class="fc bfc" id="L49" title="All 4 branches covered.">    if (recruitment.getType() == RecruitmentType.ULA &amp;&amp; !SoftOffers.isReleased(recruitment)) {</span>
+<span class="fc" id="L50">      return RELEASE_SOFT_OFFERS_FIRST;</span>
+    }
+<span class="fc" id="L52">    return null;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

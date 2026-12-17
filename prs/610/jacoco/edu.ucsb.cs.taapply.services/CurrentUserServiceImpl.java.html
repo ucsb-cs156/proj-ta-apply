@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CurrentUserServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">taapply</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs.taapply.services</a> &gt; <span class="el_source">CurrentUserServiceImpl.java</span></div><h1>CurrentUserServiceImpl.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs.taapply.services;
+
+import edu.ucsb.cs.taapply.entity.User;
+import edu.ucsb.cs.taapply.model.CurrentUser;
+import edu.ucsb.cs.taapply.repository.UserRepository;
+import java.util.Collection;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.stereotype.Service;
+
+<span class="fc" id="L17">@Slf4j</span>
+@Service
+<span class="fc" id="L19">public class CurrentUserServiceImpl extends CurrentUserService {</span>
+
+  @Autowired private UserRepository userRepository;
+  @Autowired private GrantedAuthoritiesService grantedAuthoritiesService;
+
+  @Autowired private GoogleSignInService googleSignInService;
+
+  @Override
+  public CurrentUser getCurrentUser() {
+<span class="fc" id="L28">    log.info(&quot;getCurrentUser called&quot;);</span>
+<span class="fc" id="L29">    User user = getUser();</span>
+<span class="fc" id="L30">    log.info(&quot;getCurrentUser: user is {}&quot;, user);</span>
+<span class="fc" id="L31">    CurrentUser cu = CurrentUser.builder().user(user).roles(getRoles()).build();</span>
+<span class="fc" id="L32">    log.info(&quot;getCurrentUser returns {}&quot;, cu);</span>
+<span class="fc" id="L33">    return cu;</span>
+  }
+
+  @Override
+  public User getUser() {
+<span class="fc" id="L38">    SecurityContext securityContext = SecurityContextHolder.getContext();</span>
+<span class="fc" id="L39">    Authentication authentication = securityContext.getAuthentication();</span>
+<span class="fc" id="L40">    log.info(&quot;getUser: authentication is {}&quot;, authentication);</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">    if (authentication instanceof OAuth2AuthenticationToken) {</span>
+<span class="fc" id="L42">      OidcUser oAuthUser = (OidcUser) authentication.getPrincipal();</span>
+<span class="fc" id="L43">      log.info(&quot;getUser: oAuthUser is {}&quot;, oAuthUser);</span>
+<span class="fc" id="L44">      User user = userRepository.findByEmail(oAuthUser.getEmail()).orElse(null);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">      if (user != null) {</span>
+<span class="fc" id="L46">        log.info(&quot;getUser: user found in repository: {}&quot;, user);</span>
+<span class="fc" id="L47">        return user;</span>
+      }
+<span class="fc" id="L49">      googleSignInService.signInUser((OidcUser) oAuthUser);</span>
+<span class="fc" id="L50">      user = userRepository.findByEmail(oAuthUser.getEmail()).orElse(null);</span>
+<span class="fc" id="L51">      log.info(&quot;getUser: user after processSignIn is {}&quot;, user);</span>
+<span class="fc" id="L52">      return user;</span>
+    }
+    // No authentication at all on a thread outside a request, such as the nightly scheduled
+    // refresh (issue #464): there is no user, and that must not be an error, or launching a job
+    // from there fails before the job is recorded.
+<span class="fc bfc" id="L57" title="All 2 branches covered.">    if (authentication == null) {</span>
+<span class="fc" id="L58">      log.info(&quot;getUser: no authentication, returning null&quot;);</span>
+<span class="fc" id="L59">      return null;</span>
+    }
+<span class="fc" id="L61">    log.info(&quot;getUser: authentication is not OAuth2AuthenticationToken, returning null&quot;);</span>
+<span class="fc" id="L62">    log.info(&quot;getUser: authentication class is {}&quot;, authentication.getClass().getName());</span>
+<span class="fc" id="L63">    return null;</span>
+  }
+
+  @Override
+  public Collection&lt;? extends GrantedAuthority&gt; getRoles() {
+    // With independent roles there is no RoleHierarchy to expand: every role a user holds
+    // (including ROLE_USER) is granted explicitly at sign-in and on each request, so the
+    // authorities already on the security context are the complete set.
+<span class="fc" id="L71">    return grantedAuthoritiesService.getGrantedAuthorities();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
