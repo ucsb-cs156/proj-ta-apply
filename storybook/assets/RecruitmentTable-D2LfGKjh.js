@@ -1,0 +1,32 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{t}from"./jsx-runtime-MKhVqBIO.js";import{n,r}from"./OurTable-BqhgxRwZ.js";import{c as i,n as a}from"./quarterUtilities-DiEFC1Pa.js";function o({recruitments:e,testIdPrefix:t=`RecruitmentTable`}){let r={style:{width:`1%`,whiteSpace:`nowrap`}},a=[{header:`Quarter`,accessorKey:`quarter`,meta:r,cell:({cell:e})=>i(e.row.original.quarter)},{header:`Type`,accessorKey:`type`,meta:r},{header:`Status`,accessorKey:`applicationStatus`,meta:r},{header:c(`Tentative`,`Opening`),accessorKey:`tentativeOpeningDate`,meta:r},{header:c(`Primary`,`Consideration`),accessorKey:`primaryConsiderationDate`,meta:r},{header:c(`Actually`,`Opened`),accessorKey:`actualOpeningDate`,meta:r},{header:c(`Actually`,`Closed`),accessorKey:`actualClosingDate`,meta:r},{header:c(`Faculty Review`,`Status`),accessorKey:`reviewStatus`,meta:r},{header:c(`Faculty Reviews`,`Opened`),accessorKey:`facultyReviewOpeningDate`,meta:r},{header:c(`Faculty Ranking`,`Deadline`),accessorKey:`facultyRankingDeadline`,meta:{style:{width:`100%`}}}];return(0,s.jsx)(n,{data:Array.isArray(e)?e:[],columns:a,testid:t})}var s,c;function l(){return(l=e((()=>{r(),a(),s=t(),c=(e,t)=>(0,s.jsxs)(s.Fragment,{children:[e,` `,(0,s.jsx)(`br`,{}),t]}),o.__docgenInfo={description:`The fields of one or more recruitments, read-only: for repeating a recruitment at the top of
+its applications page. The Admin > Recruitments page itself shows cards (RecruitmentCards).`,methods:[],displayName:`RecruitmentTable`,props:{recruitments:{required:!0,tsType:{name:`Array`,elements:[{name:`signature`,type:`object`,raw:`{
+  id: number;
+  quarter: string;
+  type: "TA" | "ULA";
+  applicationStatus: "OPEN" | "CLOSED";
+  tentativeOpeningDate: string | null;
+  primaryConsiderationDate: string | null;
+  actualOpeningDate: string | null;
+  actualClosingDate: string | null;
+  reviewStatus: "NotStarted" | "Open" | "Closed";
+  facultyReviewOpeningDate: string | null;
+  facultyRankingDeadline: string | null;
+  /** When the course list was last filled from the UCSB API (issue #124); null until it has been. */
+  courseDataLastUpdated?: string | null;
+  /** How many TAs or ULAs the recruitment expects to hire in all (issue #174); at least 1. */
+  totalHiringTarget?: number;
+  /** Counts the Auto Allocate runs (issue #278); an allocation edit carries it to prove it is current. */
+  allocationBulkVersion?: number;
+  /** Who may see the allocations (issues #178 and #224); admins only by default. */
+  allocationVisibility?: AllocationVisibility;
+  /** Whether the assignments page and its CSVs are open to admins and faculty (issue #180). */
+  assignmentsPublished?: boolean;
+  /** When soft offers were released to the assigned ULA applicants (issue #485); null until then. */
+  softOffersReleasedAt?: string | null;
+  /** By when the assigned applicants are asked to answer their soft offer (issue #485). */
+  softOfferDeadline?: string | null;
+  /** When the outcomes were released to the applicants (issue #609); null until then, or once hidden again. */
+  resultsReleasedAt?: string | null;
+  /** Issue #496: whether the admin has hidden the recruitment from students and instructors. */
+  hidden?: boolean;
+}`,signature:{properties:[{key:`id`,value:{name:`number`,required:!0}},{key:`quarter`,value:{name:`string`,required:!0}},{key:`type`,value:{name:`union`,raw:`"TA" | "ULA"`,elements:[{name:`literal`,value:`"TA"`},{name:`literal`,value:`"ULA"`}],required:!0}},{key:`applicationStatus`,value:{name:`union`,raw:`"OPEN" | "CLOSED"`,elements:[{name:`literal`,value:`"OPEN"`},{name:`literal`,value:`"CLOSED"`}],required:!0}},{key:`tentativeOpeningDate`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!0}},{key:`primaryConsiderationDate`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!0}},{key:`actualOpeningDate`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!0}},{key:`actualClosingDate`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!0}},{key:`reviewStatus`,value:{name:`union`,raw:`"NotStarted" | "Open" | "Closed"`,elements:[{name:`literal`,value:`"NotStarted"`},{name:`literal`,value:`"Open"`},{name:`literal`,value:`"Closed"`}],required:!0}},{key:`facultyReviewOpeningDate`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!0}},{key:`facultyRankingDeadline`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!0}},{key:`courseDataLastUpdated`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!1},description:`When the course list was last filled from the UCSB API (issue #124); null until it has been.`},{key:`totalHiringTarget`,value:{name:`number`,required:!1},description:`How many TAs or ULAs the recruitment expects to hire in all (issue #174); at least 1.`},{key:`allocationBulkVersion`,value:{name:`number`,required:!1},description:`Counts the Auto Allocate runs (issue #278); an allocation edit carries it to prove it is current.`},{key:`allocationVisibility`,value:{name:`AllocationVisibility`,required:!1},description:`Who may see the allocations (issues #178 and #224); admins only by default.`},{key:`assignmentsPublished`,value:{name:`boolean`,required:!1},description:`Whether the assignments page and its CSVs are open to admins and faculty (issue #180).`},{key:`softOffersReleasedAt`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!1},description:`When soft offers were released to the assigned ULA applicants (issue #485); null until then.`},{key:`softOfferDeadline`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!1},description:`By when the assigned applicants are asked to answer their soft offer (issue #485).`},{key:`resultsReleasedAt`,value:{name:`union`,raw:`string | null`,elements:[{name:`string`},{name:`null`}],required:!1},description:`When the outcomes were released to the applicants (issue #609); null until then, or once hidden again.`},{key:`hidden`,value:{name:`boolean`,required:!1},description:`Issue #496: whether the admin has hidden the recruitment from students and instructors.`}]}}],raw:`Recruitment[]`},description:``},testIdPrefix:{required:!1,tsType:{name:`string`},description:``,defaultValue:{value:`"RecruitmentTable"`,computed:!1}}}}})))()}export{l as n,o as t};
