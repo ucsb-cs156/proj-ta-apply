@@ -10,7 +10,7 @@ DeveloperModeDesign.md (fake data for test instances).
 
 ## The Recruitment Steps
 
-A recruitment is run in nine steps. Steps have *hard* prerequisites (must happen first) and
+A recruitment is run in ten steps. Steps have *hard* prerequisites (must happen first) and
 *soft* prerequisites (the preferred order, not enforced).
 
 | # | Step | Hard prerequisites | Soft prerequisites |
@@ -24,6 +24,7 @@ A recruitment is run in nine steps. Steps have *hard* prerequisites (must happen
 | 7 | Close Faculty Ranking | 6 | |
 | 8 | Assign Candidates to Slots | 6 | 7 |
 | 9 | Release Hiring Decisions | 4, 7, 8 | |
+| 10 | Release Results to Applicants | 9 (and, for ULA, the soft offers released) | |
 
 \* Allocation visibility has three settings, chosen in one place: **admins only** (the
 default), **each faculty member sees the allocations for the courses they teach**, or **all
@@ -33,12 +34,13 @@ choose is up to the admin.
 ### The diagram
 
 The steps are drawn left to right in two rows: steps 2, 4 and 7 on the top row, steps 3, 5,
-6, 8 and 9 on the bottom row, and step 1 at the left between the rows. Boxes are rectangles
+6, 8, 9 and 10 on the bottom row, and step 1 at the left between the rows. Boxes are rectangles
 with rounded corners sized to their text, labels broken over up to three lines with a hanging
 indent so the step numbers stick out, in Arial Narrow (Liberation Sans Narrow and Arial as
 fallbacks) at 13px. Hard prerequisites are solid arrows, soft ones dashed; a legend explains
 both, and the footnote for step 5 sits under the legend. Step 7 is centred above the gap between
-6 and 8. The diagram is 835 × 392 units and scales to its container.
+6 and 8. The diagram is 964 × 392 units (835 before step 10 was added, issue #609) and scales to its
+container.
 
 There are two versions, TA and ULA, differing only in the words TA/ULA in steps 1, 2 and 4.
 
@@ -74,6 +76,7 @@ with three additions:
 | 7 | `Closed: {date faculty rankings closed}`; before that `Deadline: {facultyRankingDeadline}` if a deadline is set, else `Not closed yet` | reviews closed after having been open | the Close Faculty Rankings modal; and a separate link **(see rankings)** → the Courses page |
 | 8 | `Still to assign: n` while tentative assignments < target; `Assignment complete` otherwise | assignments ≥ target | the admin Assignments page, `/admin/recruitments/:id/assignments`, where the assignments are made; and a separate link **Make Assignments** → the same page (issue #317; until then the link read **(see assignments)** and went to the read-only page, the same as under step 9) |
 | 9 | `Released: {date hiring decisions released}` or `Not released yet`, followed by the reopening note below when it applies | assignments published | before publishing, the Release Assignments (publish) modal; after publishing, the read-only assignments page, `/recruitments/:id/assignments`; and, published or not, a separate link **View Assignments** → that read-only page (issue #358 sent it there; issue #317 named it; before publishing the page says the assignments are not published yet) |
+| 10 | `Released: {date the results were released}` or `Not released yet` | results released to applicants | the Release Results to Applicants modal; once released, the same box opens Hide Recruitment Outcomes (issue #609) |
 
 Steps 8 and 9 both concern assignments, so their links are worded to tell the two pages apart
 (issue #317): **Make Assignments** is the admin page where candidates are assigned to slots, **View
@@ -115,8 +118,42 @@ Maritza, or the ULA program directors, say they have been notified). The text ca
 (`instructorNotice` of `GET /api/assignments`, null otherwise): never before publishing; for a ULA
 recruitment, not once soft offers are released, which is how its students are told; a TA
 recruitment's students are told outside the app, so its notice stays for as long as the
-assignments are published. A "students notified" step that would take the TA notice down is a
-possible follow-up.
+assignments are published. Step 10, Release Results to Applicants (issue #609), is the "students
+notified" step: once the results are released the notice no longer shows, for TA and ULA alike,
+and hiding the outcomes again brings it back.
+
+### Release Results to Applicants (issue #609)
+
+Until step 10, an applicant who was not offered a position is told nothing, and their
+application seems to stay pending. Releasing the results tells every applicant of the
+recruitment at once: on the student's home page the recruitment's card gets an **Outcome**
+section with either the position offered (the lecture, its instructor and their email where it
+is known, its days and times, and its sections, from the UCSB API) or **No offer**; the status
+line of the application page says `Offered a position: {course}` or `No offer` instead of the
+stored status. The outcomes are released or hidden for the whole recruitment, never one
+applicant at a time.
+
+- **Storage.** The nullable column `recruitments.results_released_at` (changeset 082) holds the
+  moment of the release; null means not released. It is in the recruitment's Change History.
+- **Prerequisites.** Hiring decisions released (step 9) and, for a ULA recruitment, the soft
+  offers released first: an offered ULA already sees their position in the soft offer, so the
+  release adds only **No offer** for the others, and the card does not repeat the position under
+  the soft offer. `PUT /api/admin/recruitments/resultsReleased?id=&released=true` refuses with the
+  step still to do; hiding (`released=false`) is never refused, and a call that changes nothing
+  records nothing.
+- **What applicants see.** `GET /api/results/mine` answers, for the signed-in user's
+  non-cancelled applications, the outcome of each recruitment whose results are released, whose
+  hiring decisions are still published and which is not hidden. An application hidden by an admin
+  reads as **No offer**. While the results are released, an assignment made or changed is seen at
+  once; there is no need to hide the outcomes to keep working.
+- **The confirmation.** `GET /api/admin/recruitments/{id}/results/preview` gives the counts of
+  applicants offered and not offered a position, a real applicant of each kind (the first offered,
+  and the first not offered who is not hidden), the instructors' notice that releasing takes down
+  (or hiding brings back) and the step still to do. The modal shows each applicant's card before
+  and after, side by side, as the student sees it; for ULA it says the offered applicants keep their
+  soft offer instead of showing that card. Its buttons are **Release Results** and **Cancel (do not
+  release results)**; once released, **Hide Recruitment Outcomes** and **Cancel (keep recruitment
+  outcomes visible to students)**.
 
 **The assignments page and how instructors reach it (issue #581).** Until this issue the
 instructor home page never offered the page: `GET /api/instructor/recruitments` did not send

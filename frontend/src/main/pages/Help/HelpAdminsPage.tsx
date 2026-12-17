@@ -1092,7 +1092,9 @@ export default function HelpAdminsPage(): React.JSX.Element {
               Notices for releasing TA/ULA Assignments to Instructors
             </a>{" "}
             text from the settings page of its type, until the students have
-            been told (for a ULA recruitment, until soft offers are released).
+            been told: until the results are{" "}
+            <a href="#release-results">released to applicants</a> (step 10) or,
+            for a ULA recruitment, until soft offers are released.
           </li>
           <li id="soft-offers" data-testid="HelpAdminsPage-soft-offers">
             <strong>Release Soft Offers.</strong> On a ULA recruitment&apos;s
@@ -1157,6 +1159,35 @@ export default function HelpAdminsPage(): React.JSX.Element {
             Admins and <a href="#hiring-staff">hiring staff</a> only: the page
             holds the applicants&apos; comments. Soft offers are optional and
             not a step of the diagram.
+          </li>
+          <li id="release-results" data-testid="HelpAdminsPage-release-results">
+            <strong>Release Results to Applicants.</strong> Step 10 of the
+            card&apos;s diagram. Until it is done, an applicant who was not
+            offered a position sees nothing about the outcome, and their
+            application seems to stay pending. Releasing the results tells every
+            applicant of the recruitment at once: an applicant offered a
+            position sees it on their home page card (the course, the
+            lecture&apos;s days and times, its discussion sections, and the
+            instructor with their email where it is known), and everyone else
+            sees <em>No offer</em>; the status on their application page says
+            the same. A ULA applicant offered a position already sees it in
+            their soft offer, so for a ULA recruitment the results can be
+            released only after the soft offers, and the release adds{" "}
+            <em>No offer</em> for the others. Releasing needs the hiring
+            decisions released (step 9) first. The confirmation box shows, with
+            real applicants of the recruitment, each kind of card before and
+            after, and how many applicants will see each. Releasing also takes
+            down the notice at the top of the instructors&apos; View Assignments
+            page, since the students have now been told; the box shows that
+            notice&apos;s text. Once released, step 10 shows a green check and
+            the date, and opening it again offers{" "}
+            <strong>Hide Recruitment Outcomes</strong>, which puts everything
+            back as it was (the notice included). There is no need to hide the
+            outcomes to keep working: an assignment made or changed afterwards
+            is seen by the applicant at once (and, for a ULA, shows a soft
+            offer). The outcomes are released or hidden for the whole
+            recruitment, never one applicant at a time. Releasing and hiding are
+            recorded in the Change History.
           </li>
           <li id="change-history" data-testid="HelpAdminsPage-change-history">
             <strong>Change History.</strong> Every change to the recruitment

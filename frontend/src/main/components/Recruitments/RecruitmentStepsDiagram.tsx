@@ -54,7 +54,7 @@ type RecruitmentStepsDiagramProps = {
 
 /**
  * The Recruitment Steps diagram (docs/design/AdminUserInterfaceDesign.md). Static mode draws the
- * agreed nine-step diagram for a TA or ULA recruitment: two rows of rounded boxes, solid arrows for
+ * agreed ten-step diagram for a TA or ULA recruitment: two rows of rounded boxes, solid arrows for
  * hard prerequisites and dashed ones for soft, a legend and the footnote on step 5. Live mode, given
  * a recruitment's steps, adds a green check to each step that is done, a status line along the
  * bottom of each box, and makes the titles links to the page or card modal that performs the step.

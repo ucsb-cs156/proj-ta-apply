@@ -18,6 +18,7 @@ import { DELETE_TOOLTIP } from "main/components/Recruitments/RecruitmentCardLayo
 import { applicationsText } from "main/utils/adminApplications";
 import { sortRecruitments } from "main/utils/recruitmentSort";
 import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
+import { resultsPreviewFixtures } from "fixtures/applicantResultFixtures";
 import { STALE_CONFIRMATION_MESSAGE } from "main/utils/recruitmentActions";
 
 const mockToast = vi.fn();
@@ -148,6 +149,12 @@ const stepsFor = (recruitment) => ({
           href: `/recruitments/${recruitment.id}/assignments`,
         },
       ],
+    },
+    {
+      number: 10,
+      done: false,
+      label: "Not released yet",
+      action: "releaseResults",
     },
   ],
 });
@@ -699,7 +706,7 @@ describe("RecruitmentCards tests", () => {
     expect(mockToast).toHaveBeenCalledTimes(1);
     // No confirmation dialog on the way.
     expect(screen.queryByRole("dialog")).toBeNull();
-    await waitFor(() => expect(invalidateQueriesSpy).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(invalidateQueriesSpy).toHaveBeenCalledTimes(7));
     for (const key of [
       "/api/admin/recruitments/all",
       "/api/admin/recruitments/steps",
@@ -707,6 +714,7 @@ describe("RecruitmentCards tests", () => {
       "/api/recruitments/applicable",
       "/api/applications/mine",
       "/api/hiringStaff/recruitments",
+      "/api/results/mine",
     ]) {
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: [key] });
     }
@@ -797,7 +805,7 @@ describe("RecruitmentCards tests", () => {
     expect(axiosMock.history.put[0].url).toBe("/api/admin/recruitments/status");
     expect(axiosMock.history.put[0].params).toEqual({ id: 3, status: "OPEN" });
     // The list is refreshed from the backend afterwards, and the modal closes.
-    await waitFor(() => expect(invalidateQueriesSpy).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(invalidateQueriesSpy).toHaveBeenCalledTimes(7));
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
       queryKey: ["/api/admin/recruitments/all"],
     });
@@ -811,6 +819,7 @@ describe("RecruitmentCards tests", () => {
       "/api/recruitments/applicable",
       "/api/applications/mine",
       "/api/hiringStaff/recruitments",
+      "/api/results/mine",
     ]) {
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: [key] });
     }
@@ -1527,12 +1536,12 @@ describe("RecruitmentCards tests", () => {
     // Every box but step 1 is not done in the mocked steps, so each is at step 2 (TA or ULA).
     expect(
       await screen.findByTestId("Cards-card-0-steps-summary"),
-    ).toHaveTextContent("Step 2 of 9: Open TA Applications");
+    ).toHaveTextContent("Step 2 of 10: Open TA Applications");
     expect(screen.getByTestId("Cards-card-1-steps-summary")).toHaveTextContent(
-      "Step 2 of 9: Open TA Applications",
+      "Step 2 of 10: Open TA Applications",
     );
     expect(screen.getByTestId("Cards-card-2-steps-summary")).toHaveTextContent(
-      "Step 2 of 9: Open ULA Applications",
+      "Step 2 of 10: Open ULA Applications",
     );
     for (const id of [3, 1, 2]) {
       expect(stepsGets(id)).toHaveLength(1);
@@ -1785,6 +1794,55 @@ describe("RecruitmentCards tests", () => {
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(mockToast).toHaveBeenCalledWith("Soft offers released.");
+  });
+
+  // ---- Issue #609: Release Results to Applicants ----
+
+  test("step 10 opens the Release Results modal; Cancel closes it; releasing puts and closes", async () => {
+    axiosMock
+      .onGet("/api/admin/recruitments/6/results/preview")
+      .reply(200, resultsPreviewFixtures.taToRelease);
+    axiosMock
+      .onPut("/api/admin/recruitments/resultsReleased")
+      .reply(200, recruitmentsFixtures.resultsReleasedTa);
+    renderCards([recruitmentsFixtures.publishedTa]);
+
+    await userEvent.click(await stepButton(0, 10));
+    const modal = await screen.findByTestId("Cards-release-results-modal");
+    expect(modal).toHaveTextContent("Release Results to Applicants: F25 TA");
+    expect(
+      await screen.findByTestId("Cards-release-results-counts"),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("Cards-release-results-cancel"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(axiosMock.history.put).toHaveLength(0);
+
+    await userEvent.click(await stepButton(0, 10));
+    await userEvent.click(
+      await screen.findByTestId("Cards-release-results-confirm"),
+    );
+    await waitFor(() => expect(axiosMock.history.put).toHaveLength(1));
+    expect(axiosMock.history.put[0].url).toBe(
+      "/api/admin/recruitments/resultsReleased",
+    );
+    expect(axiosMock.history.put[0].params).toEqual({ id: 6, released: true });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mockToast).toHaveBeenCalledWith("Results released to applicants.");
+  });
+
+  test("step 10 of a recruitment whose results are released offers Hide Recruitment Outcomes", async () => {
+    axiosMock
+      .onGet("/api/admin/recruitments/6/results/preview")
+      .reply(200, resultsPreviewFixtures.taReleased);
+    renderCards([recruitmentsFixtures.resultsReleasedTa]);
+
+    await userEvent.click(await stepButton(0, 10));
+    expect(
+      await screen.findByTestId("Cards-release-results-modal"),
+    ).toHaveTextContent("Hide Recruitment Outcomes: F25 TA");
+    expect(
+      screen.getByTestId("Cards-release-results-confirm"),
+    ).toHaveTextContent("Hide Recruitment Outcomes");
   });
 
   test("a TA card and an unpublished ULA card have no Release Soft Offers button", () => {

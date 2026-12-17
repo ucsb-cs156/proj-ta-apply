@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * Where a recruitment stands in the nine steps of the Recruitment Steps flow (issue #231, design in
+ * Where a recruitment stands in the ten steps of the Recruitment Steps flow (issue #231, design in
  * docs/design/AdminUserInterfaceDesign.md): for each step whether it is done, the label shown along
  * the bottom of its box, and what its title opens (a page or one of the card's modals). The
  * response matches the types in {@code frontend/src/main/utils/recruitmentSteps.ts}, so the
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service;
  *
  * <p>Steps: 1 Create, 2 Open Applications, 3 Budget / Allocations, 4 Close Applications, 5 Release
  * Allocations, 6 Open Faculty Ranking, 7 Close Faculty Ranking, 8 Assign Candidates, 9 Release
- * Hiring Decisions.
+ * Hiring Decisions, 10 Release Results to Applicants (issue #609).
  */
 @Service
 public class RecruitmentStepsService {
@@ -52,8 +52,9 @@ public class RecruitmentStepsService {
    *     buttons on the card
    * @param tentative step 9 only: hiring decisions are released but applications or faculty ranking
    *     have been reopened
-   * @param blockedReason step 9 only, while not released: the message naming the first prerequisite
-   *     of releasing hiring decisions that is not met (issue #237); null when all are
+   * @param blockedReason steps 9 and 10, while not released: the message naming the first
+   *     prerequisite of releasing hiring decisions (issue #237) or results (issue #609) that is not
+   *     met; null when all are
    */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public record Step(
@@ -98,7 +99,7 @@ public class RecruitmentStepsService {
       List<Step> steps,
       RankingProgress rankingProgress) {}
 
-  /** The status of all nine steps of the recruitment, in order. */
+  /** The status of all ten steps of the recruitment, in order. */
   public Steps stepsFor(Recruitment recruitment) {
     Long id = recruitment.getId();
     String courses = "/admin/recruitments/" + id + "/courses";
@@ -119,6 +120,7 @@ public class RecruitmentStepsService {
             .mapToInt(Integer::intValue)
             .sum();
     boolean published = Boolean.TRUE.equals(recruitment.getAssignmentsPublished());
+    boolean resultsReleased = ApplicantResults.isReleased(recruitment);
 
     boolean opened = recruitment.getActualOpeningDate() != null;
     boolean closed = recruitment.getActualClosingDate() != null && !applicationsOpen;
@@ -271,7 +273,22 @@ public class RecruitmentStepsService {
                 null,
                 viewAssignmentsLinks,
                 HiringDecisions.isTentative(recruitment),
-                published ? null : HiringDecisions.unmetPrerequisite(recruitment, assigned > 0))),
+                published ? null : HiringDecisions.unmetPrerequisite(recruitment, assigned > 0)),
+            // Issue #609: the title opens the Release Results modal both ways, to release the
+            // outcomes or, once released, to hide them again.
+            new Step(
+                10,
+                resultsReleased,
+                resultsReleased
+                    ? "Released" + datedSuffix(recruitment.getResultsReleasedAt())
+                    : "Not released yet",
+                null,
+                null,
+                "releaseResults",
+                null,
+                null,
+                null,
+                resultsReleased ? null : ApplicantResults.unmetPrerequisite(recruitment))),
         reviewOpened ? rankingProgress(id, activeCourses) : null);
   }
 

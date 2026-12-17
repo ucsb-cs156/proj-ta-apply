@@ -15,7 +15,7 @@ describe("RecruitmentStepsPanel tests", () => {
     );
 
     expect(screen.getByTestId("P-summary")).toHaveTextContent(
-      "Step 7 of 9: Close Faculty Ranking",
+      "Step 7 of 10: Close Faculty Ranking",
     );
     const toggle = screen.getByTestId("P-toggle");
     expect(toggle).toHaveTextContent("Show steps");
@@ -70,7 +70,7 @@ describe("RecruitmentStepsPanel tests", () => {
     );
     expect(screen.getByTestId("P-diagram")).toHaveClass("mt-2");
     expect(screen.getByTestId("P-summary")).toHaveTextContent(
-      "Step 2 of 9: Open TA Applications",
+      "Step 2 of 10: Open TA Applications",
     );
     expect(screen.getByTestId("P-steps-step-1-title")).toHaveTextContent(
       "Create TA Recruitment",
@@ -79,11 +79,13 @@ describe("RecruitmentStepsPanel tests", () => {
 
   test("says when every step is done, and has a default test id prefix", () => {
     render(
-      <RecruitmentStepsPanel steps={recruitmentStepsFixtures.published} />,
+      <RecruitmentStepsPanel
+        steps={recruitmentStepsFixtures.resultsReleased}
+      />,
     );
     expect(
       screen.getByTestId("RecruitmentStepsPanel-summary"),
-    ).toHaveTextContent("All 9 steps done");
+    ).toHaveTextContent("All 10 steps done");
     expect(
       screen.getByTestId("RecruitmentStepsPanel-toggle"),
     ).toHaveTextContent("Show steps");

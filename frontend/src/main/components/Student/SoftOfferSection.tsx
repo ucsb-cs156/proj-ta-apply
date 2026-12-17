@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { Button, Form, Table } from "react-bootstrap";
+import { Button, Form } from "react-bootstrap";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { fillNoticeFields } from "main/utils/noticeFields";
 import { formatPacificDateTime } from "main/utils/pacificTime";
+import PositionDetails from "main/components/Student/PositionDetails";
 import {
-  SECTIONS_NONE,
-  SECTIONS_NOTE,
-  SECTIONS_UNAVAILABLE,
   SOFT_OFFER_DECISIONS,
   SOFT_OFFER_INTRO,
   SUBMIT_RESPONSE_LABEL,
@@ -31,8 +29,6 @@ type SoftOfferSectionProps = {
   responding?: boolean;
   testIdPrefix?: string;
 };
-
-const blank = (text: string | null | undefined): string => text ?? "";
 
 /**
  * The Soft Offer section of a student's recruitment card (issue #486): the lecture they have been
@@ -68,67 +64,11 @@ export default function SoftOfferSection({
         Soft Offer
       </h3>
       <p data-testid={id("intro")}>{SOFT_OFFER_INTRO}</p>
-      <Table size="sm" bordered responsive data-testid={id("course")}>
-        <thead>
-          <tr>
-            <th>Course Number</th>
-            <th>Instructor</th>
-            <th>Instructor Email</th>
-            <th>Lecture Day</th>
-            <th>Lecture Start Time</th>
-            <th>Lecture End Time</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td data-testid={id("course-number")}>{course.courseNumber}</td>
-            <td data-testid={id("course-instructor")}>
-              {blank(course.instructor)}
-            </td>
-            <td data-testid={id("course-instructor-email")}>
-              {blank(course.instructorEmail)}
-            </td>
-            <td data-testid={id("course-days")}>{blank(course.days)}</td>
-            <td data-testid={id("course-begin")}>{blank(course.beginTime)}</td>
-            <td data-testid={id("course-end")}>{blank(course.endTime)}</td>
-          </tr>
-        </tbody>
-      </Table>
-      {sections === null ? (
-        <p className="text-muted" data-testid={id("sections-unavailable")}>
-          {SECTIONS_UNAVAILABLE}
-        </p>
-      ) : sections.length === 0 ? (
-        <p className="text-muted" data-testid={id("sections-none")}>
-          {SECTIONS_NONE}
-        </p>
-      ) : (
-        <>
-          <Table size="sm" bordered responsive data-testid={id("sections")}>
-            <thead>
-              <tr>
-                <th>Section</th>
-                <th>Section Day</th>
-                <th>Section Start Time</th>
-                <th>Section End Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sections.map((meeting, i) => (
-                <tr key={i} data-testid={id(`section-${i}`)}>
-                  <td>{blank(meeting.section)}</td>
-                  <td>{blank(meeting.days)}</td>
-                  <td>{blank(meeting.beginTime)}</td>
-                  <td>{blank(meeting.endTime)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-          <p className="text-muted small" data-testid={id("sections-note")}>
-            {SECTIONS_NOTE}
-          </p>
-        </>
-      )}
+      <PositionDetails
+        course={course}
+        sections={sections}
+        testIdPrefix={testIdPrefix}
+      />
       {offer.notice !== null && (
         <div data-testid={id("notice")}>
           <ReactMarkdown remarkPlugins={[remarkGfm]}>

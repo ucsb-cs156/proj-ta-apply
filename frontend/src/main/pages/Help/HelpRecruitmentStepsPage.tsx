@@ -8,7 +8,7 @@ import { stepTitle, type RecruitmentType } from "main/utils/recruitmentSteps";
 import { STEP_EXPLANATIONS } from "main/utils/recruitmentStepsHelp";
 
 /**
- * Help → Recruitment Steps: /help/recruitment-steps (issue #232). The nine steps of a recruitment
+ * Help → Recruitment Steps: /help/recruitment-steps (issue #232). The ten steps of a recruitment
  * drawn as a diagram of what must happen before what, with a sentence on each, for admins and
  * instructors. The diagram is the same component the recruitment cards show live.
  */
@@ -25,8 +25,8 @@ export default function HelpRecruitmentStepsPage(): React.JSX.Element {
       <div className="pt-2" data-testid="HelpRecruitmentStepsPage">
         <h1 className="my-4">Recruitment Steps</h1>
         <p>
-          A recruitment is run in nine steps, once for TAs and once for ULAs
-          each quarter. Some steps must happen before others; the diagram shows
+          A recruitment is run in ten steps, once for TAs and once for ULAs each
+          quarter. Some steps must happen before others; the diagram shows
           which.
         </p>
         <Form.Group

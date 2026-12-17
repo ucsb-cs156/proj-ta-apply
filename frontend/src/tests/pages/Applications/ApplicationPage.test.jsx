@@ -11,6 +11,7 @@ import applicationsFixtures from "fixtures/applicationsFixtures";
 import courseSectionsFixtures from "fixtures/courseSectionsFixtures";
 import courseInstructorsFixtures from "fixtures/courseInstructorsFixtures";
 import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
+import applicantResultFixtures from "fixtures/applicantResultFixtures";
 import appSettingsFixtures from "fixtures/appSettingsFixtures";
 import noticesFixtures from "fixtures/noticesFixtures";
 import { apiCurrentUserFixtures } from "fixtures/currentUserFixtures";
@@ -63,6 +64,7 @@ describe("ApplicationPage tests", () => {
     axiosMock.onGet("/api/applications").reply(200, application);
     axiosMock.onGet("/api/applications/mine").reply(200, [application]);
     axiosMock.onGet("/api/draftApplications/mine").reply(200, []);
+    axiosMock.onGet("/api/results/mine").reply(200, []);
     axiosMock
       .onGet("/api/recruitments/applicable")
       .reply(200, [openUla, closedTa]);
@@ -190,6 +192,52 @@ describe("ApplicationPage tests", () => {
     expect(
       await screen.findByTestId("ApplicationPage-status"),
     ).toHaveTextContent("Status: PENDING");
+  });
+
+  // ---- Issue #609: the outcome, once the results are released ----
+
+  test("once the results are released, the status says No offer", async () => {
+    axiosMock
+      .onGet("/api/results/mine")
+      .reply(200, [applicantResultFixtures.noOfferUla]);
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("ApplicationPage-status")).toHaveTextContent(
+        "Status: No offer",
+      ),
+    );
+  });
+
+  test("once the results are released, an offered applicant's status names the course", async () => {
+    axiosMock
+      .onGet("/api/results/mine")
+      .reply(200, [
+        applicantResultFixtures.offeredTa,
+        applicantResultFixtures.offeredUla,
+      ]);
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("ApplicationPage-status")).toHaveTextContent(
+        "Status: Offered a position: CMPSC 156",
+      ),
+    );
+  });
+
+  test("results that cannot be read leave the stored status, without a toast", async () => {
+    axiosMock.onGet("/api/results/mine").reply(500);
+    renderPage();
+
+    expect(
+      await screen.findByTestId("ApplicationPage-status"),
+    ).toHaveTextContent("Status: PENDING");
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.filter((r) => r.url === "/api/results/mine"),
+      ).toHaveLength(1),
+    );
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
   /** The stored first choice is looked up against the application's own recruitment. */
@@ -393,12 +441,23 @@ describe("ApplicationPage tests", () => {
     axiosMock
       .onGet("/api/applications")
       .reply(200, applicationsFixtures.oneCancelledApplication);
+    // Issue #609: a cancelled application is told no outcome.
+    axiosMock
+      .onGet("/api/results/mine")
+      .reply(200, [
+        { ...applicantResultFixtures.noOfferUla, applicationId: 4 },
+      ]);
     renderPage(4);
 
     expect(
       await screen.findByTestId("ApplicationPage-view-only"),
     ).toHaveTextContent(
       "You cancelled this application, so it can no longer be changed.",
+    );
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.filter((r) => r.url === "/api/results/mine"),
+      ).toHaveLength(1),
     );
     expect(screen.getByTestId("ApplicationPage-status")).toHaveTextContent(
       "Status: CANCELLED",

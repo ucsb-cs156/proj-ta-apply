@@ -10,6 +10,7 @@ import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
 import applicationsFixtures from "fixtures/applicationsFixtures";
 import draftApplicationsFixtures from "fixtures/draftApplicationsFixtures";
 import softOfferFixtures from "fixtures/softOfferFixtures";
+import applicantResultFixtures from "fixtures/applicantResultFixtures";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
@@ -428,6 +429,127 @@ describe("StudentRecruitmentCards tests", () => {
     test("without soft offers no card has the section", () => {
       renderCards([openUla, closedTa], [ulaApp, taApp]);
       expect(screen.queryByTestId(/soft-offer$/)).toBeNull();
+    });
+  });
+
+  // ---- Issue #609: the outcome, once the results are released ----
+
+  describe("results", () => {
+    const axiosMock = new AxiosMockAdapter(axios);
+    const { offeredTa, noOfferTa, offeredUla, noOfferUla } =
+      applicantResultFixtures;
+
+    function renderWithResults(results, props = {}) {
+      axiosMock.reset();
+      axiosMock.onGet("/api/quarters/one").reply(404, {});
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <StudentRecruitmentCards
+              recruitments={[openUla, closedTa]}
+              applications={[ulaApp, taApp]}
+              results={results}
+              testIdPrefix="S"
+              {...props}
+            />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+    }
+
+    test("an offered applicant sees the position in the card body, after the dates; the other card has no outcome", () => {
+      renderWithResults([offeredTa]);
+
+      const section = screen.getByTestId("S-card-1-result");
+      expect(
+        screen.getByTestId("S-card-1-card").querySelector(".card-body"),
+      ).toContainElement(section);
+      expect(
+        screen
+          .getByTestId("S-card-1-tentativeOpeningDate")
+          .compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        screen.getByTestId("S-card-1-result-course-number"),
+      ).toHaveTextContent("CMPSC 156");
+      expect(screen.queryByTestId("S-card-2-result")).toBeNull();
+      // The buttons along the bottom stay.
+      expect(screen.getByTestId("S-card-1-view")).toBeInTheDocument();
+      expect(screen.getByTestId("S-card-1-cancel")).toBeInTheDocument();
+    });
+
+    test("an applicant not offered a position sees No offer", () => {
+      renderWithResults([noOfferTa, noOfferUla]);
+
+      expect(screen.getByTestId("S-card-1-result-no-offer")).toHaveTextContent(
+        "No offer",
+      );
+      expect(screen.getByTestId("S-card-2-result-no-offer")).toHaveTextContent(
+        "No offer",
+      );
+    });
+
+    test("an offered ULA's soft offer says it all, so the outcome is not repeated", () => {
+      renderWithResults([offeredUla], {
+        softOffers: [softOfferFixtures.pending],
+      });
+
+      expect(screen.getByTestId("S-card-2-soft-offer")).toBeInTheDocument();
+      expect(screen.queryByTestId("S-card-2-result")).toBeNull();
+    });
+
+    test("an offered ULA with no soft offer to show still sees the position", () => {
+      renderWithResults([offeredUla]);
+
+      expect(
+        screen.getByTestId("S-card-2-result-course-number"),
+      ).toHaveTextContent("CMPSC 156");
+    });
+
+    test("a soft offer does not hide No offer", () => {
+      renderWithResults([noOfferUla], {
+        softOffers: [softOfferFixtures.pending],
+      });
+
+      expect(screen.getByTestId("S-card-2-soft-offer")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("S-card-2-result-no-offer"),
+      ).toBeInTheDocument();
+    });
+
+    test("a cancelled application, or no application, is told nothing", () => {
+      renderWithResults([offeredTa, noOfferUla], {
+        applications: [{ ...taApp, status: "CANCELLED" }],
+      });
+
+      expect(screen.queryByTestId("S-card-1-result")).toBeNull();
+      expect(screen.queryByTestId("S-card-2-result")).toBeNull();
+    });
+
+    test("an outcome for another application of the same recruitment is not this one's", () => {
+      renderWithResults([{ ...offeredTa, applicationId: 99 }]);
+
+      expect(screen.queryByTestId("S-card-1-result")).toBeNull();
+    });
+
+    test("as a preview, the card has no buttons along its bottom", () => {
+      renderWithResults([offeredTa], { preview: true });
+
+      expect(screen.getByTestId("S-card-1-result")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("S-card-1-card").querySelector(".card-footer"),
+      ).toBeNull();
+      expect(screen.queryByTestId("S-card-1-view")).toBeNull();
+      expect(screen.queryByTestId("S-card-2-apply")).toBeNull();
+    });
+
+    test("without results no card has an outcome, and the footer is there", () => {
+      renderCards([openUla, closedTa], [ulaApp, taApp]);
+
+      expect(screen.queryByTestId(/-result$/)).toBeNull();
+      expect(
+        screen.getByTestId("S-card-1-card").querySelector(".card-footer"),
+      ).not.toBeNull();
     });
   });
 });

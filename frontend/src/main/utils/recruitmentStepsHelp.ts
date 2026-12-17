@@ -52,4 +52,9 @@ export const STEP_EXPLANATIONS: {
     text: "Publish the assignments to admins and faculty, who see them on the View Assignments page, and download the CSV for the financial office.",
     adminHref: "/help/admins#publish-assignments",
   },
+  {
+    number: 10,
+    text: "Tell every applicant the outcome: the position they were offered, or that they were not offered one. For ULA recruitments, soft offers are released first.",
+    adminHref: "/help/admins#release-results",
+  },
 ];

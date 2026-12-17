@@ -24,8 +24,8 @@ const edgeOf = (
 ) => layout.edges.find((e) => e.from === from && e.to === to)!;
 
 describe("recruitmentSteps", () => {
-  test("the nine titles, with TA or ULA in the first three", () => {
-    expect(STEP_COUNT).toBe(9);
+  test("the ten titles, with TA or ULA in the first three", () => {
+    expect(STEP_COUNT).toBe(10);
     expect(stepLines("TA")[1]).toEqual(["Create TA", "Recruitment"]);
     expect(stepLines("ULA")[2]).toEqual(["Open ULA", "Applications"]);
     expect(stepLines("ULA")[4]).toEqual(["Close ULA", "Applications"]);
@@ -38,6 +38,13 @@ describe("recruitmentSteps", () => {
     expect(stepLines("TA")[6]).toEqual(["Open", "Faculty", "Ranking"]);
     expect(stepLines("TA")[7]).toEqual(["Close", "Faculty", "Ranking"]);
     expect(stepLines("TA")[9]).toEqual(["Release", "Hiring", "Decisions"]);
+    // Issue #609.
+    expect(stepLines("ULA")[10]).toEqual([
+      "Release",
+      "Results to",
+      "Applicants",
+    ]);
+    expect(stepTitle("TA", 10)).toBe("Release Results to Applicants");
     expect(stepTitle("TA", 5)).toBe("Release Allocations to Faculty");
     expect(stepTitle("ULA", 1)).toBe("Create ULA Recruitment");
     expect(stepTitle("TA", 3)).toBe("Budget / Allocations");
@@ -46,8 +53,8 @@ describe("recruitmentSteps", () => {
     expect(stepTitle("TA", 8)).toBe("Assign Candidates to Slots");
   });
 
-  test("the twelve prerequisites, nine hard and three soft", () => {
-    expect(STEP_EDGES).toHaveLength(12);
+  test("the thirteen prerequisites, ten hard and three soft", () => {
+    expect(STEP_EDGES).toHaveLength(13);
     expect(
       STEP_EDGES.filter((e) => e.kind === "soft").map(
         (e) => `${e.from}-${e.to}`,
@@ -57,12 +64,23 @@ describe("recruitmentSteps", () => {
       STEP_EDGES.filter((e) => e.kind === "hard").map(
         (e) => `${e.from}-${e.to}`,
       ),
-    ).toEqual(["1-2", "2-4", "1-3", "3-5", "6-7", "6-8", "8-9", "4-9", "7-9"]);
+    ).toEqual([
+      "1-2",
+      "2-4",
+      "1-3",
+      "3-5",
+      "6-7",
+      "6-8",
+      "8-9",
+      "4-9",
+      "7-9",
+      "9-10",
+    ]);
   });
 
   test("the static layout matches the agreed diagram's geometry", () => {
     const layout = layoutRecruitmentSteps("TA");
-    expect(layout.width).toBe(835);
+    expect(layout.width).toBe(964);
     expect(layout.height).toBe(392);
     // Widths come from the longest title line: 95 for 11 characters, 101 for 12, 71 for 7.
     expect(
@@ -77,6 +95,8 @@ describe("recruitmentSteps", () => {
       [7, 520, 45, 71, 62],
       [8, 603, 175, 89, 62],
       [9, 732, 175, 83, 62],
+      // Issue #609: step 10 in a column of its own to the right of 9.
+      [10, 855, 175, 89, 62],
     ]);
     // Step 7 is centred over the gap between 6 and 8.
     expect(boxOf(layout, 7).cx).toBe((437 + 71 + 603) / 2);
@@ -114,6 +134,8 @@ describe("recruitmentSteps", () => {
     expect(edgeOf(layout, 5, 6).d).toBe("M 397.0 206.0 H 436.0");
     expect(edgeOf(layout, 6, 8).d).toBe("M 508.0 206.0 H 602.0");
     expect(edgeOf(layout, 8, 9).d).toBe("M 692.0 206.0 H 731.0");
+    expect(edgeOf(layout, 9, 10).d).toBe("M 815.0 206.0 H 854.0");
+    expect(edgeOf(layout, 9, 10).kind).toBe("hard");
     expect(edgeOf(layout, 6, 7).d).toBe(
       "M 508.0 190.0 C 555.5 190.0, 555.5 157.0, 555.5 124.0 V 108.0",
     );
@@ -126,10 +148,10 @@ describe("recruitmentSteps", () => {
     expect(edgeOf(layout, 6, 8).kind).toBe("hard");
   });
 
-  test("the live layout makes every box 16 taller (7 and 9 a further 16), widens 6 and 7, and moves the legend down", () => {
+  test("the live layout makes every box 16 taller (7, 9 and 10 a further 16), widens 6, 7 and 10, and moves the legend down", () => {
     const layout = layoutRecruitmentSteps("TA", true);
     const staticLayout = layoutRecruitmentSteps("TA");
-    expect(layout.width).toBe(868);
+    expect(layout.width).toBe(1020);
     expect(layout.height).toBe(424);
     expect(layout.boxes.map((b) => [b.number, b.height])).toEqual([
       [1, 78],
@@ -141,10 +163,13 @@ describe("recruitmentSteps", () => {
       [7, 94],
       [8, 78],
       [9, 94],
+      [10, 94],
     ]);
-    // Only 6 and 7 are wider than their titles need, so the status line fits inside them.
+    // Only 6, 7 and 10 are wider than their titles need, so the status line fits inside them.
     expect(boxOf(layout, 6).width).toBe(104);
     expect(boxOf(layout, 7).width).toBe(112);
+    expect(boxOf(layout, 10).width).toBe(112);
+    expect(boxOf(staticLayout, 10).width).toBe(89);
     expect(boxOf(staticLayout, 6).width).toBe(71);
     expect(boxOf(staticLayout, 7).width).toBe(71);
     // Step 4's status line ("Prim. Consid: 2026-01-20") is wider than its column, so it extends to
@@ -156,6 +181,7 @@ describe("recruitmentSteps", () => {
     expect(boxOf(staticLayout, 4).width).toBe(101);
     expect(boxOf(layout, 8).width).toBe(boxOf(staticLayout, 8).width);
     expect(boxOf(layout, 9).width).toBe(boxOf(staticLayout, 9).width);
+    expect(boxOf(layout, 10).x).toBe(888);
     // No box's top moves: the extra height is all below.
     expect(layout.boxes.map((b) => [b.number, b.y])).toEqual(
       staticLayout.boxes.map((b) => [b.number, b.y]),
@@ -184,10 +210,10 @@ describe("recruitmentSteps", () => {
       boxOf(staticLayout, 3).firstBaseline - 6,
       5,
     );
-    for (const n of [1, 2, 4, 5, 6, 7, 8, 9]) {
+    for (const n of [1, 2, 4, 5, 6, 7, 8, 9, 10]) {
       expect(boxOf(live, n).lineHeight).toBe(16);
     }
-    for (let n = 1; n <= 9; n++) {
+    for (let n = 1; n <= 10; n++) {
       expect(boxOf(staticLayout, n).lineHeight).toBe(16);
     }
   });
@@ -209,28 +235,33 @@ describe("recruitmentSteps", () => {
   test("stepsSummary names the first step not yet done, in numerical order", () => {
     expect(
       stepsSummary(recruitmentStepsFixtures.fresh as RecruitmentStepsData),
-    ).toBe("Step 2 of 9: Open TA Applications");
+    ).toBe("Step 2 of 10: Open TA Applications");
     expect(
       stepsSummary(recruitmentStepsFixtures.ulaFresh as RecruitmentStepsData),
-    ).toBe("Step 2 of 9: Open ULA Applications");
+    ).toBe("Step 2 of 10: Open ULA Applications");
     expect(
       stepsSummary(
         recruitmentStepsFixtures.applicationsClosed as RecruitmentStepsData,
       ),
-    ).toBe("Step 3 of 9: Budget / Allocations");
+    ).toBe("Step 3 of 10: Budget / Allocations");
     expect(
       stepsSummary(
         recruitmentStepsFixtures.rankingsOpen as RecruitmentStepsData,
       ),
-    ).toBe("Step 7 of 9: Close Faculty Ranking");
+    ).toBe("Step 7 of 10: Close Faculty Ranking");
     expect(
       stepsSummary(recruitmentStepsFixtures.published as RecruitmentStepsData),
-    ).toBe("All 9 steps done");
+    ).toBe("Step 10 of 10: Release Results to Applicants");
+    expect(
+      stepsSummary(
+        recruitmentStepsFixtures.resultsReleased as RecruitmentStepsData,
+      ),
+    ).toBe("All 10 steps done");
     // Order of the array does not matter.
     const shuffled: RecruitmentStepsData = {
       ...recruitmentStepsFixtures.fresh,
       steps: [...recruitmentStepsFixtures.fresh.steps].reverse(),
     } as RecruitmentStepsData;
-    expect(stepsSummary(shuffled)).toBe("Step 2 of 9: Open TA Applications");
+    expect(stepsSummary(shuffled)).toBe("Step 2 of 10: Open TA Applications");
   });
 });

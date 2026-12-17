@@ -165,16 +165,16 @@ describe("HelpRecruitmentStepsPage tests", () => {
     );
   });
 
-  test("lists the nine steps in order, each with its sentence", async () => {
+  test("lists the ten steps in order, each with its sentence", async () => {
     signedInAs(apiCurrentUserFixtures.adminUser);
     await screen.findByTestId("HelpRecruitmentStepsPage");
 
     const items = within(
       screen.getByTestId("HelpRecruitmentStepsPage-steps"),
     ).getAllByRole("listitem");
-    expect(items).toHaveLength(9);
+    expect(items).toHaveLength(10);
     expect(STEP_EXPLANATIONS.map((s) => s.number)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
     ]);
     const titles = [
       "Create TA Recruitment",
@@ -186,6 +186,7 @@ describe("HelpRecruitmentStepsPage tests", () => {
       "Close Faculty Ranking",
       "Assign Candidates to Slots",
       "Release Hiring Decisions",
+      "Release Results to Applicants",
     ];
     items.forEach((item, i) => {
       expect(item).toHaveTextContent(
@@ -214,6 +215,7 @@ describe("HelpRecruitmentStepsPage tests", () => {
       "Faculty can no longer change their rankings; what they ranked is kept.",
       "Use the faculty rankings to tentatively assign candidates to the courses' slots, on the Make Assignments page.",
       "Publish the assignments to admins and faculty, who see them on the View Assignments page, and download the CSV for the financial office.",
+      "Tell every applicant the outcome: the position they were offered, or that they were not offered one. For ULA recruitments, soft offers are released first.",
     ]);
     // An instructor's list has no More link and no trailing space.
     expect(
@@ -243,6 +245,7 @@ describe("HelpRecruitmentStepsPage tests", () => {
       "/help/admins#faculty-reviews",
       "/help/admins#assignments",
       "/help/admins#publish-assignments",
+      "/help/admins#release-results",
     ]);
     STEP_EXPLANATIONS.forEach((step) => {
       const link = screen.getByTestId(

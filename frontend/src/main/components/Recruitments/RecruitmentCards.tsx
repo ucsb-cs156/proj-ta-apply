@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import AllocationVisibilityModal from "main/components/Recruitments/AllocationVisibilityModal";
 import PublishAssignmentsModal from "main/components/Recruitments/PublishAssignmentsModal";
 import ReleaseSoftOffersModal from "main/components/Recruitments/ReleaseSoftOffersModal";
+import ReleaseResultsModal from "main/components/Recruitments/ReleaseResultsModal";
 import AdminQuarterCard from "main/components/Recruitments/AdminQuarterCard";
 import RecruitmentCardLayout from "main/components/Recruitments/RecruitmentCardLayout";
 import { useBackendMutation } from "main/utils/useBackend";
@@ -226,6 +227,8 @@ export default function RecruitmentCards({
   const [publishId, setPublishId] = useState<number | null>(null);
   // Issue #485: the recruitment whose Release Soft Offers modal is open, by id; null when closed.
   const [releaseId, setReleaseId] = useState<number | null>(null);
+  // Issue #609: the recruitment whose Release Results (or Hide Recruitment Outcomes) box is open.
+  const [resultsId, setResultsId] = useState<number | null>(null);
 
   const reviewStatusMutation = useBackendMutation<
     { recruitment: Recruitment; status: "Open" | "Closed"; deadline?: string },
@@ -334,6 +337,9 @@ export default function RecruitmentCards({
       case "publishAssignments":
         setPublishId(recruitment.id);
         break;
+      case "releaseResults":
+        setResultsId(recruitment.id);
+        break;
     }
   };
 
@@ -376,6 +382,7 @@ export default function RecruitmentCards({
   const visibilityRecruitment = all.find((r) => r.id === visibilityId);
   const publishRecruitment = all.find((r) => r.id === publishId);
   const releaseRecruitment = all.find((r) => r.id === releaseId);
+  const resultsRecruitment = all.find((r) => r.id === resultsId);
 
   return (
     <div data-testid={`${testIdPrefix}-cards`}>
@@ -461,6 +468,14 @@ export default function RecruitmentCards({
           show
           onHide={() => setReleaseId(null)}
           testIdPrefix={`${testIdPrefix}-release-soft-offers`}
+        />
+      )}
+      {resultsRecruitment !== undefined && (
+        <ReleaseResultsModal
+          recruitment={resultsRecruitment}
+          show
+          onHide={() => setResultsId(null)}
+          testIdPrefix={`${testIdPrefix}-release-results`}
         />
       )}
       <NamedModal

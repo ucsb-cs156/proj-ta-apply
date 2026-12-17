@@ -1,5 +1,5 @@
 /**
- * The Recruitment Steps diagram (docs/design/AdminUserInterfaceDesign.md): the nine steps an admin
+ * The Recruitment Steps diagram (docs/design/AdminUserInterfaceDesign.md): the ten steps an admin
  * runs a recruitment through, their hard and soft prerequisites, and the layout that draws them.
  * The layout is a port of docs/design/recruitment-steps/make_steps_svg.py, whose output is the
  * agreed specification; the geometry here must match it.
@@ -14,7 +14,9 @@ export type RecruitmentStepAction =
   | "allocationVisibility"
   | "openReviews"
   | "closeReviews"
-  | "publishAssignments";
+  | "publishAssignments"
+  /** Step 10 (issue #609): release the results to applicants, or, once released, hide them. */
+  | "releaseResults";
 
 export type StepLink = { text: string; href: string };
 
@@ -40,7 +42,10 @@ export type RecruitmentStepStatus = {
   links?: StepLink[];
   /** Step 9: hiring decisions are released but applications or faculty ranking were reopened. */
   tentative?: boolean;
-  /** Step 9, not yet released: the first prerequisite of releasing that is not met (issue #237). */
+  /**
+   * Steps 9 and 10, not yet released: the first prerequisite of releasing that is not met (issues
+   * #237 and #609).
+   */
   blockedReason?: string;
 };
 
@@ -104,9 +109,11 @@ export const HOME_PAGE_QUERY_KEYS = [
   "/api/applications/mine",
   // Issue #505: an admin who is also hiring staff sees a released ULA appear in that section too.
   "/api/hiringStaff/recruitments",
+  // Issue #609: releasing or hiding the results changes what an applicant's cards say.
+  "/api/results/mine",
 ];
 
-export const STEP_COUNT = 9;
+export const STEP_COUNT = 10;
 
 /** The lines of each box's title, for a TA or ULA recruitment. */
 export const stepLines = (type: RecruitmentType): Record<number, string[]> => ({
@@ -119,6 +126,7 @@ export const stepLines = (type: RecruitmentType): Record<number, string[]> => ({
   7: ["Close", "Faculty", "Ranking"],
   8: ["Assign", "Candidates", "to Slots"],
   9: ["Release", "Hiring", "Decisions"],
+  10: ["Release", "Results to", "Applicants"],
 });
 
 /** The title as one line, for summaries ("Step 6 of 9: Open Faculty Ranking"). */
@@ -141,6 +149,7 @@ export const STEP_EDGES: { from: number; to: number; kind: EdgeKind }[] = [
   { from: 4, to: 6, kind: "soft" },
   { from: 4, to: 9, kind: "hard" },
   { from: 7, to: 9, kind: "hard" },
+  { from: 9, to: 10, kind: "hard" },
 ];
 
 export const LEGEND_HARD = "hard prerequisite: must happen first";
@@ -164,15 +173,16 @@ export const BOX_HEIGHT = 62;
 /** Live boxes are taller: the bottom 16 units hold the status label. */
 export const LIVE_BOX_HEIGHT = 78;
 /**
- * Live boxes whose status line ("Opened: 2026-02-05", "Deadline: 2026-02-15") is wider than their
- * title are given a minimum width, so the text sits inside the box.
+ * Live boxes whose status line ("Opened: 2026-02-05", "Deadline: 2026-02-15", step 10's
+ * "Released: 2026-03-01") is wider than their title are given a minimum width, so the text sits
+ * inside the box.
  */
-const LIVE_MIN_WIDTH: Record<number, number> = { 6: 104, 7: 112 };
+const LIVE_MIN_WIDTH: Record<number, number> = { 6: 104, 7: 112, 10: 112 };
 /**
  * Live boxes with a three-line title and a status line get extra room below; their tops do not
  * move, so they only grow downwards.
  */
-const LIVE_EXTRA_HEIGHT: Record<number, number> = { 7: 16, 9: 16 };
+const LIVE_EXTRA_HEIGHT: Record<number, number> = { 7: 16, 9: 16, 10: 16 };
 /** In live mode the 6 -> 7 arrow enters step 7 this far from its right edge. */
 const LIVE_ARROW_INSET = 20;
 /**
@@ -232,10 +242,11 @@ export type DiagramLayout = {
 const f = (n: number): string => n.toFixed(1);
 
 /**
- * Lays the nine steps out exactly as the generator does. Columns are (1), (2 over 3), (4 over 5),
- * (6), (8), (9), with 7 centred above the wide gap between 6 and 8; steps 2, 4 and 7 are on the top
- * row and 4, 5, 6, 8 and 9 on the bottom row, with 1 at the left between the rows. In live mode
- * every box is taller, to hold the status label, and the legend moves down by the difference.
+ * Lays the ten steps out exactly as the generator does. Columns are (1), (2 over 3), (4 over 5),
+ * (6), (8), (9), (10), with 7 centred above the wide gap between 6 and 8; steps 2, 4 and 7 are on
+ * the top row and 3, 5, 6, 8, 9 and 10 on the bottom row, with 1 at the left between the rows. In
+ * live mode every box is taller, to hold the status label, and the legend moves down by the
+ * difference.
  */
 export const layoutRecruitmentSteps = (
   type: RecruitmentType,
@@ -256,9 +267,9 @@ export const layoutRecruitmentSteps = (
     );
   const boxWidth = (n: number): number =>
     Math.max(width(n), live ? (LIVE_OVERHANG_WIDTH[n] ?? 0) : 0);
-  const columns: number[][] = [[1], [2, 3], [4, 5], [6], [8], [9]];
+  const columns: number[][] = [[1], [2, 3], [4, 5], [6], [8], [9], [10]];
   const columnWidths = columns.map((c) => Math.max(...c.map(width)));
-  const gaps = [GAP, GAP, GAP, WIDE_GAP, GAP];
+  const gaps = [GAP, GAP, GAP, WIDE_GAP, GAP, GAP];
   const columnX: number[] = [];
   let x = MARGIN;
   columnWidths.forEach((cw, i) => {
@@ -275,6 +286,7 @@ export const layoutRecruitmentSteps = (
     6: ROW_BOTTOM,
     8: ROW_BOTTOM,
     9: ROW_BOTTOM,
+    10: ROW_BOTTOM,
   };
   const columnOf: Record<number, number> = {
     1: 0,
@@ -285,6 +297,7 @@ export const layoutRecruitmentSteps = (
     6: 3,
     8: 4,
     9: 5,
+    10: 6,
   };
   const box = (n: number, bx: number, top: number): BoxGeometry => {
     const w = boxWidth(n);
@@ -309,7 +322,7 @@ export const layoutRecruitmentSteps = (
     };
   };
   const boxes: Record<number, BoxGeometry> = {};
-  [1, 2, 3, 4, 5, 6, 8, 9].forEach((n) => {
+  [1, 2, 3, 4, 5, 6, 8, 9, 10].forEach((n) => {
     const col = columnOf[n];
     const bx = columnX[col] + (columnWidths[col] - width(n)) / 2;
     boxes[n] = box(n, bx, rowOf[n]);
@@ -349,6 +362,7 @@ export const layoutRecruitmentSteps = (
       [5, 6],
       [6, 8],
       [8, 9],
+      [9, 10],
     ] as const
   ).forEach(([a, b]) => {
     paths[`${a}-${b}`] = `M ${f(right(a))} ${f(cy(a))} H ${f(left(b) - 1)}`;
@@ -381,12 +395,12 @@ export const layoutRecruitmentSteps = (
     ...e,
     d: paths[`${e.from}-${e.to}`],
   }));
-  const shift =
-    Math.max(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(heightOf)) - BOX_HEIGHT;
+  const numbers = Array.from({ length: STEP_COUNT }, (_, i) => i + 1);
+  const shift = Math.max(...numbers.map(heightOf)) - BOX_HEIGHT;
   return {
     width: total,
     height: STATIC_HEIGHT + shift,
-    boxes: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => boxes[n]),
+    boxes: numbers.map((n) => boxes[n]),
     edges,
     legend: { hardY: 290 + shift, softY: 316 + shift },
     footnote: { y1: 352 + shift, y2: 370 + shift },
@@ -395,7 +409,7 @@ export const layoutRecruitmentSteps = (
 
 /**
  * The one-line summary of where a recruitment is: the first step not yet done, in numerical
- * order, or "All 9 steps done".
+ * order, or "All 10 steps done".
  */
 export const stepsSummary = (data: RecruitmentStepsData): string => {
   const next = [...data.steps]

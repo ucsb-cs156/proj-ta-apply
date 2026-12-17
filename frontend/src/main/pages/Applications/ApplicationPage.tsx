@@ -26,6 +26,12 @@ import { RESTART_LABEL } from "main/components/Student/StudentRecruitmentCards";
 import { useCreateFromCancelled } from "main/utils/useCreateFromCancelled";
 import { draftFor, type DraftApplication } from "main/utils/draftApplications";
 import {
+  RESULTS_MINE_URL,
+  resultFor,
+  resultStatus,
+  type ApplicantResult,
+} from "main/utils/applicantResults";
+import {
   applicationHeartbeatUrl,
   applicationLeaveUrl,
   toastUnlessConflict,
@@ -92,6 +98,24 @@ export default function ApplicationPage(): React.JSX.Element {
     draftFor(myDrafts ?? [], application.recruitmentId);
   const restartMutation = useCreateFromCancelled();
   const noticeFillIn = useNoticeFillIn(recruitment);
+
+  // Issue #609: once the recruitment's results are released, the status says the outcome
+  // instead of a status that would otherwise stay PENDING.
+  const { data: results } = useBackend<ApplicantResult[]>(
+    // Stryker disable next-line all : the cache key only shares the list with the home page
+    [RESULTS_MINE_URL],
+    // Stryker disable next-line StringLiteral : axios reads a blank method as GET
+    { method: "GET", url: RESULTS_MINE_URL },
+    // Stryker disable next-line all : don't test default value of empty list
+    [],
+    // Unread results only leave the stored status showing; that is not worth a toast.
+    true,
+  );
+  const result =
+    application && application.status !== "CANCELLED"
+      ? // Stryker disable next-line all : results already defaults to an empty list
+        resultFor(results ?? [], application.id)
+      : undefined;
 
   const { data: courses } = useBackend<string[]>(
     ["/api/recruitments/courses", application?.recruitmentId],
@@ -274,7 +298,8 @@ export default function ApplicationPage(): React.JSX.Element {
         {application && (
           <>
             <p data-testid="ApplicationPage-status">
-              Status: {application.status}
+              Status:{" "}
+              {result === undefined ? application.status : resultStatus(result)}
             </p>
 
             {isEditable(phase) && (

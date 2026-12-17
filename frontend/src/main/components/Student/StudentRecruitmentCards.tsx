@@ -11,6 +11,8 @@ import {
   type DraftApplication,
 } from "main/utils/draftApplications";
 import SoftOfferSection from "main/components/Student/SoftOfferSection";
+import ResultSection from "main/components/Student/ResultSection";
+import { resultFor, type ApplicantResult } from "main/utils/applicantResults";
 import {
   offerFor,
   type SoftOffer,
@@ -50,6 +52,13 @@ type StudentRecruitmentCardsProps = {
   ) => void;
   /** While an answer to a soft offer is being sent. */
   responding?: boolean;
+  /** The student's released results (issue #609), shown on the card of their recruitment. */
+  results?: ApplicantResult[];
+  /**
+   * Issue #609: the card as the Release Results modal shows it to an admin, a picture of what the
+   * applicant sees, without the buttons along the bottom.
+   */
+  preview?: boolean;
   testIdPrefix?: string;
 };
 
@@ -60,7 +69,9 @@ type StudentRecruitmentCardsProps = {
  * draft application with a warning that it is not yet complete (issue #270); View submitted
  * application or View/Comment; and Cancel my Application. After a cancellation, while applications
  * are open, Create a new application turns the newest cancelled application back into a draft
- * with its answers (issues #318, #420).
+ * with its answers (issues #318, #420). Once the recruitment's results are released, the card
+ * shows the outcome: the position offered, or "No offer" (issue #609); a ULA applicant offered a
+ * position sees it in their soft offer instead.
  */
 export default function StudentRecruitmentCards({
   recruitments,
@@ -74,6 +85,9 @@ export default function StudentRecruitmentCards({
   softOffers = [],
   onRespondToOffer = () => {},
   responding = false,
+  // Stryker disable next-line all : don't test default value of empty list
+  results = [],
+  preview = false,
   testIdPrefix = "StudentRecruitmentCards",
 }: StudentRecruitmentCardsProps): React.JSX.Element {
   const list = Array.isArray(recruitments) ? recruitments : [];
@@ -91,6 +105,13 @@ export default function StudentRecruitmentCards({
         const cancelled = application?.status === "CANCELLED";
         const draft = draftFor(draftList, recruitment.id);
         const offer = offerFor(softOffers, recruitment.id);
+        // A cancelled application is told nothing more; an offered ULA's soft offer says it all.
+        const result =
+          application === undefined || cancelled
+            ? undefined
+            : resultFor(results, application.id);
+        const showResult =
+          result !== undefined && !(result.offered && offer !== undefined);
         // Nothing submitted, or only a cancelled application: the applicant may begin one while
         // applications are open (issue #318).
         const mayApply = application === undefined || cancelled;
@@ -152,98 +173,105 @@ export default function StudentRecruitmentCards({
                   testIdPrefix={id("soft-offer")}
                 />
               )}
+              {showResult && (
+                <ResultSection result={result} testIdPrefix={id("result")} />
+              )}
             </Card.Body>
-            <Card.Footer className="d-flex flex-wrap gap-2">
-              {mayApply && open && draft !== undefined && (
-                <div>
-                  <Link
-                    className="btn btn-success"
-                    to={`/apply/${recruitment.id}`}
-                    data-testid={id("draft")}
-                  >
-                    Continue editing draft application
-                  </Link>
-                  <div
-                    className="text-danger mt-2"
-                    data-testid={id("draft-warning")}
-                  >
-                    {DRAFT_WARNING}
-                  </div>
-                </div>
-              )}
-              {cancelled && open && draft === undefined && (
-                <Button
-                  variant="success"
-                  disabled={restarting}
-                  onClick={() => onRestartRequested(application)}
-                  data-testid={id("restart")}
-                >
-                  {RESTART_LABEL}
-                </Button>
-              )}
-              {application === undefined &&
-                (open ? (
-                  draft === undefined && (
+            {!preview && (
+              <Card.Footer className="d-flex flex-wrap gap-2">
+                {mayApply && open && draft !== undefined && (
+                  <div>
                     <Link
                       className="btn btn-success"
                       to={`/apply/${recruitment.id}`}
-                      data-testid={id("apply")}
+                      data-testid={id("draft")}
                     >
-                      {applyLabel}
+                      Continue editing draft application
                     </Link>
-                  )
-                ) : (
-                  <OverlayTrigger
-                    placement="top"
-                    overlay={
-                      <Tooltip id={id("apply-tooltip")}>
-                        {NOT_OPEN_TOOLTIP}
-                      </Tooltip>
-                    }
-                  >
-                    {/* A disabled button gets no mouse events, so the wrapper carries the tooltip. */}
-                    <span
-                      className="d-inline-block"
-                      tabIndex={0}
-                      data-testid={id("apply-wrapper")}
+                    <div
+                      className="text-danger mt-2"
+                      data-testid={id("draft-warning")}
                     >
-                      <Button
-                        variant="secondary"
-                        disabled
-                        style={{ pointerEvents: "none" }}
+                      {DRAFT_WARNING}
+                    </div>
+                  </div>
+                )}
+                {cancelled && open && draft === undefined && (
+                  <Button
+                    variant="success"
+                    disabled={restarting}
+                    onClick={() => onRestartRequested(application)}
+                    data-testid={id("restart")}
+                  >
+                    {RESTART_LABEL}
+                  </Button>
+                )}
+                {application === undefined &&
+                  (open ? (
+                    draft === undefined && (
+                      <Link
+                        className="btn btn-success"
+                        to={`/apply/${recruitment.id}`}
                         data-testid={id("apply")}
                       >
                         {applyLabel}
-                      </Button>
-                    </span>
-                  </OverlayTrigger>
-                ))}
-              {application !== undefined && (
-                <Link
-                  className={
-                    cancelled ? "btn btn-outline-secondary" : "btn btn-success"
-                  }
-                  to={`/applications/${application.id}`}
-                  data-testid={id("view")}
-                >
-                  {cancelled
-                    ? "View my Application"
-                    : open
-                      ? "View submitted application"
-                      : "View/Comment on My Application"}
-                </Link>
-              )}
-              {application !== undefined && !cancelled && (
-                <Button
-                  variant="danger"
-                  className="ms-auto"
-                  onClick={() => onCancelRequested(application, recruitment)}
-                  data-testid={id("cancel")}
-                >
-                  Cancel my Application
-                </Button>
-              )}
-            </Card.Footer>
+                      </Link>
+                    )
+                  ) : (
+                    <OverlayTrigger
+                      placement="top"
+                      overlay={
+                        <Tooltip id={id("apply-tooltip")}>
+                          {NOT_OPEN_TOOLTIP}
+                        </Tooltip>
+                      }
+                    >
+                      {/* A disabled button gets no mouse events, so the wrapper carries the tooltip. */}
+                      <span
+                        className="d-inline-block"
+                        tabIndex={0}
+                        data-testid={id("apply-wrapper")}
+                      >
+                        <Button
+                          variant="secondary"
+                          disabled
+                          style={{ pointerEvents: "none" }}
+                          data-testid={id("apply")}
+                        >
+                          {applyLabel}
+                        </Button>
+                      </span>
+                    </OverlayTrigger>
+                  ))}
+                {application !== undefined && (
+                  <Link
+                    className={
+                      cancelled
+                        ? "btn btn-outline-secondary"
+                        : "btn btn-success"
+                    }
+                    to={`/applications/${application.id}`}
+                    data-testid={id("view")}
+                  >
+                    {cancelled
+                      ? "View my Application"
+                      : open
+                        ? "View submitted application"
+                        : "View/Comment on My Application"}
+                  </Link>
+                )}
+                {application !== undefined && !cancelled && (
+                  <Button
+                    variant="danger"
+                    className="ms-auto"
+                    onClick={() => onCancelRequested(application, recruitment)}
+                    data-testid={id("cancel")}
+                  >
+                    Cancel my Application
+                  </Button>
+                )}
+              </Card.Footer>
+            )}
           </Card>
         );
       })}

@@ -1,0 +1,30 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "082-add-results-released-to-recruitments",
+        "author": "pc",
+        "comment": "Release Results to Applicants (issue #609, step 10 of the Recruitment Steps): when the recruitment's outcomes were last released to its applicants, a Pacific wall-clock time set by the server. Null until released, and set back to null when an admin hides the outcomes again. Roll back with liquibase rollback-count 1: the column is dropped.",
+        "preConditions": [
+          { "onFail": "MARK_RAN" },
+          {
+            "not": {
+              "columnExists": { "tableName": "recruitments", "columnName": "results_released_at" }
+            }
+          }
+        ],
+        "changes": [
+          {
+            "addColumn": {
+              "tableName": "recruitments",
+              "columns": [{ "column": { "name": "results_released_at", "type": "TIMESTAMP" } }]
+            }
+          }
+        ],
+        "rollback": [
+          { "dropColumn": { "tableName": "recruitments", "columnName": "results_released_at" } }
+        ]
+      }
+    }
+  ]
+}

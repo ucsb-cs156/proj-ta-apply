@@ -1784,16 +1784,29 @@ describe("Help pages (issue #140)", () => {
       screen
         .getByTestId("HelpAdminsPage-recruitment-buttons")
         .querySelectorAll("li"),
-    ).toHaveLength(12);
+    ).toHaveLength(13);
     // Issue #485: Release Soft Offers, between View Assignments and Change History.
     const softOffers = screen.getByTestId("HelpAdminsPage-soft-offers");
     expect(softOffers.id).toBe("soft-offers");
     expect(softOffers).toHaveTextContent(
       "Release Soft Offers. On a ULA recruitment's card only, and only once hiring decisions are released. It asks for a deadline (the box proposes 5:00 pm Pacific five days from today, which you may change) and warns, in red, if no Soft Offer Notices text has been saved under ULA App Settings or if hiring decisions are tentative because applications or faculty ranking have been reopened. Releasing makes the recruitment's soft offers available to its assigned ULA applicants, who are asked to answer by the deadline; it records the moment and the deadline in the Change History. Once released, Soft Offer Results takes the button's place and opens a page with the release time, the deadline (and Change Deadline, recorded in the Change History too), the counts, and one row per assigned ULA as on the one-row-per-ULA assignments table plus Offer Status (Proceed, Declined or blank), Offer Response Date/Time (marked “(late)” after the deadline) and the applicant's Comments; an answer given for a lecture the applicant no longer holds reads “Proceed (for CMPSC 8)”, and answers from applicants no longer assigned at all are listed in a second table. Above the table, Copy Soft Offer Emails has four buttons that copy the assigned ULAs' emails to the clipboard, one per line: All, Responded “Proceed”, Responded “Declined” and No Response (an answer for a lecture the applicant no longer holds counts as no response, as in the counts; a button with nobody to copy is greyed out). Download CSV saves the table with every column, and the Columns menu hides and shows any column but First name and Last name (each hideable heading has a small hide link too); the choice is kept in your browser for every recruitment's results, and the second table follows it. Five columns for the financial office staff (Perm number, Prev LA Qtrs, Expected grad date, Other Campus Job? and Employee ID number, between Email and Course assignment) start hidden until you show them. Nine more columns are that staff's own hiring-tracking fields, shown by default for admins and hiring staff alike and hideable like the others: Funding, right after Course assignment, a dropdown of the abbreviations from Funding Sources (the explanation is the tooltip); and, after Comments, Formal Offer Sent, Formal Offer Accepted, New Hire form done (or not needed), Other Campus Job FLSA conflict found, Other Campus Job FLSA conflict resolved, In UCPath, I-9 Complete and Staff Comments. Six of those are checkboxes that remember when they were ticked: the date (mm/dd/yy) and time (h:mm AM/PM), Pacific, appear under the box; unticking clears them, and ticking again records a new time. New Hire form is a dropdown (blank, Done or Not needed) with the same stamp under it, and Staff Comments is a text box that saves when you leave it (or press Ctrl+Enter or Cmd+Enter). Every change is saved at once, and admins and hiring staff may both make them. Sorting a stamped column puts the unticked (or blank) rows together and orders the rest by their time; New Hire form sorts by its value, then its time. The CSV is laid out for that staff: it always has those five, Course assignment in the fixed-width form that sorts in course order, the Funding column after it with the chosen abbreviation, the comments headed Student Comments, and the hiring-tracking columns at the end with their values: a checkbox as Yes or blank, and each stamped field followed by its Date/Time column. The Comments column can be dragged, by the handle at the right edge of its heading, between 200px and 80% of the window's width. Admins and hiring staff only: the page holds the applicants' comments. Soft offers are optional and not a step of the diagram.",
     );
-    expect(softOffers.nextElementSibling).toBe(
+    // Issue #609: Release Results to Applicants, between Release Soft Offers and Change History.
+    const releaseResults = screen.getByTestId("HelpAdminsPage-release-results");
+    expect(softOffers.nextElementSibling).toBe(releaseResults);
+    expect(releaseResults.id).toBe("release-results");
+    expect(releaseResults).toHaveTextContent(
+      "Release Results to Applicants. Step 10 of the card's diagram. Until it is done, an applicant who was not offered a position sees nothing about the outcome, and their application seems to stay pending. Releasing the results tells every applicant of the recruitment at once: an applicant offered a position sees it on their home page card (the course, the lecture's days and times, its discussion sections, and the instructor with their email where it is known), and everyone else sees No offer; the status on their application page says the same. A ULA applicant offered a position already sees it in their soft offer, so for a ULA recruitment the results can be released only after the soft offers, and the release adds No offer for the others. Releasing needs the hiring decisions released (step 9) first. The confirmation box shows, with real applicants of the recruitment, each kind of card before and after, and how many applicants will see each. Releasing also takes down the notice at the top of the instructors' View Assignments page, since the students have now been told; the box shows that notice's text. Once released, step 10 shows a green check and the date, and opening it again offers Hide Recruitment Outcomes, which puts everything back as it was (the notice included). There is no need to hide the outcomes to keep working: an assignment made or changed afterwards is seen by the applicant at once (and, for a ULA, shows a soft offer). The outcomes are released or hidden for the whole recruitment, never one applicant at a time. Releasing and hiding are recorded in the Change History.",
+    );
+    expect(releaseResults.nextElementSibling).toBe(
       screen.getByTestId("HelpAdminsPage-change-history"),
     );
+    // The View Assignments item links to it from its notice sentence.
+    expect(
+      within(
+        screen.getByTestId("HelpAdminsPage-recruitment-buttons"),
+      ).getByRole("link", { name: "released to applicants" }),
+    ).toHaveAttribute("href", "#release-results");
     expect(
       screen.getByText(/first open stamps the actual opening date/),
     ).toBeInTheDocument();
@@ -2198,18 +2211,22 @@ describe("Help pages (issue #140)", () => {
       /The card's Make Assignments button opens it, as does step 8 of the diagram\.$/,
     );
     expect(buttons[8]).toMatch(
-      /^View Assignments\. The read-only assignments page that admins and faculty share, with its two CSV downloads \(see publishing above\)\. The card's View Assignments button and step 9 of the diagram open it\. Until Publish Assignments has been clicked at the top of the Assignments page, admins see the assignments so far under a red Not published yet note, and faculty are told only that the assignments are not published yet\. Once published, the page opens with the Notices for releasing TA\/ULA Assignments to Instructors text from the settings page of its type, until the students have been told \(for a ULA recruitment, until soft offers are released\)\.$/,
+      /^View Assignments\. The read-only assignments page that admins and faculty share, with its two CSV downloads \(see publishing above\)\. The card's View Assignments button and step 9 of the diagram open it\. Until Publish Assignments has been clicked at the top of the Assignments page, admins see the assignments so far under a red Not published yet note, and faculty are told only that the assignments are not published yet\. Once published, the page opens with the Notices for releasing TA\/ULA Assignments to Instructors text from the settings page of its type, until the students have been told: until the results are released to applicants \(step 10\) or, for a ULA recruitment, until soft offers are released\.$/,
     );
     // Issue #485: Release Soft Offers sits between View Assignments and Change History.
     expect(buttons[9]).toMatch(
       /^Release Soft Offers\. On a ULA recruitment's card only, and only once hiring decisions are released\./,
     );
+    // Issue #609: Release Results to Applicants follows it.
+    expect(buttons[10]).toMatch(
+      /^Release Results to Applicants\. Step 10 of the card's diagram\./,
+    );
     // Issue #390: the card's Change History button and page.
-    expect(buttons[10]).toBe(
+    expect(buttons[11]).toBe(
       "Change History. Every change to the recruitment itself, newest first: when it was created, each time applications or faculty reviews were opened or closed, each date or setting that changed, and (Changed By) who made the change. The button is at the right end of the card's row of buttons, apart from the others, and opens the recruitment's own Change History page, which shows the recruitment's row above the list and has a page-size control and Previous and Next buttons. Changes to individual applications are not here but in the Audit Trail.",
     );
-    expect(buttons[11]).toMatch(/^Delete\. Removes the recruitment/);
-    expect(buttons).toHaveLength(12);
+    expect(buttons[12]).toMatch(/^Delete\. Removes the recruitment/);
+    expect(buttons).toHaveLength(13);
     const changeHistory = screen.getByTestId("HelpAdminsPage-change-history");
     expect(changeHistory).toHaveAttribute("id", "change-history");
     expect(

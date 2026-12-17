@@ -9,6 +9,7 @@ import { vi } from "vitest";
 import StudentDashboard from "main/components/Student/StudentDashboard";
 import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
 import softOfferFixtures from "fixtures/softOfferFixtures";
+import applicantResultFixtures from "fixtures/applicantResultFixtures";
 import applicationsFixtures from "fixtures/applicationsFixtures";
 import draftApplicationsFixtures from "fixtures/draftApplicationsFixtures";
 
@@ -395,5 +396,30 @@ describe("StudentDashboard tests", () => {
       // No offers passed: nothing shown.
       expect(screen.queryByTestId("D-current-card-2-soft-offer")).toBeNull();
     });
+  });
+
+  // ---- Issue #609: released results ----
+
+  test("the student's released outcome reaches the card of its recruitment", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <StudentDashboard
+            recruitments={[openUla, closedTa]}
+            applications={[
+              applicationsFixtures.oneUlaApplication,
+              applicationsFixtures.oneTaApplication,
+            ]}
+            results={[applicantResultFixtures.noOfferUla]}
+            testIdPrefix="D"
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByTestId("D-current-card-2-result-no-offer"),
+    ).toHaveTextContent("No offer");
+    expect(screen.queryByTestId("D-current-card-1-result")).toBeNull();
   });
 });

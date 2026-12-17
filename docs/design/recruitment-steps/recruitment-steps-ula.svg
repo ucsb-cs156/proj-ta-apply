@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="835" height="392" viewBox="0 0 835 392" font-family="'Arial Narrow', 'Liberation Sans Narrow', Arial, Helvetica, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="964" height="392" viewBox="0 0 964 392" font-family="'Arial Narrow', 'Liberation Sans Narrow', Arial, Helvetica, sans-serif" font-size="13">
   <title>Steps in a ULA recruitment and their prerequisites</title>
-  <desc>Nine steps as rounded boxes, left to right. Solid arrows are hard prerequisites; dashed arrows are soft prerequisites (the preferred order).</desc>
+  <desc>Ten steps as rounded boxes, left to right. Solid arrows are hard prerequisites; dashed arrows are soft prerequisites (the preferred order).</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
@@ -32,12 +32,15 @@
   <text x="611.0" y="194.6"><tspan class="num">8.</tspan><tspan class="label" x="628.0">Assign</tspan><tspan class="label" x="628.0" dy="16">Candidates</tspan><tspan class="label" x="628.0" dy="16">to Slots</tspan></text>
   <rect class="box" x="732.0" y="175" width="83" height="62" rx="9"/>
   <text x="740.0" y="194.6"><tspan class="num">9.</tspan><tspan class="label" x="757.0">Release</tspan><tspan class="label" x="757.0" dy="16">Hiring</tspan><tspan class="label" x="757.0" dy="16">Decisions</tspan></text>
+  <rect class="box" x="855.0" y="175" width="89" height="62" rx="9"/>
+  <text x="863.0" y="194.6"><tspan class="num">10.</tspan><tspan class="label" x="880.0">Release</tspan><tspan class="label" x="880.0" dy="16">Results to</tspan><tspan class="label" x="880.0" dy="16">Applicants</tspan></text>
   <path class="hard" d="M 115.0 131.0 C 126.5 131.0, 126.5 76.0, 138.0 76.0 H 154.0"/>
   <path class="hard" d="M 115.0 151.0 C 128.0 151.0, 128.0 206.0, 141.0 206.0 H 157.0"/>
   <path class="hard" d="M 256.0 76.0 H 295.0"/>
   <path class="hard" d="M 253.0 206.0 H 295.0"/>
   <path class="hard" d="M 508.0 206.0 H 602.0"/>
   <path class="hard" d="M 692.0 206.0 H 731.0"/>
+  <path class="hard" d="M 815.0 206.0 H 854.0"/>
   <path class="hard" d="M 508.0 190.0 C 555.5 190.0, 555.5 157.0, 555.5 124.0 V 108.0"/>
   <path class="hard" d="M 346.5 45.0 V 22 H 773.5 V 174"/>
   <path class="hard" d="M 591.0 64.0 H 753.5 V 174"/>

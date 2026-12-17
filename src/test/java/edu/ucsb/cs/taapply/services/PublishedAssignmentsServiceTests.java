@@ -565,6 +565,44 @@ public class PublishedAssignmentsServiceTests {
     assertEquals("Wait", service.table(ta, "course", false).instructorNotice());
   }
 
+  /**
+   * Issue #609: once the results are released to the applicants they have been told, so the notice
+   * comes down for either type; hiding the results again brings it back.
+   */
+  @Test
+  public void releasing_the_results_takes_the_notice_down_and_hiding_them_brings_it_back() {
+    Recruitment ta = recruitment(RecruitmentType.TA, true);
+    ta.setResultsReleasedAt(LocalDateTime.of(2026, 12, 1, 10, 15));
+    Recruitment ula = recruitment(RecruitmentType.ULA, true);
+    ula.setResultsReleasedAt(LocalDateTime.of(2026, 12, 1, 10, 15));
+
+    assertNull(service.table(ta, "course", false).instructorNotice());
+    assertNull(service.table(ula, "course", false).instructorNotice());
+    verify(instructorReleaseNoticeVersionRepository, never()).findFirstByTypeOrderByIdDesc(any());
+
+    when(instructorReleaseNoticeVersionRepository.findFirstByTypeOrderByIdDesc(RecruitmentType.TA))
+        .thenReturn(Optional.of(notice(RecruitmentType.TA, "Wait for Maritza")));
+    ta.setResultsReleasedAt(null);
+    assertEquals("Wait for Maritza", service.table(ta, "course", false).instructorNotice());
+  }
+
+  /**
+   * The text the Release Results modal shows: the notice as it is with the results not released.
+   */
+  @Test
+  public void the_notice_until_results_ignores_the_release_of_the_results() {
+    when(instructorReleaseNoticeVersionRepository.findFirstByTypeOrderByIdDesc(RecruitmentType.TA))
+        .thenReturn(Optional.of(notice(RecruitmentType.TA, "Wait for Maritza")));
+    Recruitment ta = recruitment(RecruitmentType.TA, true);
+    ta.setResultsReleasedAt(LocalDateTime.of(2026, 12, 1, 10, 15));
+    assertEquals("Wait for Maritza", service.noticeUntilResults(ta));
+
+    Recruitment ula = recruitment(RecruitmentType.ULA, true);
+    ula.setSoftOffersReleasedAt(LocalDateTime.of(2026, 11, 20, 9, 30));
+    assertNull(service.noticeUntilResults(ula));
+    assertNull(service.noticeUntilResults(recruitment(RecruitmentType.TA, false)));
+  }
+
   @Test
   public void with_every_version_removed_a_published_table_has_no_notice() {
     when(instructorReleaseNoticeVersionRepository.findFirstByTypeOrderByIdDesc(RecruitmentType.TA))

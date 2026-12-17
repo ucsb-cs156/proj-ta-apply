@@ -29,6 +29,8 @@ export type Recruitment = {
   softOffersReleasedAt?: string | null;
   /** By when the assigned applicants are asked to answer their soft offer (issue #485). */
   softOfferDeadline?: string | null;
+  /** When the outcomes were released to the applicants (issue #609); null until then, or once hidden again. */
+  resultsReleasedAt?: string | null;
   /** Issue #496: whether the admin has hidden the recruitment from students and instructors. */
   hidden?: boolean;
 };

@@ -188,17 +188,17 @@ public class RecruitmentStepsServiceTests {
   // ---- the whole thing ----
 
   @Test
-  public void a_fresh_recruitment_has_nine_steps_and_only_the_first_is_done() {
+  public void a_fresh_recruitment_has_ten_steps_and_only_the_first_is_done() {
     Steps steps = service.stepsFor(fresh());
 
     assertEquals(7L, steps.recruitmentId());
     assertEquals(RecruitmentType.TA, steps.type());
-    assertEquals(9, steps.steps().size());
-    for (int i = 0; i < 9; i++) {
+    assertEquals(10, steps.steps().size());
+    for (int i = 0; i < 10; i++) {
       assertEquals(i + 1, steps.steps().get(i).number());
     }
     assertEquals(
-        List.of(true, false, false, false, false, false, false, false, false),
+        List.of(true, false, false, false, false, false, false, false, false, false),
         steps.steps().stream().map(Step::done).toList());
     assertEquals(
         List.of(
@@ -210,6 +210,7 @@ public class RecruitmentStepsServiceTests {
             "Not opened yet",
             "Not closed yet",
             "Still to assign: 1",
+            "Not released yet",
             "Not released yet"),
         steps.steps().stream().map(Step::label).toList());
   }
@@ -731,6 +732,56 @@ public class RecruitmentStepsServiceTests {
     for (int number = 1; number <= 8; number++) {
       assertNull(step(fresh(), number).blockedReason());
     }
+  }
+
+  // ---- step 10: release results to applicants (issue #609) ----
+
+  @Test
+  public void step_10_before_release_opens_the_release_results_modal_and_waits_for_step_9() {
+    assertEquals(
+        new Step(
+            10,
+            false,
+            "Not released yet",
+            null,
+            null,
+            "releaseResults",
+            null,
+            null,
+            null,
+            "Release hiring decisions (step 9) before releasing results to applicants."),
+        step(fresh(), 10));
+  }
+
+  @Test
+  public void step_10_of_a_ta_recruitment_may_be_released_once_hiring_decisions_are() {
+    Recruitment r = fresh();
+    r.setAssignmentsPublished(true);
+    assertNull(step(r, 10).blockedReason());
+    assertFalse(step(r, 10).done());
+  }
+
+  @Test
+  public void step_10_of_a_ula_recruitment_waits_for_soft_offers_too() {
+    Recruitment r = fresh();
+    r.setType(RecruitmentType.ULA);
+    r.setAssignmentsPublished(true);
+    assertEquals(
+        "Release soft offers before releasing results to applicants.", step(r, 10).blockedReason());
+
+    r.setSoftOffersReleasedAt(LocalDateTime.of(2026, 11, 30, 9, 0));
+    assertNull(step(r, 10).blockedReason());
+  }
+
+  @Test
+  public void step_10_once_released_is_done_says_when_and_opens_the_modal_to_hide_them() {
+    Recruitment r = fresh();
+    r.setAssignmentsPublished(true);
+    r.setResultsReleasedAt(LocalDateTime.of(2026, 12, 1, 10, 15));
+    assertEquals(
+        new Step(
+            10, true, "Released: 2026-12-01", null, null, "releaseResults", null, null, null, null),
+        step(r, 10));
   }
 
   // ---- the counts and links under the boxes (issue #249) ----

@@ -74,6 +74,7 @@ public class RecruitmentAuditServiceTests {
             "totalHiringTarget",
             "softOffersReleasedAt",
             "softOfferDeadline",
+            "resultsReleasedAt",
             "hidden"),
         new ArrayList<>(RecruitmentAuditService.FIELDS.keySet()));
   }
@@ -122,6 +123,7 @@ public class RecruitmentAuditServiceTests {
             "totalHiringTarget",
             "softOffersReleasedAt",
             "softOfferDeadline",
+            "resultsReleasedAt",
             "hidden"),
         new ArrayList<>(fields.keySet()));
     assertEquals("CLOSED", fields.get("applicationStatus"));
