@@ -12,6 +12,7 @@ import { yyyyqToQyy } from "main/utils/quarterUtilities";
 import { todayIso } from "main/utils/applicationAccess";
 import { classifyRecruitments } from "main/utils/studentRecruitments";
 import type { DraftApplication } from "main/utils/draftApplications";
+import type { ApplicantResult } from "main/utils/applicantResults";
 import {
   RESPONSE_RECORDED_TOAST,
   SOFT_OFFERS_MINE_URL,
@@ -29,6 +30,8 @@ type StudentDashboardProps = {
   drafts?: DraftApplication[];
   /** The student's open soft offers (issue #486). */
   softOffers?: SoftOffer[];
+  /** The student's released results (issue #609). */
+  results?: ApplicantResult[];
   testIdPrefix?: string;
 };
 
@@ -50,6 +53,8 @@ export default function StudentDashboard({
   drafts = [],
   // Stryker disable next-line all : don't test default value of empty list
   softOffers = [],
+  // Stryker disable next-line all : don't test default value of empty list
+  results = [],
   testIdPrefix = "StudentDashboard",
 }: StudentDashboardProps): React.JSX.Element {
   const { upcoming, current, past } = classifyRecruitments(
@@ -139,6 +144,7 @@ export default function StudentDashboard({
             })
           }
           responding={respondMutation.isPending}
+          results={results}
           testIdPrefix={id("current")}
         />
       )}

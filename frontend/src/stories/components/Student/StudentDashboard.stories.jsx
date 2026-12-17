@@ -10,6 +10,7 @@ import recruitmentsFixtures, {
   THREE_RECRUITMENTS_NOW,
 } from "fixtures/recruitmentsFixtures";
 import softOfferFixtures from "fixtures/softOfferFixtures";
+import applicantResultFixtures from "fixtures/applicantResultFixtures";
 
 // S26 TA not yet opened; W26 ULA open; W26 TA closed on 2026-02-01. So it is on February 9, 2026,
 // the moment these stories run at (issue #599).
@@ -99,6 +100,28 @@ SoftOfferWithoutSectionsOrNotice.args = {
   recruitments: [openUla],
   applications: [applicationsFixtures.oneUlaApplication],
   softOffers: [softOfferFixtures.bare],
+};
+
+/**
+ * Issue #609: the W26 TA recruitment's results are released, and this applicant was offered a
+ * position: the Outcome section shows the course, its instructor and times, and its sections.
+ */
+export const WithAnOffer = Template.bind({});
+WithAnOffer.args = {
+  recruitments: [openUla, closedTa],
+  applications: applicationsFixtures.twoApplications,
+  results: [applicantResultFixtures.offeredTa],
+};
+
+/** Issue #609: the results of both recruitments are released, and this applicant has no offer. */
+export const WithNoOffer = Template.bind({});
+WithNoOffer.args = {
+  recruitments: [openUla, closedTa],
+  applications: applicationsFixtures.twoApplications,
+  results: [
+    applicantResultFixtures.noOfferTa,
+    applicantResultFixtures.noOfferUla,
+  ],
 };
 
 export const OneCancelled = Template.bind({});

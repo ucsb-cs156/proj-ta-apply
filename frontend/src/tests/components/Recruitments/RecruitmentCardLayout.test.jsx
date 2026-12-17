@@ -387,7 +387,7 @@ describe("RecruitmentCardLayout tests", () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.getByTestId("C-steps-summary")).toHaveTextContent(
-      "Step 7 of 9: Close Faculty Ranking",
+      "Step 7 of 10: Close Faculty Ranking",
     );
     expect(screen.queryByTestId("C-steps-diagram")).not.toBeInTheDocument();
 

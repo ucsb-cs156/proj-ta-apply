@@ -15,6 +15,7 @@ import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
 import recruitmentStepsFixtures from "fixtures/recruitmentStepsFixtures";
 import instructorRecruitmentsFixtures from "fixtures/instructorRecruitmentsFixtures";
 import softOfferFixtures from "fixtures/softOfferFixtures";
+import applicantResultFixtures from "fixtures/applicantResultFixtures";
 
 const mockToast = vi.fn();
 vi.mock("react-toastify", async (importOriginal) => ({
@@ -54,6 +55,8 @@ function renderHome(currentUserFixture, backend = {}) {
     .reply(200, backend.drafts ?? []);
   // Issue #486: the student's soft offers.
   axiosMock.onGet("/api/softOffers/mine").reply(200, backend.softOffers ?? []);
+  // Issue #609: the student's released results.
+  axiosMock.onGet("/api/results/mine").reply(200, backend.results ?? []);
   axiosMock.onGet("/api/quarters/one").reply(404, {});
   axiosMock
     .onGet("/api/instructor/recruitments")
@@ -749,6 +752,39 @@ describe("HomePageLoggedIn tests", () => {
       screen.queryByTestId(
         "HomePageLoggedIn-dashboard-current-card-2-soft-offer",
       ),
+    ).toBeNull();
+  });
+
+  // ---- Issue #609: released results ----
+
+  test("a student's released outcome reaches the card of its recruitment", async () => {
+    renderHome(apiCurrentUserFixtures.userOnly, {
+      recruitments: [openUla],
+      applications: [applicationsFixtures.oneUlaApplication],
+      results: [applicantResultFixtures.noOfferUla],
+    });
+
+    expect(
+      await screen.findByTestId(
+        "HomePageLoggedIn-dashboard-current-card-2-result-no-offer",
+      ),
+    ).toHaveTextContent("No offer");
+    await waitFor(() =>
+      expect(
+        axiosMock.history.get.filter((r) => r.url === "/api/results/mine"),
+      ).toHaveLength(1),
+    );
+  });
+
+  test("with no released results the card has no Outcome section", async () => {
+    renderHome(apiCurrentUserFixtures.userOnly, {
+      recruitments: [openUla],
+      applications: [applicationsFixtures.oneUlaApplication],
+    });
+
+    await screen.findByTestId("HomePageLoggedIn-dashboard-current-card-2-card");
+    expect(
+      screen.queryByTestId("HomePageLoggedIn-dashboard-current-card-2-result"),
     ).toBeNull();
   });
 });

@@ -221,10 +221,20 @@ public class PublishedAssignmentsService {
    * The current "Notices for releasing TA/ULA Assignments to Instructors" text (issue #579) while
    * it applies to the recruitment, else null. It applies from the release of the hiring decisions
    * to instructors (publishing) until the students are told: for a ULA recruitment, the release of
-   * soft offers; a TA recruitment's students are told outside the app, so its notice stays for as
-   * long as the assignments are published. Null too if every version has been removed by hand.
+   * soft offers or of the results; for a TA recruitment, the release of the results to applicants
+   * (issue #609). Hiding the results again brings it back. Null too if every version has been
+   * removed by hand.
    */
-  String instructorNotice(Recruitment recruitment) {
+  public String instructorNotice(Recruitment recruitment) {
+    return ApplicantResults.isReleased(recruitment) ? null : noticeUntilResults(recruitment);
+  }
+
+  /**
+   * The notice as {@link #instructorNotice} has it with the results not released: the text that
+   * releasing the results takes down, or that hiding them again brings back (issue #609), for the
+   * Release Results modal to show. Null when the notice would not apply anyway.
+   */
+  public String noticeUntilResults(Recruitment recruitment) {
     if (!Boolean.TRUE.equals(recruitment.getAssignmentsPublished())) {
       return null;
     }

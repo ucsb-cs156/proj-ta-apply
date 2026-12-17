@@ -1199,6 +1199,160 @@ public class RecruitmentsControllerTests extends ControllerTestCase {
     verify(recruitmentAuditService, never()).saveAndRecordChanges(any(), any());
   }
 
+  // ---- PUT /api/admin/recruitments/resultsReleased (issue #609) ----
+
+  private static final String RESULTS_URL = "/api/admin/recruitments/resultsReleased?id=";
+
+  @Test
+  public void logged_out_users_cannot_release_results() throws Exception {
+    mockMvc.perform(put(RESULTS_URL + "1&released=true").with(csrf())).andExpect(status().is(403));
+    verify(recruitmentAuditService, never()).saveAndRecordChanges(any(), any());
+  }
+
+  @WithMockUser(roles = {"INSTRUCTOR", "HIRING_STAFF"})
+  @Test
+  public void instructors_and_hiring_staff_cannot_release_results() throws Exception {
+    mockMvc.perform(put(RESULTS_URL + "1&released=true").with(csrf())).andExpect(status().is(403));
+    verify(recruitmentAuditService, never()).saveAndRecordChanges(any(), any());
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void admin_can_release_results_and_it_is_stamped_and_audited() throws Exception {
+    Recruitment r = recruitment(1L, "20261", RecruitmentType.TA);
+    r.setAssignmentsPublished(true);
+    when(recruitmentRepository.findById(1L)).thenReturn(Optional.of(r));
+    RecruitmentAuditService.Snapshot before =
+        new RecruitmentAuditService.Snapshot(1L, Map.of("resultsReleasedAt", "null"));
+    when(recruitmentAuditService.snapshot(r)).thenReturn(before);
+
+    MvcResult response =
+        mockMvc
+            .perform(put(RESULTS_URL + "1&released=true").with(csrf()))
+            .andExpect(status().isOk())
+            .andReturn();
+
+    assertTrue(justNow(r.getResultsReleasedAt()));
+    InOrder inOrder = inOrder(recruitmentAuditService);
+    inOrder.verify(recruitmentAuditService).snapshot(r);
+    inOrder.verify(recruitmentAuditService).saveAndRecordChanges(before, r);
+    verify(recruitmentRepository, never()).save(any());
+    assertEquals(mapper.writeValueAsString(r), response.getResponse().getContentAsString());
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void admin_can_hide_released_results_again_and_it_is_audited() throws Exception {
+    Recruitment r = recruitment(1L, "20261", RecruitmentType.ULA);
+    r.setAssignmentsPublished(true);
+    r.setResultsReleasedAt(LONG_AGO);
+    when(recruitmentRepository.findById(1L)).thenReturn(Optional.of(r));
+    RecruitmentAuditService.Snapshot before =
+        new RecruitmentAuditService.Snapshot(1L, Map.of("resultsReleasedAt", LONG_AGO.toString()));
+    when(recruitmentAuditService.snapshot(r)).thenReturn(before);
+
+    mockMvc.perform(put(RESULTS_URL + "1&released=false").with(csrf())).andExpect(status().isOk());
+
+    assertNull(r.getResultsReleasedAt());
+    verify(recruitmentAuditService).saveAndRecordChanges(before, r);
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void setting_the_results_to_what_they_already_are_changes_and_records_nothing()
+      throws Exception {
+    Recruitment released = recruitment(1L, "20261", RecruitmentType.TA);
+    released.setResultsReleasedAt(LONG_AGO);
+    Recruitment hidden = recruitment(2L, "20261", RecruitmentType.ULA);
+    when(recruitmentRepository.findById(1L)).thenReturn(Optional.of(released));
+    when(recruitmentRepository.findById(2L)).thenReturn(Optional.of(hidden));
+
+    MvcResult response =
+        mockMvc
+            .perform(put(RESULTS_URL + "1&released=true").with(csrf()))
+            .andExpect(status().isOk())
+            .andReturn();
+    mockMvc.perform(put(RESULTS_URL + "2&released=false").with(csrf())).andExpect(status().isOk());
+
+    // The first release's moment is kept, not replaced by now.
+    assertEquals(LONG_AGO, released.getResultsReleasedAt());
+    assertNull(hidden.getResultsReleasedAt());
+    verify(recruitmentAuditService, never()).snapshot(any());
+    verify(recruitmentAuditService, never()).saveAndRecordChanges(any(), any());
+    assertEquals(mapper.writeValueAsString(released), response.getResponse().getContentAsString());
+  }
+
+  private String resultsRefusal(Recruitment r) throws Exception {
+    when(recruitmentRepository.findById(r.getId())).thenReturn(Optional.of(r));
+    MvcResult response =
+        mockMvc
+            .perform(put(RESULTS_URL + r.getId() + "&released=true").with(csrf()))
+            .andExpect(status().isBadRequest())
+            .andReturn();
+    verify(recruitmentAuditService, never()).snapshot(any());
+    verify(recruitmentAuditService, never()).saveAndRecordChanges(any(), any());
+    assertNull(r.getResultsReleasedAt());
+    return (String) responseToJson(response).get("message");
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void results_cannot_be_released_before_the_hiring_decisions() throws Exception {
+    assertEquals(
+        "Release hiring decisions (step 9) before releasing results to applicants.",
+        resultsRefusal(recruitment(1L, "20261", RecruitmentType.TA)));
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void a_ula_recruitments_results_cannot_be_released_before_its_soft_offers()
+      throws Exception {
+    Recruitment r = recruitment(1L, "20261", RecruitmentType.ULA);
+    r.setAssignmentsPublished(true);
+    assertEquals("Release soft offers before releasing results to applicants.", resultsRefusal(r));
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void a_ula_recruitments_results_may_be_released_after_its_soft_offers() throws Exception {
+    Recruitment r = recruitment(1L, "20261", RecruitmentType.ULA);
+    r.setAssignmentsPublished(true);
+    r.setSoftOffersReleasedAt(LONG_AGO);
+    when(recruitmentRepository.findById(1L)).thenReturn(Optional.of(r));
+
+    mockMvc.perform(put(RESULTS_URL + "1&released=true").with(csrf())).andExpect(status().isOk());
+
+    assertTrue(justNow(r.getResultsReleasedAt()));
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void hiding_results_is_never_refused() throws Exception {
+    // Hiding puts things back as they were, even after the hiring decisions were taken back.
+    Recruitment r = recruitment(1L, "20261", RecruitmentType.ULA);
+    r.setResultsReleasedAt(LONG_AGO);
+    when(recruitmentRepository.findById(1L)).thenReturn(Optional.of(r));
+
+    mockMvc.perform(put(RESULTS_URL + "1&released=false").with(csrf())).andExpect(status().isOk());
+
+    assertNull(r.getResultsReleasedAt());
+  }
+
+  @WithMockUser(roles = {"ADMIN"})
+  @Test
+  public void releasing_the_results_of_an_unknown_recruitment_is_a_404() throws Exception {
+    when(recruitmentRepository.findById(99L)).thenReturn(Optional.empty());
+
+    MvcResult response =
+        mockMvc
+            .perform(put(RESULTS_URL + "99&released=true").with(csrf()))
+            .andExpect(status().isNotFound())
+            .andReturn();
+
+    assertEquals("Recruitment with id 99 not found", responseToJson(response).get("message"));
+    verify(recruitmentAuditService, never()).saveAndRecordChanges(any(), any());
+  }
+
   // ---- PUT /api/admin/recruitments/totalHiringTarget (issue #174) ----
 
   @Test

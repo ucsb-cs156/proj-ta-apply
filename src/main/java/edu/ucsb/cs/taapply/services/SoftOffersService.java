@@ -546,24 +546,7 @@ public class SoftOffersService {
     Recruitment recruitment = offer.recruitment();
     RecruitmentCourse course = offer.course();
     Application application = offer.application();
-    // The stored meeting time reads "09:30 - 10:45".
-    String time = course.getTime() == null ? "" : course.getTime();
-    // split always yields at least one part, so the start is parts[0] and the end, if any,
-    // parts[1].
-    String[] parts = time.split(" - ", 2);
-    String begin = parts[0].isBlank() ? null : parts[0].strip();
-    String end = parts.length == 2 && !parts[1].isBlank() ? parts[1].strip() : null;
-    SoftOfferDto.Course courseDto =
-        new SoftOfferDto.Course(
-            course.getId(),
-            PublishedAssignmentsService.courseNumber(course),
-            course.getSection(),
-            course.getTitle(),
-            course.getInstructor(),
-            course.getInstructor() == null ? null : emails.get(course.getInstructor()),
-            course.getDays(),
-            begin,
-            end);
+    SoftOfferDto.Course courseDto = courseOf(course, emails);
     SoftOfferDto.Response response =
         softOfferResponseRepository
             .findByApplicationIdAndRecruitmentCourseId(application.getId(), course.getId())
@@ -584,12 +567,40 @@ public class SoftOffersService {
   }
 
   /**
+   * A lecture as an applicant is shown it: its number, section, title, instructor (with their email
+   * when an instructor is mapped to that catalog name) and meeting time. Used by the soft offer and
+   * by the position a released result names (issue #609).
+   *
+   * @param emails instructor emails by catalog name, from {@link
+   *     PublishedAssignmentsService#emailsByCatalogName}
+   */
+  public static SoftOfferDto.Course courseOf(RecruitmentCourse course, Map<String, String> emails) {
+    // The stored meeting time reads "09:30 - 10:45".
+    String time = course.getTime() == null ? "" : course.getTime();
+    // split always yields at least one part, so the start is parts[0] and the end, if any,
+    // parts[1].
+    String[] parts = time.split(" - ", 2);
+    String begin = parts[0].isBlank() ? null : parts[0].strip();
+    String end = parts.length == 2 && !parts[1].isBlank() ? parts[1].strip() : null;
+    return new SoftOfferDto.Course(
+        course.getId(),
+        PublishedAssignmentsService.courseNumber(course),
+        course.getSection(),
+        course.getTitle(),
+        course.getInstructor(),
+        course.getInstructor() == null ? null : emails.get(course.getInstructor()),
+        course.getDays(),
+        begin,
+        end);
+  }
+
+  /**
    * The lecture's discussion sections from the UCSB API, in section order, one row per meeting (a
    * section with no scheduled time is one row with no days or times). For a course with two
    * lectures, only the sections whose number shares the lecture's first two digits (0101 to 0199
    * under 0100). Null when the API cannot be reached, so the offer still shows without them.
    */
-  List<SoftOfferDto.Meeting> sectionsOf(String quarter, RecruitmentCourse course) {
+  public List<SoftOfferDto.Meeting> sectionsOf(String quarter, RecruitmentCourse course) {
     UcsbCourseOffering offering;
     try {
       offering = ucsbCurriculumService.getOffering(quarter, course.getEnrollCode());

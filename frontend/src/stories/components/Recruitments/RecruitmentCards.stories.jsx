@@ -4,6 +4,8 @@ import RecruitmentCards from "main/components/Recruitments/RecruitmentCards";
 import { QUARTER_CARD_STORAGE_PREFIX } from "main/components/Recruitments/AdminQuarterCard";
 import { RECRUITMENT_CARD_STORAGE_PREFIX } from "main/components/Recruitments/RecruitmentCardLayout";
 import recruitmentsFixtures from "fixtures/recruitmentsFixtures";
+import recruitmentStepsFixtures from "fixtures/recruitmentStepsFixtures";
+import { resultsPreviewFixtures } from "fixtures/applicantResultFixtures";
 import { recruitmentStepsHandler } from "../../recruitmentStepsHandlers";
 
 /**
@@ -27,36 +29,46 @@ const remembering =
     return <Story />;
   };
 
+/** The handlers every story has. */
+const handlers = [
+  recruitmentStepsHandler,
+  http.put("/api/admin/recruitments/status", () => HttpResponse.json({})),
+  http.put("/api/admin/recruitments/allocationVisibility", () =>
+    HttpResponse.json({}),
+  ),
+  http.put("/api/admin/recruitments/assignmentsPublished", () =>
+    HttpResponse.json({}),
+  ),
+  http.put("/api/admin/recruitments/reviewStatus", () => HttpResponse.json({})),
+  http.put("/api/admin/recruitments/facultyRankingDeadline", () =>
+    HttpResponse.json({}),
+  ),
+  // Issue #485: releasing soft offers, and the notice text it warns about.
+  http.put("/api/admin/recruitments/softOffers", () => HttpResponse.json({})),
+  http.get("/api/softOfferNotices/current", () => HttpResponse.json([])),
+  // Issue #609: releasing (or hiding) the results.
+  http.put("/api/admin/recruitments/resultsReleased", () =>
+    HttpResponse.json({}),
+  ),
+];
+
 export default {
   title: "components/Recruitments/RecruitmentCards",
   component: RecruitmentCards,
   decorators: [remembering()],
-  parameters: {
-    msw: {
-      handlers: [
-        recruitmentStepsHandler,
-        http.put("/api/admin/recruitments/status", () => HttpResponse.json({})),
-        http.put("/api/admin/recruitments/allocationVisibility", () =>
-          HttpResponse.json({}),
-        ),
-        http.put("/api/admin/recruitments/assignmentsPublished", () =>
-          HttpResponse.json({}),
-        ),
-        http.put("/api/admin/recruitments/reviewStatus", () =>
-          HttpResponse.json({}),
-        ),
-        http.put("/api/admin/recruitments/facultyRankingDeadline", () =>
-          HttpResponse.json({}),
-        ),
-        // Issue #485: releasing soft offers, and the notice text it warns about.
-        http.put("/api/admin/recruitments/softOffers", () =>
-          HttpResponse.json({}),
-        ),
-        http.get("/api/softOfferNotices/current", () => HttpResponse.json([])),
-      ],
-    },
-  },
+  parameters: { msw: { handlers } },
 };
+
+/** Handlers for a story whose one recruitment shows these steps and this results preview. */
+const resultsHandlers = (steps, preview) => [
+  http.get("/api/admin/recruitments/:id/steps", ({ params }) =>
+    HttpResponse.json({ ...steps, recruitmentId: Number(params.id) }),
+  ),
+  http.get("/api/admin/recruitments/:id/results/preview", () =>
+    HttpResponse.json(preview),
+  ),
+  ...handlers,
+];
 
 const Template = (args) => <RecruitmentCards {...args} />;
 
@@ -160,6 +172,41 @@ UlaReadyForSoftOffers.args = {
   recruitments: [recruitmentsFixtures.publishedUla],
   applicationCounts: { 5: 9 },
   onDeleteRequested: threeArgs.onDeleteRequested,
+};
+
+/**
+ * Issue #609: an F25 TA recruitment whose hiring decisions are released. Step 10, Release Results
+ * to Applicants, is the next step; click it to see the confirmation, with an applicant offered a
+ * position and one not, each card before and after, and the instructors' notice it takes down.
+ */
+export const TaReadyToReleaseResults = Template.bind({});
+TaReadyToReleaseResults.args = {
+  recruitments: [recruitmentsFixtures.publishedTa],
+  applicationCounts: { 6: 42 },
+  onDeleteRequested: threeArgs.onDeleteRequested,
+};
+TaReadyToReleaseResults.parameters = {
+  msw: {
+    handlers: resultsHandlers(
+      recruitmentStepsFixtures.published,
+      resultsPreviewFixtures.taToRelease,
+    ),
+  },
+};
+
+/** The same recruitment once released: step 10 is checked, and opens Hide Recruitment Outcomes. */
+export const TaResultsReleased = Template.bind({});
+TaResultsReleased.args = {
+  ...TaReadyToReleaseResults.args,
+  recruitments: [recruitmentsFixtures.resultsReleasedTa],
+};
+TaResultsReleased.parameters = {
+  msw: {
+    handlers: resultsHandlers(
+      recruitmentStepsFixtures.resultsReleased,
+      resultsPreviewFixtures.taReleased,
+    ),
+  },
 };
 
 export const Empty = Template.bind({});

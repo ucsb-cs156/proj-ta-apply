@@ -83,6 +83,26 @@ recruitmentsFixtures.releasedUla = {
   softOfferDeadline: "2025-10-25T17:00:00",
 };
 
+/**
+ * Issue #609: the same ULA recruitment once its results are released to applicants (step 10), the
+ * TA recruitment of the same quarter (id 6) with its hiring decisions released and its results not
+ * yet, and that TA recruitment once they are.
+ */
+recruitmentsFixtures.resultsReleasedUla = {
+  ...recruitmentsFixtures.releasedUla,
+  resultsReleasedAt: "2025-10-28T10:00:00",
+};
+recruitmentsFixtures.publishedTa = {
+  ...recruitmentsFixtures.publishedUla,
+  id: 6,
+  type: "TA",
+  resultsReleasedAt: null,
+};
+recruitmentsFixtures.resultsReleasedTa = {
+  ...recruitmentsFixtures.publishedTa,
+  resultsReleasedAt: "2025-10-28T10:00:00",
+};
+
 /** The W26 TA recruitment (id 1) once the admin has hidden it from students and instructors (issue #496). */
 recruitmentsFixtures.hiddenTa = {
   ...recruitmentsFixtures.threeRecruitments[2],

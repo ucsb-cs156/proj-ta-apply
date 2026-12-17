@@ -23,7 +23,7 @@ public class RecruitmentStepsController extends ApiController {
   @Autowired RecruitmentStepsService recruitmentStepsService;
 
   @Operation(
-      summary = "Where a recruitment stands in the nine Recruitment Steps",
+      summary = "Where a recruitment stands in the ten Recruitment Steps",
       description =
           "For each step: whether it is done, the label for the bottom of its box, and the page or"
               + " card modal its title opens. 404 for an unknown recruitment.")

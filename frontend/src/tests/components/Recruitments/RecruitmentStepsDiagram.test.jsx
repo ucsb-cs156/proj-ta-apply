@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
@@ -10,19 +16,31 @@ const step = (n) => screen.getByTestId(`D-step-${n}`);
 
 describe("RecruitmentStepsDiagram tests", () => {
   describe("static mode", () => {
-    test("draws the agreed TA diagram: nine boxes, twelve edges, legend and footnote", () => {
+    test("draws the agreed TA diagram: ten boxes, thirteen edges, legend and footnote", () => {
       render(<RecruitmentStepsDiagram type="TA" testIdPrefix="D" />);
 
-      expect(svg()).toHaveAttribute("viewBox", "0 0 835 392");
+      expect(svg()).toHaveAttribute("viewBox", "0 0 964 392");
       expect(svg()).toHaveAttribute("width", "100%");
       expect(svg()).toHaveAttribute("data-mode", "static");
-      expect(svg().style.maxWidth).toBe("835px");
+      expect(svg().style.maxWidth).toBe("964px");
       expect(svg().style.fontFamily).toContain("Arial Narrow");
       expect(svg()).toHaveAttribute(
         "aria-label",
         "Steps in a TA recruitment and their prerequisites",
       );
-      expect(svg().querySelectorAll("rect")).toHaveLength(9);
+      expect(svg().querySelectorAll("rect")).toHaveLength(10);
+      // Issue #609: step 10 to the right of step 9, with a hard arrow from 9.
+      expect(screen.getByTestId("D-step-10-title").textContent).toBe(
+        "10. Release Results to Applicants",
+      );
+      expect(screen.getByTestId("D-step-10-box")).toHaveAttribute("x", "855");
+      expect(screen.getByTestId("D-edge-9-10")).toHaveAttribute(
+        "d",
+        "M 815.0 206.0 H 854.0",
+      );
+      expect(screen.getByTestId("D-edge-9-10")).not.toHaveAttribute(
+        "stroke-dasharray",
+      );
       const box2 = screen.getByTestId("D-step-2-box");
       expect(box2).toHaveAttribute("x", "155");
       expect(box2).toHaveAttribute("y", "45");
@@ -76,7 +94,7 @@ describe("RecruitmentStepsDiagram tests", () => {
       );
 
       const edges = [...svg().querySelectorAll("path[data-kind]")];
-      expect(edges).toHaveLength(12);
+      expect(edges).toHaveLength(13);
       expect(edges.filter((e) => e.dataset.kind === "soft")).toHaveLength(3);
       expect(screen.getByTestId("D-edge-5-6")).toHaveAttribute(
         "stroke-dasharray",
@@ -137,7 +155,7 @@ describe("RecruitmentStepsDiagram tests", () => {
         "3. Budget / Allocations",
       );
       expect(screen.getByTestId("D-step-2-box")).toHaveAttribute("x", "155");
-      expect(svg()).toHaveAttribute("viewBox", "0 0 835 392");
+      expect(svg()).toHaveAttribute("viewBox", "0 0 964 392");
     });
 
     test("two diagrams on one page get different arrowhead ids", () => {
@@ -179,7 +197,7 @@ describe("RecruitmentStepsDiagram tests", () => {
       renderLive(recruitmentStepsFixtures.rankingsOpen);
 
       expect(svg()).toHaveAttribute("data-mode", "live");
-      expect(svg()).toHaveAttribute("viewBox", "0 0 868 424");
+      expect(svg()).toHaveAttribute("viewBox", "0 0 1020 424");
       expect(screen.getByTestId("D-step-2-box")).toHaveAttribute(
         "height",
         "78",
@@ -187,7 +205,7 @@ describe("RecruitmentStepsDiagram tests", () => {
       [1, 2, 3, 4, 5, 6].forEach((n) =>
         expect(screen.getByTestId(`D-step-${n}-done`)).toBeInTheDocument(),
       );
-      [7, 8, 9].forEach((n) =>
+      [7, 8, 9, 10].forEach((n) =>
         expect(
           screen.queryByTestId(`D-step-${n}-done`),
         ).not.toBeInTheDocument(),
@@ -223,6 +241,9 @@ describe("RecruitmentStepsDiagram tests", () => {
         "Still to assign: 8",
       );
       expect(screen.getByTestId("D-step-9-label")).toHaveTextContent(
+        "Not released yet",
+      );
+      expect(screen.getByTestId("D-step-10-label")).toHaveTextContent(
         "Not released yet",
       );
       // The label sits along the bottom of the box, in the small font.
@@ -604,11 +625,48 @@ describe("RecruitmentStepsDiagram tests", () => {
       expect(screen.getByTestId("D-step-9-action")).toBeInTheDocument();
     });
 
-    test("no other step has a tooltip of this kind", () => {
+    test("only step 10 has a tooltip of this kind too, naming step 9 (issue #609)", () => {
       renderLive(recruitmentStepsFixtures.fresh);
       expect(svg().querySelectorAll("[data-testid$='-blocked']")).toHaveLength(
-        1,
+        2,
       );
+      expect(screen.getByTestId("D-step-10-blocked")).toHaveTextContent(
+        "Release hiring decisions (step 9) before releasing results to applicants.",
+      );
+      expect(screen.getByTestId("D-step-10-action")).toContainElement(
+        screen.getByTestId("D-step-10-blocked"),
+      );
+    });
+
+    test("step 10 opens the Release Results dialog, before and after the release (issue #609)", async () => {
+      const onAction = vi.fn();
+      const draw = (steps) =>
+        render(
+          <RecruitmentStepsDiagram
+            type={steps.type}
+            steps={steps}
+            onAction={onAction}
+            testIdPrefix="D"
+          />,
+        );
+      draw(recruitmentStepsFixtures.published);
+      expect(screen.queryByTestId("D-step-10-blocked")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("D-step-10-done")).not.toBeInTheDocument();
+      expect(screen.getByTestId("D-step-10-action")).toHaveAttribute(
+        "aria-label",
+        "Release Results to Applicants: open the releaseResults dialog",
+      );
+      await userEvent.click(screen.getByTestId("D-step-10-action"));
+      expect(onAction).toHaveBeenLastCalledWith("releaseResults");
+      cleanup();
+
+      draw(recruitmentStepsFixtures.resultsReleased);
+      expect(screen.getByTestId("D-step-10-done")).toBeInTheDocument();
+      expect(screen.getByTestId("D-step-10-label")).toHaveTextContent(
+        "Released: 2026-03-01",
+      );
+      await userEvent.click(screen.getByTestId("D-step-10-action"));
+      expect(onAction).toHaveBeenCalledTimes(2);
     });
 
     test("released decisions that were reopened carry the Tentative note in three lines under step 9", () => {

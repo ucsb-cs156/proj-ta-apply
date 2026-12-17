@@ -54,7 +54,7 @@ const withUnderBoxLines = (id, steps, qyy = "W26") => {
   return steps.map((step) => ({ ...step, ...underBox[step.number] }));
 };
 
-/** The nine steps of a recruitment that has only just been created. */
+/** The ten steps of a recruitment that has only just been created. */
 const freshSteps = (id, qyy) =>
   withUnderBoxLines(id, [
     { number: 1, done: true, label: "Created: 2026-01-03" },
@@ -104,6 +104,14 @@ const freshSteps = (id, qyy) =>
       label: "Not released yet",
       action: "publishAssignments",
       blockedReason: "Close Faculty Ranking before releasing hiring decisions.",
+    },
+    {
+      number: 10,
+      done: false,
+      label: "Not released yet",
+      action: "releaseResults",
+      blockedReason:
+        "Release hiring decisions (step 9) before releasing results to applicants.",
     },
   ]);
 
@@ -244,7 +252,10 @@ const assigning = withSteps(rankingsClosedNobodyAssigned, [
   },
 ]);
 
-/** Everything is done; step 9 now links to the published Assignments page. */
+/**
+ * Steps 1 to 9 are done; step 9 now links to the published Assignments page, and step 10 may be
+ * done (issue #609).
+ */
 const published = withSteps(assigning, [
   {
     number: 8,
@@ -257,6 +268,22 @@ const published = withSteps(assigning, [
     done: true,
     label: "Released: 2026-02-20",
     href: "/recruitments/1/assignments",
+  },
+  {
+    number: 10,
+    done: false,
+    label: "Not released yet",
+    action: "releaseResults",
+  },
+]);
+
+/** Every step is done: the results have been released to the applicants (issue #609). */
+const resultsReleased = withSteps(published, [
+  {
+    number: 10,
+    done: true,
+    label: "Released: 2026-03-01",
+    action: "releaseResults",
   },
 ]);
 
@@ -285,6 +312,7 @@ const recruitmentStepsFixtures = {
   assigning,
   published,
   publishedTentative,
+  resultsReleased,
   ulaFresh,
 };
 

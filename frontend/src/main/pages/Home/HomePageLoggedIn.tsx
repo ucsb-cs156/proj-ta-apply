@@ -14,6 +14,10 @@ import {
 import { useRefreshingBackend } from "main/utils/useRefreshingBackend";
 import type { DraftApplication } from "main/utils/draftApplications";
 import { SOFT_OFFERS_MINE_URL, type SoftOffer } from "main/utils/softOffers";
+import {
+  RESULTS_MINE_URL,
+  type ApplicantResult,
+} from "main/utils/applicantResults";
 import HiringStaffDashboard from "main/components/HiringStaff/HiringStaffDashboard";
 import type { Recruitment } from "main/components/Recruitments/RecruitmentTable";
 import {
@@ -138,6 +142,19 @@ export default function HomePageLoggedIn(): React.JSX.Element {
     options,
   );
 
+  // Issue #609: the student's released results, shown on their recruitment's card.
+  const { data: results } = useRefreshingBackend<ApplicantResult[]>(
+    // Stryker disable next-line all : the cache key is not observable from here
+    [RESULTS_MINE_URL],
+    // Stryker disable next-line all : axios sends a GET whatever the method says
+    { method: "GET", url: RESULTS_MINE_URL },
+    // Stryker disable next-line all : don't test default value of empty list
+    [],
+    // Stryker disable next-line all : whether a failure toasts is not tested for each request
+    false,
+    options,
+  );
+
   // The Student heading only earns its place when there is another section to tell it from
   // (issue #118); a plain student's page is the student section and nothing else.
   const otherSections = isAdmin || isInstructor || isHiringStaff;
@@ -198,6 +215,8 @@ export default function HomePageLoggedIn(): React.JSX.Element {
             drafts={drafts ?? []}
             // Stryker disable next-line all : don't test default value of empty list
             softOffers={softOffers ?? []}
+            // Stryker disable next-line all : don't test default value of empty list
+            results={results ?? []}
             testIdPrefix="HomePageLoggedIn-dashboard"
           />
         </section>

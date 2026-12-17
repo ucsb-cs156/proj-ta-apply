@@ -157,6 +157,14 @@ public class Recruitment {
   private LocalDateTime softOfferDeadline;
 
   /**
+   * When the outcomes were released to the applicants (issue #609, step 10 of the Recruitment
+   * Steps): from then on each applicant sees the position they were offered, or "No offer". Null
+   * until released, and set back to null when an admin hides the outcomes again. Audited.
+   */
+  @Column(name = "results_released_at")
+  private LocalDateTime resultsReleasedAt;
+
+  /**
    * Whether the admin has hidden the recruitment from students and instructors (issue #496): while
    * true, it is left out of their home pages and its pages are refused to them, while admins see it
    * as before, marked Hidden. False for every recruitment until an admin hides it. Audited.

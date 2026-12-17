@@ -13,6 +13,7 @@ import edu.ucsb.cs.taapply.repository.ApplicationRepository;
 import edu.ucsb.cs.taapply.repository.RecruitmentRepository;
 import edu.ucsb.cs.taapply.services.AllocationService;
 import edu.ucsb.cs.taapply.services.AllocationVisibilityService;
+import edu.ucsb.cs.taapply.services.ApplicantResults;
 import edu.ucsb.cs.taapply.services.ApplicationVisibility;
 import edu.ucsb.cs.taapply.services.AssignmentsService;
 import edu.ucsb.cs.taapply.services.DeveloperModeService;
@@ -313,6 +314,45 @@ public class RecruitmentsController extends ApiController {
     }
     recruitmentAuditService.saveAndRecordChanges(before, recruitment);
     recruitmentRepository.bumpAssignmentsVersion(id);
+    return recruitment;
+  }
+
+  @Operation(
+      summary = "Release a recruitment's results to its applicants, or hide them again",
+      description =
+          "Issue #609, step 10 of the Recruitment Steps. Releasing stamps the moment; from then on"
+              + " each applicant with a live application sees the position they were offered, or"
+              + " \"No offer\", and the notice on the instructors' assignments page comes down."
+              + " Hiding them again clears the stamp and puts everything back as it was. Releasing"
+              + " is refused with a 400 unless hiring decisions are released and, for a ULA"
+              + " recruitment, soft offers too; hiding is never refused. Recorded in the audit"
+              + " trail. Setting the value already stored changes and records nothing.")
+  @PreAuthorize("hasRole('ROLE_ADMIN')")
+  @Transactional
+  @PutMapping("/resultsReleased")
+  public Recruitment updateResultsReleased(
+      @Parameter(name = "id") @RequestParam Long id,
+      @Parameter(name = "released") @RequestParam boolean released) {
+
+    Recruitment recruitment =
+        recruitmentRepository
+            .findById(id)
+            .orElseThrow(() -> new EntityNotFoundException(Recruitment.class, id));
+
+    if (ApplicantResults.isReleased(recruitment) == released) {
+      return recruitment;
+    }
+
+    if (released) {
+      String unmet = ApplicantResults.unmetPrerequisite(recruitment);
+      if (unmet != null) {
+        throw new IllegalArgumentException(unmet);
+      }
+    }
+
+    RecruitmentAuditService.Snapshot before = recruitmentAuditService.snapshot(recruitment);
+    recruitment.setResultsReleasedAt(released ? AppTime.now() : null);
+    recruitmentAuditService.saveAndRecordChanges(before, recruitment);
     return recruitment;
   }
 
