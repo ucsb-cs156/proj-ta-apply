@@ -1,6 +1,6 @@
 {
-  "total": 473,
-  "passes": 447,
+  "total": 483,
+  "passes": 455,
   "notChecked": 0,
   "rules": [
     {
@@ -10,8 +10,8 @@
       "criteria": [
         "4.1.2"
       ],
-      "elements": 136,
-      "stories": 26
+      "elements": 155,
+      "stories": 28
     },
     {
       "code": "nested-interactive",
@@ -20,8 +20,8 @@
       "criteria": [
         "4.1.2"
       ],
-      "elements": 29,
-      "stories": 26
+      "elements": 31,
+      "stories": 28
     }
   ]
 }
