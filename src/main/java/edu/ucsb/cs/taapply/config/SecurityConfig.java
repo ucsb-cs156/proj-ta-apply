@@ -54,10 +54,7 @@ public class SecurityConfig {
         .csrf(
             csrf ->
                 csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                    .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
-                    // Existing non-OAuth API endpoints use fetch without CSRF headers;
-                    // they will be migrated to axios in the next sprint.
-                    .ignoringRequestMatchers("/api/**", "/logout", "/oauth2/**"))
+                    .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
         .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
         .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
         .logout(

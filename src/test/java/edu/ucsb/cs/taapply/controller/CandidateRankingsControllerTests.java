@@ -3,6 +3,7 @@ package edu.ucsb.cs.taapply.controller;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -145,7 +146,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isForbidden());
     verifyNoInteractions(applicationRepository, candidateRankingRepository);
   }
@@ -162,7 +164,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isForbidden());
     verifyNoInteractions(applicationRepository, candidateRankingRepository);
   }
@@ -387,7 +390,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
             .perform(
                 put(BASE + "/30/rank?version=0")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"rank\":2}"))
+                    .content("{\"rank\":2}")
+                    .with(csrf()))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -407,13 +411,15 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/31/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":2}"))
+                .content("{\"rank\":2}")
+                .with(csrf()))
         .andExpect(status().isOk());
     mockMvc
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isOk());
     assertEquals(1, saved.getRank());
     assertJson(
@@ -422,7 +428,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
             .perform(
                 put(BASE + "/30/rank?version=0")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"rank\":null}"))
+                    .content("{\"rank\":null}")
+                    .with(csrf()))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -440,7 +447,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":" + value + "}"))
+                .content("{\"rank\":" + value + "}")
+                .with(csrf()))
         .andExpect(status().isBadRequest());
     verify(candidateRankingRepository, never()).save(any());
   }
@@ -450,13 +458,17 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
   void rejects_missing_rank_and_ineligible_or_other_recruitment_applications() throws Exception {
     mockMvc
         .perform(
-            put(BASE + "/30/rank?version=0").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            put(BASE + "/30/rank?version=0")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .with(csrf()))
         .andExpect(status().isBadRequest());
     mockMvc
         .perform(
             put(BASE + "/999/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isForbidden());
     mockMvc.perform(get(BASE + "/999")).andExpect(status().isForbidden());
     application.setOrigin(ApplicationOrigin.ADMIN_TEST);
@@ -465,7 +477,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":null}"))
+                .content("{\"rank\":null}")
+                .with(csrf()))
         .andExpect(status().isForbidden());
     verify(candidateRankingRepository, never()).save(any());
   }
@@ -479,7 +492,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isForbidden());
     verify(candidateRankingRepository, never()).save(any());
   }
@@ -505,7 +519,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isOk());
     verify(candidateRankingRepository).save(any());
 
@@ -516,7 +531,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=1")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isOk());
     verify(candidateRankingRepository, times(2)).save(any());
     mockMvc.perform(get(BASE)).andExpect(status().isOk());
@@ -548,7 +564,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
             .perform(
                 put(BASE + "/30/rank?version=0")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"rank\":1}"))
+                    .content("{\"rank\":1}")
+                    .with(csrf()))
             .andExpect(status().isOk())
             .andReturn();
     assertJson("{\"rank\":1,\"version\":1}", open.getResponse().getContentAsString());
@@ -563,7 +580,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=1")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":null}"))
+                .content("{\"rank\":null}")
+                .with(csrf()))
         .andExpect(status().isOk());
     verify(candidateRankingRepository, times(2)).save(any());
   }
@@ -748,7 +766,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
               .perform(
                   put(BASE + "/30/rank?version=0")
                       .contentType(MediaType.APPLICATION_JSON)
-                      .content("{\"rank\":1}"))
+                      .content("{\"rank\":1}")
+                      .with(csrf()))
               .andExpect(status().isForbidden())
               .andReturn();
       assertEquals(
@@ -769,7 +788,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
             .perform(
                 put(BASE + "/30/rank?version=0")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"rank\":1}"))
+                    .content("{\"rank\":1}")
+                    .with(csrf()))
             .andExpect(status().isForbidden())
             .andReturn();
 
@@ -789,7 +809,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isForbidden());
     course.setInstructor("CONRAD P");
     course.setRecruitmentId(11L);
@@ -799,7 +820,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(applicationRepository, candidateRankingRepository);
   }
@@ -876,7 +898,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(otherBase + "/30/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isOk());
     ArgumentCaptor<CandidateRanking> captured = ArgumentCaptor.forClass(CandidateRanking.class);
     verify(candidateRankingRepository).save(captured.capture());
@@ -1087,14 +1110,16 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/32/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":2}"))
+                .content("{\"rank\":2}")
+                .with(csrf()))
         .andExpect(status().isOk());
     verify(candidateRankingRepository).save(any());
     mockMvc
         .perform(
             put(BASE + "/32/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":3}"))
+                .content("{\"rank\":3}")
+                .with(csrf()))
         .andExpect(status().isBadRequest());
     mockMvc.perform(get(BASE + "/32")).andExpect(status().isOk());
 
@@ -1102,7 +1127,8 @@ public class CandidateRankingsControllerTests extends ControllerTestCase {
         .perform(
             put(BASE + "/31/rank?version=0")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"rank\":1}"))
+                .content("{\"rank\":1}")
+                .with(csrf()))
         .andExpect(status().isForbidden());
     mockMvc.perform(get(BASE + "/31")).andExpect(status().isForbidden());
     mockMvc.perform(get(BASE + "/33")).andExpect(status().isForbidden());
