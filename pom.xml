@@ -333,7 +333,6 @@
             <exclude>**/${app.packagePath}/services/wiremock/*</exclude>
             <exclude>**/${app.packagePath}/controller/FrontendController.*</exclude>
             <exclude>**/${app.packagePath}/controller/FrontendProxyController.*</exclude>
-            <exclude>**/${app.packagePath}/services/CurrentUserServiceImpl.*</exclude>
             <exclude>**/${app.packagePath}/services/GrantedAuthoritiesService.*</exclude>
             <exclude>**/${app.packagePath}/services/GoogleSignInServiceImpl.*</exclude>
             <!-- The trailing "*" (not ".*") is needed so this also excludes anonymous inner
@@ -435,7 +434,6 @@
             <param>${app.package}.config.MongoDevConfig</param>
             <param>${app.package}.controller.FrontendController</param>
             <param>${app.package}.controller.FrontendProxyController</param>
-            <param>${app.package}.services.CurrentUserServiceImpl</param>
             <param>${app.package}.services.GrantedAuthoritiesService</param>
             <param>${app.package}.services.GoogleSignInServiceImpl</param>
             <param>${app.package}.TaApplyApplication</param>
